@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest';
+import { analyze } from '../analyze';
+import {
+  baseQuestionForItem,
+  buildClientMessage,
+  buildQuestions,
+  questionTextForItem,
+} from '../questions';
+import type { Item, Question } from '../types';
+
+function item(overrides: Partial<Item>): Item {
+  return {
+    id: 'item',
+    label: 'unclear',
+    category: 'date',
+    title: 'Deadline',
+    quote: { text: 'quickly', start: 0, end: 7 },
+    reason: 'reason',
+    source: 'rules',
+    origin: 'request',
+    ...overrides,
+  };
+}
+
+describe('buildQuestions', () => {
+  const analysis = analyze('Build a modern website quickly');
+
+  it('creates one question per unresolved item', () => {
+    const unresolved = analysis.items.filter(
+      (entry) => entry.label === 'unclear' || entry.label === 'missing',
+    );
+    expect(analysis.questions).toHaveLength(unresolved.length);
+    expect(new Set(analysis.questions.map((entry) => entry.itemId)).size).toBe(
+      unresolved.length,
+    );
+  });
+
+  it('injects the quote into an Unclear question', () => {
+    const question = analysis.questions.find((entry) =>
+      entry.text.includes('quickly'),
+    );
+    expect(question?.text).toBe(
+      'You wrote "quickly": What is the exact deadline (date), and are there milestones?',
+    );
+  });
+
+  it('sorts by priority and then by decision order', () => {
+    const rank = { high: 0, medium: 1, low: 2 };
+    for (let index = 1; index < analysis.questions.length; index += 1) {
+      const previous = analysis.questions[index - 1];
+      const current = analysis.questions[index];
+      if (!previous || !current) continue;
+      expect(rank[previous.priority]).toBeLessThanOrEqual(
+        rank[current.priority],
+      );
+    }
+
+    const high = analysis.questions.filter(
+      (entry) => entry.priority === 'high',
+    );
+    expect(high[0]?.text).toContain('Which pages or screens');
+    expect(high[1]?.text).toContain('What must it do');
+    expect(high[2]?.text).toContain('You wrote "quickly"');
+    expect(high[3]?.text).toContain('What is the budget');
+    expect(high[4]?.text).toContain('How will we both know');
+  });
+
+  it('deduplicates identical question text', () => {
+    const questions = buildQuestions([
+      item({
+        id: 'one',
+        label: 'missing',
+        quote: null,
+        decisionKey: 'deadline',
+      }),
+      item({
+        id: 'two',
+        label: 'missing',
+        quote: null,
+        decisionKey: 'deadline',
+      }),
+    ]);
+    expect(questions).toHaveLength(1);
+    expect(questions[0]?.text).toBe(
+      'What is the exact deadline, and are there milestones?',
+    );
+  });
+
+  it('uses the suggested question and priority when present', () => {
+    const questions = buildQuestions([
+      item({
+        id: 'custom',
+        suggestedQuestion: 'Which shade of blue?',
+        priority: 'low',
+      }),
+    ]);
+    expect(questions[0]?.text).toBe(
+      'You wrote "quickly": Which shade of blue?',
+    );
+    expect(questions[0]?.priority).toBe('low');
+  });
+
+  it('falls back when an item has no question source', () => {
+    expect(
+      questionTextForItem(
+        item({ decisionKey: undefined, suggestedQuestion: undefined }),
+      ),
+    ).toBe(
+      'You wrote "quickly": Could you clarify what this means for the project?',
+    );
+    expect(
+      baseQuestionForItem(
+        item({ decisionKey: undefined, suggestedQuestion: undefined }),
+      ),
+    ).toBe('Could you clarify what this means for the project?');
+  });
+});
+
+describe('buildClientMessage', () => {
+  const questions: Question[] = [
+    {
+      id: 'q1',
+      text: 'First question?',
+      priority: 'high',
+      itemId: 'a',
+      include: true,
+    },
+    {
+      id: 'q2',
+      text: 'Second question?',
+      priority: 'medium',
+      itemId: 'b',
+      include: false,
+    },
+    {
+      id: 'q3',
+      text: 'Third question?',
+      priority: 'low',
+      itemId: 'c',
+      include: true,
+    },
+  ];
+
+  it('uses only included questions and numbers them', () => {
+    const message = buildClientMessage(questions);
+    expect(message).toContain(
+      'Hi, thanks for sending this over. Before I start, could you confirm the following:',
+    );
+    expect(message).toContain('1. First question?');
+    expect(message).toContain('2. Third question?');
+    expect(message).not.toContain('Second question?');
+  });
+
+  it('returns only the header when nothing is included', () => {
+    expect(
+      buildClientMessage(
+        questions.map((question) => ({ ...question, include: false })),
+      ),
+    ).toBe(
+      'Hi, thanks for sending this over. Before I start, could you confirm the following:',
+    );
+  });
+
+  it('ignores blank question text', () => {
+    const message = buildClientMessage([
+      {
+        id: 'blank',
+        text: '   ',
+        priority: 'high',
+        itemId: 'x',
+        include: true,
+      },
+    ]);
+    expect(message).not.toContain('1.');
+  });
+});

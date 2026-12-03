@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+import { analyze } from '../analyze';
+import { generateBrief } from '../brief';
+
+const SECTIONS = [
+  '## Overview',
+  '## Deliverables',
+  '## Features',
+  '## Platform and constraints',
+  '## Timeline',
+  '## Responsibilities',
+  '## Budget',
+  '## Definition of done',
+  '## Needs clarification',
+];
+
+describe('generateBrief', () => {
+  const vague = analyze('Build a modern website quickly');
+  const filled = vague.brief.split('## Needs clarification')[0] ?? '';
+
+  it('contains every required section', () => {
+    for (const section of SECTIONS) {
+      expect(vague.brief).toContain(section);
+    }
+  });
+
+  it('uses the verbatim deliverable quote in the overview', () => {
+    expect(vague.brief).toContain('Project type: "website"');
+  });
+
+  it('writes exactly "To be confirmed" for unresolved fields', () => {
+    expect(vague.brief).toMatch(/## Features\nTo be confirmed/);
+    expect(vague.brief).toMatch(/## Platform and constraints\nTo be confirmed/);
+    expect(vague.brief).toMatch(/## Timeline\nTo be confirmed/);
+    expect(vague.brief).toMatch(/## Responsibilities\nTo be confirmed/);
+    expect(vague.brief).toMatch(/## Budget\nTo be confirmed/);
+    expect(vague.brief).toMatch(/## Definition of done\nTo be confirmed/);
+  });
+
+  it('does not put Unclear text into filled fields', () => {
+    expect(filled).not.toContain('modern');
+    expect(filled).not.toContain('quickly');
+    expect(vague.brief).toContain('## Needs clarification');
+    expect(vague.brief).toContain('"modern"');
+    expect(vague.brief).toContain('"quickly"');
+  });
+
+  it('lists every unresolved decision in Needs clarification', () => {
+    for (const missing of vague.items.filter(
+      (item) => item.label === 'missing',
+    )) {
+      expect(vague.brief).toContain(missing.title);
+    }
+  });
+
+  it('renders source references only when the toggle is on', () => {
+    const withSources = generateBrief(vague.items, { showSourceQuotes: true });
+    expect(withSources).toContain('(from request: "website")');
+
+    const withoutSources = generateBrief(vague.items);
+    expect(withoutSources).not.toContain('(from request:');
+  });
+
+  it('uses a verbatim Confirmed quote on every filled line', () => {
+    const detailed = analyze(
+      "We need a 5-page website for our bakery on WordPress by 15 January. Pages: Home, Menu, About, Gallery, Contact. We'll send photos and menu text. Budget is ₹40,000. Two rounds of revisions included. Done when the owner signs off.",
+    );
+    const confirmedQuotes = detailed.items
+      .filter((item) => item.label === 'confirmed')
+      .map((item) => `"${item.quote?.text ?? ''}"`);
+
+    expect(confirmedQuotes.length).toBeGreaterThan(0);
+
+    const filled = (
+      detailed.brief.split('## Needs clarification')[0] ?? ''
+    ).split('\n');
+    const filledLines = filled.filter(
+      (line) => line.startsWith('- ') || line.startsWith('Project type: '),
+    );
+
+    expect(filledLines.length).toBeGreaterThan(0);
+    for (const line of filledLines) {
+      expect(line).not.toContain('To be confirmed');
+      expect(
+        confirmedQuotes.some((quote) => line.includes(quote)),
+        `${line} should contain a confirmed quote`,
+      ).toBe(true);
+    }
+  });
+
+  it('does not invent content for an empty request', () => {
+    const empty = analyze('');
+    expect(empty.brief).toContain('Project type: To be confirmed');
+    for (const heading of [
+      '## Deliverables',
+      '## Features',
+      '## Platform and constraints',
+      '## Timeline',
+      '## Responsibilities',
+      '## Budget',
+      '## Definition of done',
+    ]) {
+      expect(empty.brief).toContain(`${heading}\nTo be confirmed`);
+    }
+    expect(empty.brief).not.toContain('undefined');
+    expect(empty.brief).not.toContain('null');
+  });
+
+  it('states when every decision is settled', () => {
+    const settled = analyze(
+      'A 5-page website on WordPress by 15 January. Pages: Home, About. We will send the photos. Logo provided. Budget is $5,000. Two revisions. Done when the owner signs off. Hosting included. Features: login, payments.',
+    );
+    expect(settled.brief).toContain('None. Every tracked decision is settled');
+  });
+});

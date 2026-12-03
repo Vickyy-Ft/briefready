@@ -1,0 +1,126 @@
+import type { Category, DecisionKey, Item, Priority } from './types';
+
+export interface DecisionDefinition {
+  key: DecisionKey;
+  label: string;
+  settledBy: Category[];
+  question: string;
+  priority: Priority;
+  /** A custom check for decisions that need more than a bare category. */
+  settles: (item: Item) => boolean;
+}
+
+const confirmed = (item: Item): boolean => item.label === 'confirmed';
+const quoteText = (item: Item): string => item.quote?.text ?? '';
+
+export const DECISIONS: DecisionDefinition[] = [
+  {
+    key: 'pages_screens',
+    label: 'Pages and screens',
+    settledBy: ['quantity', 'deliverable'],
+    question: 'Which pages or screens are needed, and roughly how many?',
+    priority: 'high',
+    settles: (item) =>
+      confirmed(item) &&
+      (item.decisionKey === 'pages_screens' ||
+        (item.category === 'quantity' &&
+          /page|screen|section/i.test(item.title)) ||
+        item.title === 'Page list'),
+  },
+  {
+    key: 'features',
+    label: 'Features',
+    settledBy: ['feature'],
+    question: 'What must it do? Please list the must-have features.',
+    priority: 'high',
+    settles: (item) => confirmed(item) && item.category === 'feature',
+  },
+  {
+    key: 'content_provider',
+    label: 'Content',
+    settledBy: ['responsibility'],
+    question: 'Who will provide the text, images and other content?',
+    priority: 'medium',
+    settles: (item) =>
+      confirmed(item) &&
+      (item.decisionKey === 'content_provider' ||
+        (item.category === 'responsibility' &&
+          /content|text|copy|photos?|images?|videos?|menu/i.test(
+            quoteText(item),
+          ))),
+  },
+  {
+    key: 'design_branding',
+    label: 'Design and branding',
+    settledBy: ['constraint'],
+    question:
+      'Do you have a logo, brand colours or design references, or is design included?',
+    priority: 'medium',
+    settles: (item) =>
+      confirmed(item) && item.decisionKey === 'design_branding',
+  },
+  {
+    key: 'platform_tech',
+    label: 'Platform',
+    settledBy: ['platform'],
+    question: 'Is there a required platform, framework or hosting environment?',
+    priority: 'medium',
+    settles: (item) => confirmed(item) && item.category === 'platform',
+  },
+  {
+    key: 'deadline',
+    label: 'Deadline',
+    settledBy: ['date'],
+    question: 'What is the exact deadline, and are there milestones?',
+    priority: 'high',
+    settles: (item) => confirmed(item) && item.category === 'date',
+  },
+  {
+    key: 'budget',
+    label: 'Budget',
+    settledBy: ['budget'],
+    question: 'What is the budget or price range?',
+    priority: 'high',
+    settles: (item) => confirmed(item) && item.category === 'budget',
+  },
+  {
+    key: 'revisions',
+    label: 'Revisions',
+    settledBy: ['quantity', 'constraint'],
+    question: 'How many rounds of revisions are included?',
+    priority: 'low',
+    settles: (item) => confirmed(item) && item.decisionKey === 'revisions',
+  },
+  {
+    key: 'definition_of_done',
+    label: 'Definition of done',
+    settledBy: ['decision'],
+    question:
+      'How will we both know the project is finished, and who signs off?',
+    priority: 'high',
+    settles: (item) =>
+      confirmed(item) && item.decisionKey === 'definition_of_done',
+  },
+  {
+    key: 'hosting_maintenance',
+    label: 'Hosting and maintenance',
+    settledBy: ['constraint'],
+    question: 'Who handles hosting, the domain and support after launch?',
+    priority: 'low',
+    settles: (item) =>
+      confirmed(item) && item.decisionKey === 'hosting_maintenance',
+  },
+];
+
+export const DECISION_BY_KEY: Record<DecisionKey, DecisionDefinition> =
+  Object.fromEntries(
+    DECISIONS.map((decision) => [decision.key, decision]),
+  ) as Record<DecisionKey, DecisionDefinition>;
+
+export const DECISION_ORDER: Record<DecisionKey, number> = Object.fromEntries(
+  DECISIONS.map((decision, index) => [decision.key, index]),
+) as Record<DecisionKey, number>;
+
+export function settlesDecision(item: Item, key: DecisionKey): boolean {
+  return DECISION_BY_KEY[key].settles(item);
+}

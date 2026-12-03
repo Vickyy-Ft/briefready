@@ -1,0 +1,41 @@
+import { DECISIONS } from './decisions';
+import type { ChecklistRow, Item } from './types';
+
+/**
+ * Deliverables and features become confirmed rows. Every decision that is not
+ * settled becomes a "<Decision>: To be confirmed" row.
+ */
+export function buildChecklist(items: Item[]): ChecklistRow[] {
+  const rows: ChecklistRow[] = [];
+  const confirmed = items.filter(
+    (item) =>
+      item.label === 'confirmed' &&
+      item.quote !== null &&
+      (item.category === 'deliverable' || item.category === 'feature'),
+  );
+
+  for (const item of confirmed) {
+    rows.push({
+      id: `check-${item.id}`,
+      text: item.quote?.text ?? '',
+      done: false,
+      confirmed: true,
+    });
+  }
+
+  for (const decision of DECISIONS) {
+    const settled = items.some(
+      (item) => item.decisionKey === decision.key && decision.settles(item),
+    );
+    if (settled) continue;
+
+    rows.push({
+      id: `check-decision-${decision.key}`,
+      text: `${decision.label}: To be confirmed`,
+      done: false,
+      confirmed: false,
+    });
+  }
+
+  return rows;
+}

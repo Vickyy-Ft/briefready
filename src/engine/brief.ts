@@ -1,0 +1,115 @@
+import { baseQuestionForItem } from './questions';
+import type { BriefOptions, Item } from './types';
+
+const TO_BE_CONFIRMED = 'To be confirmed';
+
+function confirmed(items: Item[]): Item[] {
+  return items.filter(
+    (item) => item.label === 'confirmed' && item.quote !== null,
+  );
+}
+
+function quote(item: Item): string {
+  return item.quote?.text ?? '';
+}
+
+function sourceSuffix(item: Item, options: BriefOptions): string {
+  if (!options.showSourceQuotes) return '';
+  return ` (from request: "${quote(item)}")`;
+}
+
+function bullets(items: Item[], options: BriefOptions): string {
+  if (items.length === 0) return TO_BE_CONFIRMED;
+  return items
+    .map((item) => `- "${quote(item)}"${sourceSuffix(item, options)}`)
+    .join('\n');
+}
+
+function overview(items: Item[], options: BriefOptions): string {
+  const deliverables = confirmed(items).filter(
+    (item) => item.category === 'deliverable',
+  );
+
+  if (deliverables.length === 0) return TO_BE_CONFIRMED;
+
+  return deliverables
+    .map((item) => `"${quote(item)}"${sourceSuffix(item, options)}`)
+    .join('; ');
+}
+
+/**
+ * Render the draft brief. Only Confirmed items are used in filled sections;
+ * every empty field is exactly "To be confirmed". Unclear items appear only in
+ * the final "Needs clarification" section.
+ */
+export function generateBrief(
+  items: Item[],
+  options: BriefOptions = {},
+): string {
+  const confirmedItems = confirmed(items);
+  const deliverables = confirmedItems.filter(
+    (item) => item.category === 'deliverable',
+  );
+  const features = confirmedItems.filter((item) => item.category === 'feature');
+  const platformAndConstraints = confirmedItems.filter(
+    (item) => item.category === 'platform' || item.category === 'constraint',
+  );
+  const timeline = confirmedItems.filter((item) => item.category === 'date');
+  const responsibilities = confirmedItems.filter(
+    (item) => item.category === 'responsibility',
+  );
+  const budget = confirmedItems.filter((item) => item.category === 'budget');
+  const done = confirmedItems.filter(
+    (item) =>
+      item.category === 'decision' && item.decisionKey === 'definition_of_done',
+  );
+
+  const unresolved = items.filter(
+    (item) => item.label === 'unclear' || item.label === 'missing',
+  );
+
+  const clarification =
+    unresolved.length === 0
+      ? 'None. Every tracked decision is settled in the request.'
+      : unresolved
+          .map((item) => {
+            const question = baseQuestionForItem(item);
+            if (item.label === 'unclear' && item.quote) {
+              return `- "${quote(item)}": ${item.reason} (question: ${question})`;
+            }
+            return `- ${item.title} (missing): ${item.reason} (question: ${question})`;
+          })
+          .join('\n');
+
+  return [
+    '# Project brief (draft)',
+    'Status: Draft. Built only from details stated in the client\'s request. Items marked "To be confirmed" need the client\'s answer.',
+    '',
+    '## Overview',
+    `Project type: ${overview(items, options)}`,
+    '',
+    '## Deliverables',
+    bullets(deliverables, options),
+    '',
+    '## Features',
+    bullets(features, options),
+    '',
+    '## Platform and constraints',
+    bullets(platformAndConstraints, options),
+    '',
+    '## Timeline',
+    bullets(timeline, options),
+    '',
+    '## Responsibilities',
+    bullets(responsibilities, options),
+    '',
+    '## Budget',
+    bullets(budget, options),
+    '',
+    '## Definition of done',
+    bullets(done, options),
+    '',
+    '## Needs clarification',
+    clarification,
+  ].join('\n');
+}

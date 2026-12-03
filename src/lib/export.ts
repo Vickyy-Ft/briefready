@@ -1,0 +1,95 @@
+import type { ChecklistRow, Question } from '../engine/types';
+
+export type ExportFormat = 'markdown' | 'text';
+
+export function checklistToMarkdown(rows: ChecklistRow[]): string {
+  return rows
+    .filter((row) => row.text.trim().length > 0)
+    .map((row) => {
+      const check = row.done ? 'x' : ' ';
+      const state = row.confirmed ? 'Confirmed' : 'To be confirmed';
+      return `- [${check}] ${row.text.trim()} (${state})`;
+    })
+    .join('\n');
+}
+
+export function questionsToMarkdown(questions: Question[]): string {
+  return questions
+    .filter((question) => question.text.trim().length > 0)
+    .map(
+      (question, index) =>
+        `${index + 1}. [${question.priority[0]?.toUpperCase() ?? ''}${question.priority.slice(1)}] ${question.text.trim()}`,
+    )
+    .join('\n');
+}
+
+export function questionsToPlainText(questions: Question[]): string {
+  return questions
+    .filter((question) => question.text.trim().length > 0)
+    .map((question, index) => `${index + 1}. ${question.text.trim()}`)
+    .join('\n');
+}
+
+export function toPlainText(markdown: string): string {
+  return markdown
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/^- \[[ x]\] /gm, '- ')
+    .replace(/^[-*]\s+/gm, '- ')
+    .trim();
+}
+
+export function buildExport(
+  kind: 'brief' | 'checklist' | 'questions' | 'all',
+  format: ExportFormat,
+  input: {
+    brief: string;
+    checklist: ChecklistRow[];
+    questions: Question[];
+  },
+): string {
+  const checklist = checklistToMarkdown(input.checklist);
+  const questions =
+    format === 'markdown'
+      ? questionsToMarkdown(input.questions)
+      : questionsToPlainText(input.questions);
+
+  if (kind === 'brief') {
+    return format === 'markdown' ? input.brief : toPlainText(input.brief);
+  }
+  if (kind === 'checklist') {
+    return format === 'markdown'
+      ? checklist
+      : checklist.replace(/^- \[[ x]\] /gm, '- ');
+  }
+  if (kind === 'questions') {
+    return questions;
+  }
+
+  const sections = [
+    '# BriefReady export',
+    '',
+    '## Brief',
+    input.brief,
+    '',
+    '## Checklist',
+    checklist,
+    '',
+    '## Questions',
+    questions,
+  ].join('\n');
+
+  return format === 'markdown' ? sections : toPlainText(sections);
+}
+
+export function downloadText(filename: string, content: string): void {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
