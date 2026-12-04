@@ -6,7 +6,19 @@ BriefReady is deliberately small: no accounts, no database, no analytics and no 
 
 ## Screenshots
 
-TODO (team): add light, dark and mobile screenshots here. Do not use fabricated UI images.
+Captured from the current build with the example request. No mockups.
+
+### Review, light theme
+
+![Review tab showing 1 Confirmed, 2 Unclear and 8 Missing items with source highlights](docs/screenshots/review-light.png)
+
+### Brief, light theme
+
+![Brief tab with the editable draft Markdown and unresolved fields reading To be confirmed](docs/screenshots/brief-light.png)
+
+| Questions, dark theme                                                                     | Review, mobile                                                                                 |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| ![Questions tab with prioritised editable questions](docs/screenshots/questions-dark.png) | ![Mobile layout with the source text above the Review tab](docs/screenshots/review-mobile.png) |
 
 ## What it does
 
