@@ -20,6 +20,12 @@ Captured from the current build with the example request. No mockups.
 | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | ![Questions tab with prioritised editable questions](docs/screenshots/questions-dark.png) | ![Mobile layout with the source text above the Review tab](docs/screenshots/review-mobile.png) |
 
+### Optional AI assist
+
+![AI assist adding a verified, AI-suggested constraint while the rules items remain visible](docs/screenshots/ai-assist-dark.png)
+
+Captured from a live Groq test through the OpenAI-compatible adapter. The added constraint is marked **AI-suggested**; the rules result remains authoritative.
+
 ## What it does
 
 1. Paste a client request (up to 6,000 characters) and select **Analyse**.
@@ -66,6 +72,8 @@ AI assist is optional. These values are read only by the serverless function in 
 | `LLM_API_KEY`  | No       | Provider API key. Keep it in the deployment environment, never in Git. |
 | `LLM_MODEL`    | No       | Provider model ID. There is no hardcoded default.                      |
 | `LLM_BASE_URL` | No       | Optional custom endpoint, for example an OpenAI-compatible gateway.    |
+
+Groq works through the OpenAI-compatible adapter: set `LLM_PROVIDER=openai`, `LLM_BASE_URL=https://api.groq.com/openai/v1`, a Groq model ID in `LLM_MODEL`, and your key in `LLM_API_KEY`. The key stays in the server environment and is never sent to the browser.
 
 Copy `.env.example` to `.env` for local server work. `.env*` files are ignored except the example.
 

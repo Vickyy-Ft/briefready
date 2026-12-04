@@ -159,7 +159,7 @@ No AI item is trusted because the model says so; the same `verifyItems` gate run
 - rejects requests without a matching same-origin `Origin`/`Host`;
 - requires JSON and a non-empty request of at most 6,000 characters;
 - applies a best-effort in-memory limit of 10 requests per minute per IP;
-- selects Anthropic or OpenAI from `LLM_PROVIDER`, with `LLM_API_KEY`, `LLM_MODEL` and optional `LLM_BASE_URL`;
+- selects Anthropic or OpenAI from `LLM_PROVIDER`, with `LLM_API_KEY`, `LLM_MODEL` and optional `LLM_BASE_URL`; an OpenAI-compatible endpoint such as Groq works with `LLM_PROVIDER=openai` and its base URL;
 - sends the exact system prompt specified by the build brief, placing the request in `<request>` tags;
 - applies a 20-second provider timeout;
 - validates provider output with Zod;

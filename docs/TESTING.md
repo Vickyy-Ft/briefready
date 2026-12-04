@@ -93,6 +93,8 @@ The mocked-fetch suite covers:
 
 The API function is tested separately for POST-only handling, same-origin checks, JSON content type, malformed/empty/oversized bodies, missing configuration, the 10-per-minute IP limit, Anthropic and OpenAI request shapes, custom base URL, provider failure without console logging, invalid provider JSON, and the 20-second abort.
 
+A live Groq call was also run manually on 4 December 2026 through the real handler using the OpenAI-compatible adapter (`LLM_PROVIDER=openai`, `LLM_BASE_URL=https://api.groq.com/openai/v1`, `LLM_MODEL=openai/gpt-oss-120b`). It returned HTTP 200 with exact quotes. A second request produced one AI-suggested constraint in the UI while the rules result stayed authoritative; the key was supplied only through the process environment and was not written to the repository.
+
 ### End-to-end and accessibility
 
 `e2e/smoke.spec.ts` covers:
@@ -107,8 +109,8 @@ An additional manual Lighthouse audit on 4 December 2026 scored 100 for Accessib
 
 ## Not covered automatically
 
-- Real AI provider calls. Tests mock the provider; no live key is used.
-- Real `/api/analyze` deployment behaviour. The API handler is unit-tested directly.
+- Live AI provider calls in CI. Automated tests mock the provider; the manual Groq call above is evidence, not a CI job. No live key is stored in the repository or CI.
+- Deployed `/api/analyze` behaviour. The API handler is unit-tested and was exercised locally, but no Vercel deployment has been verified.
 - Physical print/PDF rendering. The app invokes `window.print()` and a Chromium print-media spot check confirmed the print sheet replaces the app chrome, but printer and PDF output are not asserted.
 - Browsers other than Chromium in Playwright.
 - User research, interviews, analytics or production metrics. None were collected, and none should be invented.
@@ -121,6 +123,7 @@ Completed spot checks on 4 December 2026:
 - [x] Light and dark desktop screenshots plus a narrow mobile screenshot captured from the current build (see the README).
 - [x] Keyboard-only main flow and tab navigation exercised by Playwright.
 - [x] Lighthouse accessibility, best-practices and SEO scores of 100 on the initial screen and the analysed Questions view.
+- [x] Live Groq call through the real handler and the browser UI, with an AI-suggested item visible and the rules result preserved.
 
 TODO (team): complete and record evidence for:
 
@@ -129,5 +132,5 @@ TODO (team): complete and record evidence for:
 - [ ] 200% browser zoom and narrow mobile viewport.
 - [ ] Light and dark system themes at normal and high contrast.
 - [ ] Printed brief/checklist/questions in Chrome and Firefox.
-- [ ] Real provider call in a deployed preview, with a low-value key and no request logging.
+- [ ] Real provider call in a deployed preview, with a low-value key and no request logging. (A local live Groq call is complete; deployment remains.)
 - [ ] Cross-browser smoke in Firefox and Safari/WebKit.

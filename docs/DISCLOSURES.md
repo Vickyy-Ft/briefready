@@ -59,12 +59,13 @@ Exact resolved versions are in `package-lock.json`.
 
 ## Services
 
-| Service               | Required               | Purpose                                               | Data exposure                                                                                              |
-| --------------------- | ---------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Vercel                | For the hosted product | Static hosting, serverless function, security headers | Standard hosting metadata; request bodies are not logged by the app. Review Vercel's own logging settings. |
-| Anthropic             | No                     | Optional AI provider when `LLM_PROVIDER=anthropic`    | The request text is sent only when the user enables AI assist and analyses.                                |
-| OpenAI                | No                     | Optional AI provider when `LLM_PROVIDER=openai`       | The request text is sent only when the user enables AI assist and analyses.                                |
-| Custom `LLM_BASE_URL` | No                     | Optional compatible gateway                           | The request text is sent only when configured and AI assist is enabled.                                    |
+| Service               | Required               | Purpose                                                | Data exposure                                                                                              |
+| --------------------- | ---------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Vercel                | For the hosted product | Static hosting, serverless function, security headers  | Standard hosting metadata; request bodies are not logged by the app. Review Vercel's own logging settings. |
+| Anthropic             | No                     | Optional AI provider when `LLM_PROVIDER=anthropic`     | The request text is sent only when the user enables AI assist and analyses.                                |
+| OpenAI                | No                     | Optional AI provider when `LLM_PROVIDER=openai`        | The request text is sent only when the user enables AI assist and analyses.                                |
+| Groq                  | No                     | Optional OpenAI-compatible provider via `LLM_BASE_URL` | The request text is sent only when configured and AI assist is enabled.                                    |
+| Custom `LLM_BASE_URL` | No                     | Optional compatible gateway                            | The request text is sent only when configured and AI assist is enabled.                                    |
 
 No analytics, advertising, authentication, database, email, error-reporting or customer-support services are integrated.
 
