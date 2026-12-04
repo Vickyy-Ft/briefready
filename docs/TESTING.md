@@ -103,6 +103,8 @@ The API function is tested separately for POST-only handling, same-origin checks
 
 The axe scan is an automated check, not a substitute for manual testing. Screen-reader behaviour, 200% zoom, high-contrast mode and real mobile devices still need a manual pass.
 
+An additional manual Lighthouse audit on 4 December 2026 scored 100 for Accessibility, 100 for Best Practices and 100 for SEO on both the initial screen and the analysed Questions view. Lighthouse is a spot check in one browser; it is not a CI gate and does not replace assistive-technology testing.
+
 ## Not covered automatically
 
 - Real AI provider calls. Tests mock the provider; no live key is used.
