@@ -1,0 +1,161 @@
+# BriefReady
+
+Turn one vague client request into an editable draft brief, a delivery checklist and a prioritised set of clarification questions. The rules engine runs entirely in the browser. Optional AI assist is off by default and never required.
+
+BriefReady is deliberately small: no accounts, no database, no analytics and no third-party runtime assets. Pasted text is treated as data, every quote is verified against the source, and the brief only fills fields with words the client actually wrote.
+
+## Screenshots
+
+TODO (team): add light, dark and mobile screenshots here. Do not use fabricated UI images.
+
+## What it does
+
+1. Paste a client request (up to 6,000 characters) and select **Analyse**.
+2. Review every item as **Confirmed**, **Unclear** or **Missing**, with the exact quote highlighted in the original text.
+3. Edit the generated brief, checklist and questions. Copy them, download Markdown or plain text, or print the draft.
+4. Paste the client's reply to fold new confirmations into the brief.
+
+The default example is `Build a modern website quickly`: it produces **1 Confirmed, 2 Unclear, 8 Missing**, with "modern" and "quickly" quoted as unclear wording.
+
+## Quick start
+
+Requires Node.js 18 or newer (Node 20 recommended).
+
+```bash
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite. No environment variables are needed for the rules-only product.
+
+## Scripts
+
+| Script                  | Purpose                                                |
+| ----------------------- | ------------------------------------------------------ |
+| `npm run dev`           | Start the Vite development server.                     |
+| `npm run build`         | Type-check and build the production app into `dist/`.  |
+| `npm run preview`       | Preview the production build locally.                  |
+| `npm run lint`          | Run ESLint over the repository.                        |
+| `npm run typecheck`     | Run TypeScript with `--noEmit`.                        |
+| `npm test`              | Run the Vitest unit, property and component suites.    |
+| `npm run test:watch`    | Run Vitest in watch mode.                              |
+| `npm run test:coverage` | Run Vitest with V8 coverage for `src/engine`.          |
+| `npm run test:e2e`      | Run the Playwright smoke and axe accessibility checks. |
+| `npm run format`        | Format the repository with Prettier.                   |
+| `npm run format:check`  | Check formatting without writing.                      |
+
+## Environment variables
+
+AI assist is optional. These values are read only by the serverless function in `api/analyze.ts`; no secret is exposed to the browser.
+
+| Variable       | Required | Description                                                            |
+| -------------- | -------- | ---------------------------------------------------------------------- |
+| `LLM_PROVIDER` | No       | `anthropic` or `openai`.                                               |
+| `LLM_API_KEY`  | No       | Provider API key. Keep it in the deployment environment, never in Git. |
+| `LLM_MODEL`    | No       | Provider model ID. There is no hardcoded default.                      |
+| `LLM_BASE_URL` | No       | Optional custom endpoint, for example an OpenAI-compatible gateway.    |
+
+Copy `.env.example` to `.env` for local server work. `.env*` files are ignored except the example.
+
+If the variables are absent, AI assist returns a configuration error; the app keeps the rules result and shows a non-blocking message.
+
+## Deployment
+
+The app is a standard Vite build. On Vercel:
+
+1. Import the repository.
+2. Keep the detected build command (`npm run build`) and output directory (`dist`).
+3. Optionally add the `LLM_*` environment variables for AI assist.
+4. Deploy. `vercel.json` supplies the CSP and security headers.
+
+Local `vite` development does not serve `/api/analyze`. Use `vercel dev` if you want to exercise the serverless AI path locally; otherwise the AI toggle fails gracefully and the rules result remains available.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  R[Pasted request] --> E[Rules engine]
+  subgraph PURE[Pure TypeScript engine]
+    E --> X[Extractors and vague terms]
+    X --> C[Conflict detection]
+    C --> D[Decision resolution]
+    D --> V[Exact quote verification]
+    V --> O[Questions, brief and checklist]
+  end
+  O --> UI[Review / Brief / Checklist / Questions tabs]
+  UI --> A[Copy, export and print]
+  UI --> AI[Optional AI assist]
+  AI --> M[Merge suggestions and re-finalize]
+  M --> UI
+  UI --> CR[Client reply]
+  CR --> E
+```
+
+The engine is synchronous and has no React, browser storage or network imports. The optional AI layer sends one same-origin POST to `/api/analyze`; failures always leave the rules result intact. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full data flow.
+
+## Project structure
+
+```text
+api/                  Vercel serverless AI endpoint
+e2e/                  Playwright smoke and axe checks
+src/engine/           Pure rules engine, fixtures and engine tests
+src/ai/               Optional AI client, schema and merge policy
+src/components/       UI components
+src/lib/              Clipboard and export helpers
+src/test/             Vitest setup
+docs/                 Architecture, testing, design and delivery notes
+```
+
+## Key technical decisions
+
+- **Rules first.** The product works with AI off and with no network. AI is an optional enhancement.
+- **Exact quotes only.** Confirmed and Unclear items carry a `start`/`end` range. Every quote is re-verified with `input.slice(start, end) === quote.text` before display. Missing items have no quote.
+- **No invention.** The brief and checklist use Confirmed items only. Unresolved fields read exactly `To be confirmed`, and Unclear items appear only in the brief's "Needs clarification" section.
+- **Cautious AI merge.** AI suggestions may add items but never remove or relabel a rules item. Quoting overlap drops the AI duplicate; rules always win. This is a deliberate reading of the "more cautious label wins" instruction. The tension is recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
+- **Privacy by default.** No request storage, no logging, no analytics and no third-party browser assets. The only outbound request is the opt-in AI call.
+- **Human review.** Every output is editable, copyable and printable. The brief is a draft, not a contract.
+
+## Libraries and services
+
+- **Runtime:** React 18, React DOM, Zod.
+- **Build and styling:** Vite 5, TypeScript (strict), Tailwind CSS, PostCSS, Autoprefixer.
+- **Testing:** Vitest, React Testing Library, user-event, jest-dom, Playwright, axe-core/playwright, V8 coverage.
+- **Quality:** ESLint, typescript-eslint, Prettier.
+- **Hosting:** Vercel for static hosting and the optional serverless endpoint.
+- **AI:** Anthropic or OpenAI, only if the team configures a key. No model name is hardcoded.
+
+See [docs/DISCLOSURES.md](docs/DISCLOSURES.md) for the full disclosure list.
+
+## Limitations
+
+- The extractor is English-only and heuristic. Phrasing outside its dictionaries may be missed.
+- No request text is persisted; refreshing the page loses the current work.
+- Client-reply updates use the current original request plus the current reply box. A second reply replaces the first rather than accumulating history.
+- Regenerating the brief (including toggling source quotes) replaces unsaved brief edits. The UI warns about this.
+- AI assist requires deployment configuration and may be unavailable. It is not part of the offline guarantee.
+- The in-memory rate limit is best-effort and resets when a serverless instance is recycled.
+- Automated axe checks are one part of accessibility assurance; a manual audit is still recommended.
+- The brief is a drafting aid, not legal or commercial advice.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Testing](docs/TESTING.md)
+- [Responsible design](docs/RESPONSIBLE_DESIGN.md)
+- [Disclosures](docs/DISCLOSURES.md)
+- [Decisions](docs/DECISIONS.md)
+- [Contributions](docs/CONTRIBUTIONS.md)
+- [Roadmap](docs/ROADMAP.md)
+
+## Status
+
+All five build phases are implemented. As of the final verification run:
+
+- `npm run lint` passes.
+- `npm run typecheck` passes.
+- `npm test` reports **387 passing tests** across 20 files.
+- `npm run test:e2e` reports **2 passing Playwright tests** (full flow plus axe WCAG 2.2 A/AA checks).
+- `npm run build` succeeds.
+- Engine coverage is **98.81% statements / 92.95% branches / 100% functions** (`npm run test:coverage`).
+
+See [docs/TESTING.md](docs/TESTING.md) for the fixture list and test scope.

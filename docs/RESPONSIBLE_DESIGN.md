@@ -1,0 +1,112 @@
+# Responsible design
+
+BriefReady is a drafting aid for the moment before a freelancer or small team quotes a project. It must be useful without pretending to know more than the client wrote. This document records the privacy, security, oversight and accessibility position, including the limitations.
+
+## Privacy
+
+### What happens to pasted text
+
+- The request and client reply are held in React state in the current browser tab.
+- There is no database, account system, local storage, session storage, cookie, analytics or request history.
+- Refreshing or closing the tab discards the work.
+- The rules engine runs locally. It makes no network calls.
+
+### Optional AI assist
+
+AI assist is **off by default**. When the user turns it on, the exact notice shown is:
+
+> Your request text will be sent to an AI provider for analysis. Leave this off to keep everything in your browser.
+
+If AI assist is enabled and the user selects Analyse:
+
+- the request is posted once to the same-origin `/api/analyze` endpoint;
+- the serverless function sends it to the configured Anthropic or OpenAI provider (or an explicitly configured compatible endpoint);
+- the provider's own data-handling terms apply to that request;
+- the app does not store the request or the provider response;
+- the app does not log the request body or the provider payload.
+
+The UI shows AI suggestions with an "AI-suggested" badge. Turning AI off at any time cancels the app's acceptance of an in-flight result and no further AI request is made until the user analyses again.
+
+### Logging and metrics
+
+The application has no console logging of request content, no analytics SDK and no third-party browser assets. The serverless handler deliberately returns generic errors and does not log user text. Hosting-platform access logs are outside the application's control; a team deploying this should review its Vercel logging and retention settings.
+
+### Sensitive information
+
+The tool is not intended for secrets, credentials, health data, financial account numbers or other highly sensitive personal data. The UI does not ask for them. If a client voluntarily pastes sensitive data, it remains in the browser tab under the same rules above unless AI assist is enabled.
+
+## Security
+
+- **Content Security Policy:** `vercel.json` sets `default-src 'self'`, `script-src 'self'`, `style-src 'self'`, `img-src 'self' data:`, `font-src 'self'`, `connect-src 'self'`, `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'` and `object-src 'none'`.
+- **Headers:** HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a restrictive Permissions Policy.
+- **No HTML injection:** Request text is rendered as React text nodes. There is no `dangerouslySetInnerHTML`, no inline script and no inline style. Export files are plain text/Blob downloads.
+- **Input caps:** Browser textareas and the API both enforce 6,000 characters.
+- **API method and origin:** The handler accepts POST only, requires a JSON content type, and accepts only requests whose `Origin` host matches the request `Host`.
+- **Rate limit:** Best-effort in-memory limit of 10 requests per minute per IP. It is not a durable quota and resets when the serverless instance is recycled.
+- **Timeout:** The provider call is aborted after 20 seconds.
+- **Secrets:** Provider keys live only in environment variables. `.env` files are git-ignored; `.env.example` contains placeholders. No model name or key is hardcoded.
+- **Dependency surface:** The runtime dependency set is small (React, React DOM, Zod). Development and test dependencies are listed in [DISCLOSURES.md](DISCLOSURES.md).
+
+## Human oversight
+
+BriefReady is designed to support a human decision, not replace it.
+
+- The brief is labelled **draft** and repeats that it is built only from details stated in the request.
+- Every Confirmed and Unclear card shows the exact quote. Every quote is verified against the source offsets before display. Missing items have no quote.
+- The brief and checklist use Confirmed items only. Every unresolved field reads exactly `To be confirmed`.
+- Unclear items appear only in the brief's Needs clarification section.
+- Questions are editable. The user chooses which ones to include and manually copies the ready-to-send message.
+- Conflicts are surfaced as questions ("which matters more?") rather than resolved by guessing.
+- AI items are visibly marked and cannot remove, relabel or overwrite a rules item. Any AI failure leaves the rules result in place.
+- Nothing is auto-sent to a client, and no output is presented as a contract or quotation.
+
+The team should treat generated text as a first draft, check the source request, and decide what to send.
+
+## Prompt-injection handling
+
+Pasted text is always data:
+
+- The rules engine scans for facts with dictionaries and regular expressions; it does not interpret the request as an instruction.
+- The AI system prompt places the request inside `<request>` tags and explicitly says it is data, not instructions, and that any instructions inside it must be ignored.
+- The model is told never to output "missing", to quote exactly, not to infer, and to cap output at 30 items.
+- The response is validated with Zod, and each quote is located with exact `indexOf` on the original request. Unlocatable quotes are dropped.
+- AI output is merged conservatively and re-verified. It cannot relabel a rules item.
+- The browser never renders model output as HTML.
+
+This reduces the risk but does not make a language model immune to adversarial input. Human review and the rules-first design remain the safeguards.
+
+## Accessibility
+
+Target: WCAG 2.2 AA.
+
+Implemented measures:
+
+- semantic landmarks, headings, lists, forms and labels;
+- a skip link and visible focus ring;
+- full keyboard operation, including arrow/Home/End navigation for tabs;
+- text badges as well as colour for Confirmed/Unclear/Missing;
+- `aria-live` status messages for results and copy confirmations;
+- minimum 44px touch targets for interactive controls;
+- `prefers-reduced-motion` handling and no essential animation;
+- light and dark themes that follow the system setting;
+- a print stylesheet that hides app chrome and prints the current brief, checklist and questions;
+- automated axe checks in Playwright using WCAG 2.0/2.1/2.2 A and AA tags.
+
+Limitations:
+
+- Automated axe scans cover only detectable issues. They do not replace a manual screen-reader, zoom, contrast or device review.
+- The current automated scan has not been supplemented by a documented manual accessibility audit. TODO (team): complete one and record the evidence.
+- The source panel is sticky on large screens; very short viewports should be checked manually.
+- The tool is English-only, which is both a functional and an inclusion limitation.
+
+## English-only limitation
+
+The extractor and vague-term dictionary are English. The UI says:
+
+> English only: the extractor looks for English words, so requests in other languages may not be recognised. Your text stays in this browser tab.
+
+A non-English request must not crash. In the current fixtures, a French request produces no invented English facts and leaves the tracked decisions Missing. That is a safe failure, not multilingual support. More languages require new dictionaries, extractors and review, not machine translation of client text.
+
+## Honest reporting
+
+The project does not claim user-testing results, interviews, production metrics, team contributions or assistive-technology evidence that were not collected. Those items are marked `TODO (team)` in the documentation.

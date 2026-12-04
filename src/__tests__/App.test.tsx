@@ -274,6 +274,29 @@ describe('BriefReady app', () => {
     expect(printSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('shows a manual-copy fallback when both clipboard paths fail', async () => {
+    const { user } = setupUser();
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+    });
+    Object.defineProperty(document, 'execCommand', {
+      configurable: true,
+      value: vi.fn(() => false),
+    });
+
+    render(<App />);
+    analyseExample();
+    await user.click(screen.getByRole('tab', { name: 'Brief' }));
+    await user.click(screen.getByRole('button', { name: 'Copy brief' }));
+
+    expect(
+      await screen.findByText(
+        'Copy failed. Select the text and copy it manually.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('keeps AI assist off by default and shows the exact notice', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -333,6 +356,40 @@ describe('BriefReady app', () => {
       '/api/analyze',
       expect.objectContaining({ method: 'POST' }),
     );
+  });
+
+  it('announces the AI loading state while the request is in flight', async () => {
+    let resolveFetch!: (value: Response) => void;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveFetch = resolve;
+          }),
+      ),
+    );
+    const { user } = setupUser();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'Try example' }));
+    await user.click(screen.getByLabelText('AI assist'));
+    await user.click(screen.getByRole('button', { name: 'Analyse' }));
+
+    const loading = await screen.findByText(
+      'AI assist is analysing the request...',
+    );
+    expect(loading).toHaveAttribute('aria-busy', 'true');
+
+    resolveFetch({
+      ok: true,
+      status: 200,
+      json: async () => ({ items: [] }),
+    } as Response);
+
+    expect(
+      await screen.findByText(/AI assist found no extra details/),
+    ).toBeInTheDocument();
   });
 
   it('falls back to the rules result when AI assist fails', async () => {

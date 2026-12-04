@@ -1,5 +1,5 @@
 import { Fragment, useMemo } from 'react';
-import type { Item } from '../engine';
+import { REPLY_SEPARATOR, type Item } from '../engine';
 
 interface QuoteSegment {
   kind: 'quote';
@@ -112,6 +112,7 @@ export function SourceText({
   const highlightCount = segments.filter(
     (segment) => segment.kind === 'quote',
   ).length;
+  const includesReply = input.includes(REPLY_SEPARATOR);
 
   return (
     <section
@@ -121,7 +122,7 @@ export function SourceText({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="source-heading" className="text-lg font-semibold text-ink">
-          Original request
+          {includesReply ? 'Request and client reply' : 'Original request'}
         </h2>
         <span className="text-xs text-muted">
           {input.length.toLocaleString('en-GB')} characters · {highlightCount}{' '}

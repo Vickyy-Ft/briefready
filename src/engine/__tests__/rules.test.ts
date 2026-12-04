@@ -278,6 +278,88 @@ describe('R6: privacy and no third-party browser assets', () => {
   });
 });
 
+describe('hardening configuration', () => {
+  it('exposes every required npm script', () => {
+    const packageJson = JSON.parse(read(join(ROOT, 'package.json'))) as {
+      scripts: Record<string, string>;
+    };
+
+    for (const script of [
+      'dev',
+      'build',
+      'preview',
+      'lint',
+      'typecheck',
+      'test',
+      'test:e2e',
+    ]) {
+      expect(packageJson.scripts[script], script).toBeTruthy();
+    }
+  });
+
+  it('sets a strict CSP and the expected security headers', () => {
+    const config = JSON.parse(read(join(ROOT, 'vercel.json'))) as {
+      headers: Array<{
+        headers: Array<{ key: string; value: string }>;
+      }>;
+    };
+    const headers = new Map(
+      config.headers[0]?.headers.map((entry) => [entry.key, entry.value]),
+    );
+    const csp = headers.get('Content-Security-Policy') ?? '';
+
+    for (const directive of [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self'",
+      "img-src 'self' data:",
+      "font-src 'self'",
+      "connect-src 'self'",
+      "base-uri 'none'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+      "object-src 'none'",
+    ]) {
+      expect(csp).toContain(directive);
+    }
+
+    expect(headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(headers.get('X-Frame-Options')).toBe('DENY');
+    expect(headers.get('Referrer-Policy')).toBe('no-referrer');
+    expect(headers.get('Strict-Transport-Security')).toContain('max-age=');
+    expect(headers.get('Permissions-Policy')).toContain('camera=()');
+  });
+
+  it('ignores environment files and keeps the example free of secrets', () => {
+    const gitignore = read(join(ROOT, '.gitignore'));
+    expect(gitignore).toMatch(/^\.env$/m);
+    expect(gitignore).toMatch(/^\.env\.\*$/m);
+    expect(gitignore).toMatch(/^!\.env\.example$/m);
+
+    const example = read(join(ROOT, '.env.example'));
+    expect(example).toContain('LLM_PROVIDER=');
+    expect(example).toContain('LLM_API_KEY=');
+    expect(example).toContain('LLM_MODEL=');
+    expect(example).toContain('LLM_BASE_URL=');
+    expect(example).not.toMatch(/LLM_API_KEY=\S+/);
+  });
+
+  it('never uses dangerous HTML or inline style props', () => {
+    const sources = sourceFiles(['.ts', '.tsx', '.css']);
+    const indexHtml = read(join(ROOT, 'index.html'));
+    expect(indexHtml).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/i);
+    expect(indexHtml).not.toMatch(/\son\w+\s*=/i);
+    expect(indexHtml).not.toMatch(/javascript:/i);
+
+    for (const path of sources) {
+      const text = read(path);
+      expect(text, relative(ROOT, path)).not.toMatch(/dangerouslySetInnerHTML/);
+      expect(text, relative(ROOT, path)).not.toMatch(/\bstyle=\{\{/);
+      expect(text, relative(ROOT, path)).not.toMatch(/javascript:/i);
+    }
+  });
+});
+
 describe('R7: pasted text is data, never instructions', () => {
   it('ignores instructions embedded in the request', () => {
     const input =

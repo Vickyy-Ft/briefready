@@ -64,7 +64,7 @@ export function Tabs({ active, onChange }: TabsProps) {
             role="tab"
             className="tab"
             aria-selected={selected}
-            aria-controls={`panel-${tab.key}`}
+            aria-controls={selected ? `panel-${tab.key}` : undefined}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab.key)}
           >
