@@ -92,6 +92,48 @@ test('paste-to-copy flow works end to end', async ({ page, context }) => {
   expect(download.suggestedFilename()).toBe('briefready-brief.md');
 });
 
+test('supports a keyboard-only analyse and tab flow', async ({ page }) => {
+  await page.goto('/');
+
+  await page.keyboard.press('Tab');
+  await expect(
+    page.getByRole('link', { name: 'Skip to content' }),
+  ).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(
+    page.getByRole('textbox', { name: 'Client request' }),
+  ).toBeFocused();
+
+  await page.keyboard.type('Build a modern website quickly');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Analyse' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByText('1 Confirmed, 2 Unclear, 8 Missing'),
+  ).toBeVisible();
+
+  for (let index = 0; index < 40; index += 1) {
+    const reviewFocused = await page
+      .getByRole('tab', { name: 'Review' })
+      .evaluate((element) => element === document.activeElement);
+    if (reviewFocused) break;
+    await page.keyboard.press('Tab');
+  }
+  await expect(page.getByRole('tab', { name: 'Review' })).toBeFocused();
+
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: 'Brief' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+
+  await page.keyboard.press('End');
+  await expect(page.getByRole('tab', { name: 'Questions' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});
+
 test('has no automatically detectable WCAG 2.2 AA violations', async ({
   page,
 }) => {

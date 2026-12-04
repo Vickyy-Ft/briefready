@@ -24,7 +24,7 @@ Last verified: 4 December 2026.
 | `npm run lint`          | Passed                                                                               |
 | `npm run typecheck`     | Passed                                                                               |
 | `npm test`              | **387 tests passed** across 20 files                                                 |
-| `npm run test:e2e`      | **2 tests passed** (full flow and axe)                                               |
+| `npm run test:e2e`      | **3 tests passed** (full flow, keyboard flow and axe)                                |
 | `npm run build`         | Passed                                                                               |
 | `npm run test:coverage` | **98.81% statements, 92.95% branches, 100% functions, 98.81% lines** on `src/engine` |
 
@@ -98,7 +98,8 @@ The API function is tested separately for POST-only handling, same-origin checks
 `e2e/smoke.spec.ts` covers:
 
 1. **Full flow:** load the example, analyse, verify counts and highlights, filter, select a quote/card, edit/copy/reset the brief, add a checklist row, expand questions, update from a client reply, verify the reply badge, and download a brief.
-2. **Accessibility:** run axe with `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags on the initial screen, the analysed review and the expanded questions view. The test fails on any violation.
+2. **Keyboard-only flow:** reach the skip link and textarea by Tab, type the request, Tab to Analyse and submit with Enter, Tab to the review tabs, activate Brief with ArrowRight and Questions with End. No pointer input is used.
+3. **Accessibility:** run axe with `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags on the initial screen, the analysed review and the expanded questions view. The test fails on any violation.
 
 The axe scan is an automated check, not a substitute for manual testing. Screen-reader behaviour, 200% zoom, high-contrast mode and real mobile devices still need a manual pass.
 

@@ -154,7 +154,7 @@ All five build phases are implemented. As of the final verification run:
 - `npm run lint` passes.
 - `npm run typecheck` passes.
 - `npm test` reports **387 passing tests** across 20 files.
-- `npm run test:e2e` reports **2 passing Playwright tests** (full flow plus axe WCAG 2.2 A/AA checks).
+- `npm run test:e2e` reports **3 passing Playwright tests** (full flow, keyboard-only flow and axe WCAG 2.2 A/AA checks).
 - `npm run build` succeeds.
 - Engine coverage is **98.81% statements / 92.95% branches / 100% functions** (`npm run test:coverage`).
 
