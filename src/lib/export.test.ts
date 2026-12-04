@@ -12,6 +12,7 @@ const CHECKLIST: ChecklistRow[] = [
   { id: 'a', text: 'website', done: true, confirmed: true },
   { id: 'b', text: 'Budget: To be confirmed', done: false, confirmed: false },
   { id: 'c', text: '   ', done: false, confirmed: false },
+  { id: 'd', text: 'Send invoice', done: false, confirmed: false },
 ];
 
 const QUESTIONS: Question[] = [
@@ -34,7 +35,7 @@ const QUESTIONS: Question[] = [
 describe('checklistToMarkdown', () => {
   it('renders checkboxes, state and skips blank rows', () => {
     expect(checklistToMarkdown(CHECKLIST)).toBe(
-      '- [x] website (Confirmed)\n- [ ] Budget: To be confirmed (To be confirmed)',
+      '- [x] website (Confirmed)\n- [ ] Budget: To be confirmed\n- [ ] Send invoice (To be confirmed)',
     );
   });
 

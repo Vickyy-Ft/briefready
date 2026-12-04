@@ -109,11 +109,18 @@ An additional manual Lighthouse audit on 4 December 2026 scored 100 for Accessib
 
 - Real AI provider calls. Tests mock the provider; no live key is used.
 - Real `/api/analyze` deployment behaviour. The API handler is unit-tested directly.
-- Print rendering. The app invokes `window.print()` and provides a print stylesheet, but pixel-level PDF output is not asserted.
+- Physical print/PDF rendering. The app invokes `window.print()` and a Chromium print-media spot check confirmed the print sheet replaces the app chrome, but printer and PDF output are not asserted.
 - Browsers other than Chromium in Playwright.
 - User research, interviews, analytics or production metrics. None were collected, and none should be invented.
 
 ## Manual review checklist
+
+Completed spot checks on 4 December 2026:
+
+- [x] Chromium print-media emulation: app shell hidden, print sheet visible, and the brief, checklist and questions all present.
+- [x] Light and dark desktop screenshots plus a narrow mobile screenshot captured from the current build (see the README).
+- [x] Keyboard-only main flow and tab navigation exercised by Playwright.
+- [x] Lighthouse accessibility, best-practices and SEO scores of 100 on the initial screen and the analysed Questions view.
 
 TODO (team): complete and record evidence for:
 

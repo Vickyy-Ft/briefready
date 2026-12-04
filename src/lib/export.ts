@@ -7,8 +7,13 @@ export function checklistToMarkdown(rows: ChecklistRow[]): string {
     .filter((row) => row.text.trim().length > 0)
     .map((row) => {
       const check = row.done ? 'x' : ' ';
-      const state = row.confirmed ? 'Confirmed' : 'To be confirmed';
-      return `- [${check}] ${row.text.trim()} (${state})`;
+      const text = row.text.trim();
+      const state = row.confirmed
+        ? ' (Confirmed)'
+        : text.endsWith(': To be confirmed')
+          ? ''
+          : ' (To be confirmed)';
+      return `- [${check}] ${text}${state}`;
     })
     .join('\n');
 }
