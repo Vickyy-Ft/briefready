@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>BriefReady — Round 1 Plan</title>
+    <style>
+      :root {
+        --ink: #18241f;
+        --muted: #52655c;
+        --line: #d8e2dc;
+        --brand: #246852;
+        --soft: #eef6f1;
+        --warm: #f7f4ec;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        color: var(--ink);
+        font-size: 10.5pt;
+        line-height: 1.45;
+      }
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        font-family: Georgia, 'Times New Roman', serif;
+      }
+      h1 {
+        font-size: 30pt;
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        font-size: 15pt;
+        margin: 18px 0 7px;
+        color: var(--brand);
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 3px;
+      }
+      h3 {
+        font-size: 11.5pt;
+        margin: 11px 0 3px;
+      }
+      h2 {
+        break-after: avoid;
+      }
+      table,
+      .callout,
+      .two-col,
+      .shot-wrap {
+        break-inside: avoid;
+      }
+      p {
+        margin: 0 0 7px;
+      }
+      ul {
+        margin: 4px 0 8px;
+        padding-left: 17px;
+      }
+      li {
+        margin-bottom: 3px;
+      }
+      .cover {
+        background: var(--soft);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 24px 26px 20px;
+        margin-bottom: 17px;
+      }
+      .eyebrow {
+        font-size: 8.5pt;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--brand);
+        margin-bottom: 4px;
+      }
+      .tagline {
+        font-size: 12.5pt;
+        color: var(--muted);
+        margin-top: 5px;
+      }
+      .meta {
+        display: flex;
+        gap: 22px;
+        margin-top: 15px;
+        padding-top: 11px;
+        border-top: 1px solid var(--line);
+        font-size: 9.5pt;
+      }
+      .meta strong {
+        display: block;
+        font-size: 8pt;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 2px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 6px 0 10px;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 7px 9px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        font-size: 8pt;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: var(--warm);
+      }
+      td:first-child {
+        width: 25%;
+        font-weight: 600;
+      }
+      .two-col {
+        display: flex;
+        gap: 16px;
+      }
+      .two-col > div {
+        flex: 1;
+      }
+      .three-col {
+        display: flex;
+        gap: 12px;
+        margin: 8px 0 10px;
+      }
+      .three-col > div {
+        flex: 1;
+        background: var(--soft);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 9px 11px;
+      }
+      .three-col h3 {
+        margin: 0 0 3px;
+        color: var(--brand);
+        font-size: 10.5pt;
+      }
+      .three-col p {
+        margin: 0;
+        font-size: 9pt;
+        color: var(--muted);
+      }
+      .callout {
+        background: var(--soft);
+        border-left: 4px solid var(--brand);
+        padding: 9px 12px;
+        margin: 9px 0;
+        border-radius: 4px;
+      }
+      .shot-wrap {
+        text-align: center;
+        break-inside: avoid;
+        margin-top: 8px;
+      }
+      .shot {
+        width: auto;
+        max-width: 100%;
+        max-height: 86mm;
+        object-fit: contain;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        display: inline-block;
+      }
+      .caption {
+        font-size: 8.5pt;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+      .page-break {
+        break-before: page;
+      }
+      .small {
+        font-size: 9pt;
+        color: var(--muted);
+      }
+      .pill {
+        display: inline-block;
+        background: var(--soft);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 2px 8px;
+        font-size: 8.5pt;
+        color: var(--brand);
+        font-weight: 600;
+        margin-right: 4px;
+      }
+      .footer {
+        margin-top: 12px;
+        border-top: 1px solid var(--line);
+        padding-top: 7px;
+        font-size: 8pt;
+        color: var(--muted);
+      }
+      .no-break {
+        break-inside: avoid;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="cover">
+      <p class="eyebrow">Round 1 — The Plan</p>
+      <h1>BriefReady</h1>
+      <p class="tagline">
+        Turn one vague client request into an evidence-backed draft brief,
+        checklist and set of questions.
+      </p>
+      <div class="meta">
+        <div><strong>Team</strong>Team BriefReady</div>
+        <div>
+          <strong>Members</strong>Vignesh K · Sivadharshan M · Vishnu Priya R ·
+          Harish S
+        </div>
+        <div><strong>Position</strong>Vignesh K — Team Leader</div>
+      </div>
+    </section>
+
+    <h2>What problem are we solving?</h2>
+    <p>
+      Freelancers and small agencies often receive a short, ambiguous message
+      such as
+      <strong>“Build a modern website quickly”</strong> and must quote before
+      they understand the scope. Missing decisions lead to rework, scope creep
+      and uncomfortable conversations. Generic AI chat can help, but it may
+      invent details, misquote the client or hide the evidence behind a
+      confident paragraph.
+    </p>
+    <div class="callout">
+      <strong>BriefReady is for the moment before a quote.</strong> It gives a
+      private, fast first pass that shows exactly what the client confirmed,
+      what wording is unclear and what must be asked before work starts.
+    </div>
+
+    <h2>Our solution</h2>
+    <p>
+      BriefReady turns one client request into an editable project brief, a
+      delivery checklist and a prioritised list of questions. Every Confirmed or
+      Unclear item carries an exact quote from the source. Every unresolved
+      field reads exactly <strong>“To be confirmed”</strong>. The tool never
+      fills a gap with a guess.
+    </p>
+    <p>
+      The rules engine runs entirely in the browser. Optional AI assist is off
+      by default; when enabled, it can add suggestions but cannot remove or
+      relabel a rules result. If AI is unavailable, the rules result remains
+      intact.
+    </p>
+
+    <h2>How it works</h2>
+    <ol>
+      <li>
+        <strong>Paste</strong> one client request (up to 6,000 characters) and
+        select <em>Analyse</em>.
+      </li>
+      <li>
+        <strong>Review</strong> each item as Confirmed, Unclear or Missing, with
+        the exact source quote highlighted.
+      </li>
+      <li>
+        <strong>Edit and send</strong> the generated brief, checklist and
+        questions. Copy, download or print them.
+      </li>
+      <li>
+        <strong>Update</strong> with the client’s reply so newly confirmed
+        details move into the brief.
+      </li>
+    </ol>
+
+    <p class="eyebrow">Evidence, not guesses</p>
+    <div class="three-col no-break">
+      <div>
+        <h3>Confirmed</h3>
+        <p>
+          An exact quote from the request. Safe to use in the brief and
+          checklist.
+        </p>
+      </div>
+      <div>
+        <h3>Unclear</h3>
+        <p>An exact quote plus the decision it leaves open.</p>
+      </div>
+      <div>
+        <h3>Missing</h3>
+        <p>No quote. The field stays exactly “To be confirmed”.</p>
+      </div>
+    </div>
+    <p class="small">
+      Private by default: no account, no request storage, no analytics and no
+      third-party runtime assets.
+    </p>
+    <div class="callout">
+      <strong>Example:</strong> “Build a modern website quickly” becomes
+      <strong>1 Confirmed, 2 Unclear and 8 Missing</strong> items — 11 reviewed
+      items, each with its evidence or its gap made explicit.
+    </div>
+
+    <div class="shot-wrap">
+      <img
+        class="shot"
+        src="../docs/screenshots/review-light.png"
+        alt="BriefReady review screen with confirmed, unclear and missing items and source highlights"
+      />
+      <p class="caption">
+        Review view: 1 Confirmed, 2 Unclear and 8 Missing items for the example
+        request, with verified source highlights.
+      </p>
+    </div>
+
+    <h2>Technical approach</h2>
+    <p>
+      The core is a pure, synchronous TypeScript rules engine with no React,
+      storage or network dependencies. It scans the request with deterministic
+      extractors and a 30+ term vague-word dictionary, tracks ten decisions,
+      detects conflicts and resolves what remains missing. A final verification
+      gate checks
+      <strong>input.slice(start, end) === quote.text</strong> before anything is
+      displayed.
+    </p>
+    <p>
+      The brief and checklist use Confirmed items only. Unclear items appear
+      only in the brief’s “Needs clarification” section. Questions are
+      deduplicated, ordered by priority (high, medium, low) and decision order,
+      and the ready-to-send message uses only the questions the user includes.
+    </p>
+    <p>
+      Optional AI assist posts the request once to a same-origin serverless
+      endpoint. The endpoint validates the request, enforces a best-effort rate
+      limit and timeout, calls an Anthropic, OpenAI or OpenAI-compatible
+      provider, validates the response with Zod and returns structured items.
+      The client locates every quote with an exact <code>indexOf</code>, drops
+      anything that cannot be located, merges conservatively and re-runs the
+      rules finalisation. Any failure falls back to the rules result with a
+      non-blocking message.
+    </p>
+
+    <table>
+      <tr>
+        <th>Area</th>
+        <th>Technology / approach</th>
+      </tr>
+      <tr>
+        <td>Frontend</td>
+        <td>
+          React 18, TypeScript (strict), Vite, Tailwind CSS; light/dark system
+          theme; responsive two-column desktop and stacked mobile layout.
+        </td>
+      </tr>
+      <tr>
+        <td>Rules engine</td>
+        <td>
+          Pure TypeScript extractors, vague-term dictionary, ten decisions,
+          conflict detection, exact quote offsets and verification.
+        </td>
+      </tr>
+      <tr>
+        <td>Optional AI</td>
+        <td>
+          Vercel serverless function; Zod validation; same-origin POST; 20 s
+          timeout; 10 requests/minute/IP best-effort limit; rules fallback.
+        </td>
+      </tr>
+      <tr>
+        <td>Quality</td>
+        <td>
+          Vitest, React Testing Library, Playwright, axe-core, V8 coverage,
+          ESLint, Prettier, GitHub Actions.
+        </td>
+      </tr>
+      <tr>
+        <td>Deployment</td>
+        <td>
+          Vercel static build plus optional serverless AI endpoint; strict CSP
+          and security headers.
+        </td>
+      </tr>
+    </table>
+
+    <h2>What the team will build together</h2>
+    <p>
+      We will deliver BriefReady as a privacy-first, deployable pre-sales tool:
+      a browser-only rules engine that produces an evidence-backed brief,
+      checklist and client questions; an accessible React interface with
+      editing, copy, export and print; optional AI assist behind an explicit
+      opt-in; and a test and documentation package that makes the hard rules
+      verifiable.
+    </p>
+    <p>
+      The committed prototype already runs without AI and without a network. The
+      next step is to harden the deployment, complete the manual accessibility
+      and cross-browser checks, and prepare a short demo using realistic client
+      requests.
+    </p>
+
+    <h2>Planned ownership</h2>
+    <table>
+      <tr>
+        <th>Member</th>
+        <th>Planned contribution</th>
+      </tr>
+      <tr>
+        <td>Vignesh K<br /><span class="small">Team Leader</span></td>
+        <td>
+          Product scope and requirements; rules-engine architecture;
+          analysis-to-brief/checklist/questions integration; client-reply
+          workflow; hard-rule review; final QA, release and demo.
+        </td>
+      </tr>
+      <tr>
+        <td>Sivadharshan M<br /><span class="small">Team Member</span></td>
+        <td>
+          React interface and component structure; responsive layout; light/dark
+          theming; keyboard navigation and accessibility; copy, export and print
+          interactions.
+        </td>
+      </tr>
+      <tr>
+        <td>Vishnu Priya R<br /><span class="small">Team Member</span></td>
+        <td>
+          Rules fixtures and edge cases; vague-term and decision-resolution
+          review; quote-verification tests; client-reply cases; testing and
+          responsible-design documentation.
+        </td>
+      </tr>
+      <tr>
+        <td>Harish S<br /><span class="small">Team Member</span></td>
+        <td>
+          Optional AI serverless path; provider configuration; Zod validation;
+          same-origin, rate-limit and timeout protections; security headers;
+          Vercel deployment readiness.
+        </td>
+      </tr>
+    </table>
+    <p class="small">
+      This is the team’s planned ownership split for Round 1; each member should
+      confirm the wording matches their actual contribution before submitting.
+    </p>
+
+    <h2>Prototype evidence</h2>
+    <div class="two-col no-break">
+      <div>
+        <h3>Verified locally</h3>
+        <ul>
+          <li>387 unit, component and API tests passing.</li>
+          <li>
+            3 Playwright tests: full flow, keyboard-only flow and axe
+            accessibility scan.
+          </li>
+          <li>98.81% statement and 92.95% branch coverage on the engine.</li>
+          <li>Lint, strict typecheck and production build passing.</li>
+          <li>
+            Lighthouse: 100 accessibility, 100 best practices and 100 SEO on the
+            tested views.
+          </li>
+        </ul>
+      </div>
+      <div>
+        <h3>Guardrails</h3>
+        <ul>
+          <li>
+            No request storage, analytics, cookies or third-party runtime
+            assets.
+          </li>
+          <li>Exact quote verification before display.</li>
+          <li>Missing items never carry a quote.</li>
+          <li>AI is off by default and cannot relabel rules items.</li>
+          <li>Every output is editable, copyable and printable.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>Demo and next steps</h2>
+    <p>
+      The demo will use the example request
+      <strong>“Build a modern website quickly”</strong> and a longer bakery
+      request. It will show the source highlights, the brief’s “To be confirmed”
+      fields, the prioritised questions, a client reply that resolves a gap, and
+      the optional AI-assist badge. The team will then verify the deployed
+      Vercel build, complete the manual accessibility and browser checks, and
+      record the results.
+    </p>
+  </body>
+</html>
