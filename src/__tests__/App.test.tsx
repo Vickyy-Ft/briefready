@@ -1,0 +1,249 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import App from '../App';
+
+const EXAMPLE = 'Build a modern website quickly';
+
+function analyseExample(): void {
+  fireEvent.change(screen.getByLabelText('Client request'), {
+    target: { value: EXAMPLE },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Analyse' }));
+}
+
+function setupUser(): {
+  user: ReturnType<typeof userEvent.setup>;
+  writeText: ReturnType<typeof vi.fn>;
+} {
+  const user = userEvent.setup();
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText },
+  });
+  return { user, writeText };
+}
+
+describe('BriefReady app', () => {
+  beforeEach(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockResolvedValue(undefined) },
+    });
+  });
+
+  it('shows an inline error for an empty request', async () => {
+    const { user } = setupUser();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'Analyse' }));
+
+    expect(
+      screen.getByText('Paste a client request before analysing.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Paste a client request before analysing.',
+    );
+  });
+
+  it('loads the example, analyses it and shows the expected counts', async () => {
+    const { user } = setupUser();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'Try example' }));
+    expect(screen.getByLabelText('Client request')).toHaveValue(EXAMPLE);
+
+    await user.click(screen.getByRole('button', { name: 'Analyse' }));
+
+    expect(
+      screen.getByText('1 Confirmed, 2 Unclear, 8 Missing'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Review' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(
+      screen.getByRole('region', { name: 'Original request' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/modern/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/quickly/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Show in request').length).toBeGreaterThan(0);
+  });
+
+  it('filters the review and links a source highlight to its card', async () => {
+    const { user } = setupUser();
+    render(<App />);
+    analyseExample();
+
+    await user.click(screen.getByRole('button', { name: 'Unclear 2' }));
+    expect(screen.getByText(/2 items shown/)).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: /Confirmed quote: website/i }),
+    );
+
+    const card = screen.getByText('Website').closest('li');
+    expect(card).toHaveAttribute('data-selected', 'true');
+  });
+
+  it('edits the brief, copies it and resets to the generated version', async () => {
+    const { user, writeText } = setupUser();
+    render(<App />);
+    analyseExample();
+
+    await user.click(screen.getByRole('tab', { name: 'Brief' }));
+    const editor = screen.getByLabelText('Brief (editable Markdown)');
+    const generated = (editor as HTMLTextAreaElement).value;
+    expect(generated).toContain('# Project brief (draft)');
+
+    fireEvent.change(editor, { target: { value: 'My edited brief.' } });
+    expect(editor).toHaveValue('My edited brief.');
+
+    await user.click(screen.getByRole('button', { name: 'Copy brief' }));
+    expect(writeText).toHaveBeenCalledWith('My edited brief.');
+    expect(screen.getByText('Copied.')).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Reset to generated' }),
+    );
+    expect(editor).toHaveValue(generated);
+  });
+
+  it('regenerates the brief when source quotes are toggled', async () => {
+    const { user } = setupUser();
+    render(<App />);
+    analyseExample();
+
+    await user.click(screen.getByRole('tab', { name: 'Brief' }));
+    const editor = screen.getByLabelText(
+      'Brief (editable Markdown)',
+    ) as HTMLTextAreaElement;
+    expect(editor.value).not.toContain('(from request:');
+
+    await user.click(screen.getByLabelText('Show source quotes'));
+    expect(editor.value).toContain('(from request:');
+
+    await user.click(screen.getByLabelText('Show source quotes'));
+    expect(editor.value).not.toContain('(from request:');
+  });
+
+  it('edits, adds, deletes and copies checklist rows', async () => {
+    const { user, writeText } = setupUser();
+    render(<App />);
+    analyseExample();
+
+    await user.click(screen.getByRole('tab', { name: 'Checklist' }));
+
+    const firstItem = screen.getByLabelText('Checklist item 1');
+    fireEvent.change(firstItem, { target: { value: 'Edited checklist row' } });
+
+    await user.click(screen.getByRole('button', { name: 'Add row' }));
+    expect(screen.getAllByLabelText(/Checklist item \d+/)).toHaveLength(12);
+
+    await user.click(screen.getByRole('button', { name: 'Copy as Markdown' }));
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('Edited checklist row'),
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Delete checklist item 12' }),
+    );
+    expect(screen.getAllByLabelText(/Checklist item \d+/)).toHaveLength(11);
+  });
+
+  it('shows eight questions first, then the rest, and copies a message', async () => {
+    const { user, writeText } = setupUser();
+    render(<App />);
+    analyseExample();
+
+    await user.click(screen.getByRole('tab', { name: 'Questions' }));
+
+    expect(screen.getAllByLabelText(/Question \d+ text/)).toHaveLength(8);
+    expect(
+      screen.getByRole('button', { name: 'Show 2 more' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Show 2 more' }));
+    expect(screen.getAllByLabelText(/Question \d+ text/)).toHaveLength(10);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Copy selected as message' }),
+    );
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('You wrote "modern"'),
+    );
+
+    const firstQuestion = screen.getAllByLabelText(
+      /Question \d+ text/,
+    )[0] as HTMLTextAreaElement;
+    const firstQuestionText = firstQuestion.value;
+    const include = screen.getAllByLabelText('Include in the message')[0];
+    if (!include) throw new Error('No include control found.');
+    await user.click(include);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Copy selected as message' }),
+    );
+    const lastCall = writeText.mock.calls.at(-1);
+    expect(lastCall?.[0]).not.toContain(firstQuestionText);
+  });
+
+  it('supports arrow-key tab navigation', async () => {
+    const { user } = setupUser();
+    render(<App />);
+    analyseExample();
+
+    const review = screen.getByRole('tab', { name: 'Review' });
+    review.focus();
+    await user.keyboard('{ArrowRight}');
+
+    expect(screen.getByRole('tab', { name: 'Brief' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByRole('tab', { name: 'Brief' })).toHaveFocus();
+
+    await user.keyboard('{End}');
+    expect(screen.getByRole('tab', { name: 'Questions' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('clears the request and all results', async () => {
+    const { user } = setupUser();
+    render(<App />);
+    analyseExample();
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+
+    expect(screen.getByLabelText('Client request')).toHaveValue('');
+    expect(
+      screen.queryByText('1 Confirmed, 2 Unclear, 8 Missing'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('tab', { name: 'Review' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps text as plain content, not markup', async () => {
+    render(<App />);
+    const markup = 'Build a website <img src=x onerror="alert(1)">';
+    fireEvent.change(screen.getByLabelText('Client request'), {
+      target: { value: markup },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Analyse' }));
+
+    const sourcePanel = screen.getByRole('region', {
+      name: 'Original request',
+    });
+    expect(sourcePanel.querySelector('img')).toBeNull();
+    expect(sourcePanel.textContent).toContain(markup);
+    expect(document.querySelector('img')).toBeNull();
+
+    const card = screen.getByText('Website').closest('li');
+    expect(card).not.toBeNull();
+    expect(within(card as HTMLElement).queryByRole('img')).toBeNull();
+  });
+});

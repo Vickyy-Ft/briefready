@@ -252,7 +252,7 @@ describe('R6: privacy and no third-party browser assets', () => {
 
   it('uses no analytics or third-party asset hosts in the app shell', () => {
     const tracker =
-      /\b(?:googletagmanager|google-analytics|posthog|mixpanel|segment|hotjar)\b/i;
+      /\b(?:googletagmanager|google-analytics|posthog|mixpanel|hotjar)\b|\bsegment\.(?:io|com)\b/i;
     expect(indexHtml).not.toMatch(tracker);
     expect(indexHtml).not.toMatch(/(?:src|href)="https?:\/\//i);
 

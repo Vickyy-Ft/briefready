@@ -141,6 +141,18 @@
     @apply bg-brand/10 text-brand-text;
   }
 
+  .badge-high {
+    @apply bg-brand/10 text-brand-text;
+  }
+
+  .badge-medium {
+    @apply bg-missing-soft text-missing;
+  }
+
+  .badge-low {
+    @apply bg-raised text-muted;
+  }
+
   .chip {
     @apply inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-3 text-sm font-medium text-muted hover:bg-raised;
   }
@@ -188,6 +200,10 @@
   .quote-mark[data-label='missing'] {
     background: transparent;
     text-decoration: none;
+  }
+
+  .quote-mark[data-related='true'] {
+    text-decoration-style: dotted;
   }
 
   .quote-mark[data-active='true'] {
