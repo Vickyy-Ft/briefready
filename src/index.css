@@ -233,9 +233,29 @@
   }
 }
 
+.print-only {
+  display: none;
+}
+
 @media print {
   @page {
     margin: 18mm;
+  }
+
+  .app-shell {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-only pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: inherit;
+    font-size: 11pt;
+    line-height: 1.45;
   }
 
   .no-print {

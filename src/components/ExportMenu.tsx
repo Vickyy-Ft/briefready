@@ -1,0 +1,98 @@
+import { useRef } from 'react';
+import type { ChecklistRow, Question } from '../engine';
+import { buildExport, downloadText, type ExportFormat } from '../lib/export';
+
+interface ExportMenuProps {
+  brief: string;
+  checklist: ChecklistRow[];
+  questions: Question[];
+}
+
+const DOWNLOADS: Array<{
+  kind: 'brief' | 'checklist' | 'questions';
+  format: ExportFormat;
+  label: string;
+  extension: string;
+}> = [
+  { kind: 'brief', format: 'markdown', label: 'Brief (.md)', extension: 'md' },
+  { kind: 'brief', format: 'text', label: 'Brief (.txt)', extension: 'txt' },
+  {
+    kind: 'checklist',
+    format: 'markdown',
+    label: 'Checklist (.md)',
+    extension: 'md',
+  },
+  {
+    kind: 'checklist',
+    format: 'text',
+    label: 'Checklist (.txt)',
+    extension: 'txt',
+  },
+  {
+    kind: 'questions',
+    format: 'markdown',
+    label: 'Questions (.md)',
+    extension: 'md',
+  },
+  {
+    kind: 'questions',
+    format: 'text',
+    label: 'Questions (.txt)',
+    extension: 'txt',
+  },
+];
+
+export function ExportMenu({ brief, checklist, questions }: ExportMenuProps) {
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+
+  function close(): void {
+    if (detailsRef.current) detailsRef.current.open = false;
+  }
+
+  function download(
+    kind: 'brief' | 'checklist' | 'questions',
+    format: ExportFormat,
+    extension: string,
+  ): void {
+    const content = buildExport(kind, format, { brief, checklist, questions });
+    downloadText(`briefready-${kind}.${extension}`, content);
+    close();
+  }
+
+  return (
+    <details ref={detailsRef} className="relative">
+      <summary className="btn btn-secondary cursor-pointer list-none">
+        Export
+      </summary>
+      <div className="absolute right-0 z-20 mt-2 w-64 rounded-xl border border-line bg-surface p-2 shadow-lg">
+        <p className="px-2 py-1 text-xs font-semibold text-muted">Download</p>
+        <ul>
+          {DOWNLOADS.map((entry) => (
+            <li key={entry.label}>
+              <button
+                type="button"
+                className="btn btn-ghost w-full justify-start"
+                onClick={() =>
+                  download(entry.kind, entry.format, entry.extension)
+                }
+              >
+                {entry.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="my-2 border-t border-line" />
+        <button
+          type="button"
+          className="btn btn-ghost w-full justify-start"
+          onClick={() => {
+            close();
+            window.print();
+          }}
+        >
+          Print / Save as PDF
+        </button>
+      </div>
+    </details>
+  );
+}

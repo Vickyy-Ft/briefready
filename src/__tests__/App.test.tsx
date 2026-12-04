@@ -189,6 +189,87 @@ describe('BriefReady app', () => {
     expect(lastCall?.[0]).not.toContain(firstQuestionText);
   });
 
+  it('updates the brief and badges items from a client reply', async () => {
+    const { user } = setupUser();
+    render(<App />);
+    analyseExample();
+
+    const reply = screen.getByLabelText("Paste the client's reply");
+    fireEvent.change(reply, {
+      target: {
+        value:
+          'The deadline is 15 March 2027. Budget is ₹40,000. Pages: Home, About, Contact. We will send the photos.',
+      },
+    });
+    await user.click(screen.getByRole('button', { name: 'Update brief' }));
+
+    expect(screen.getByRole('tab', { name: 'Brief' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const updatedBrief = screen.getByLabelText(
+      'Brief (editable Markdown)',
+    ) as HTMLTextAreaElement;
+    expect(updatedBrief.value).toContain('15 March');
+    expect(
+      screen.getByText('Brief updated from the client reply.'),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Review' }));
+    expect(
+      screen.getAllByText('Updated from client reply').length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole('button', { name: /Unclear quote: quickly/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows an inline error for an empty client reply', async () => {
+    const { user } = setupUser();
+    render(<App />);
+    analyseExample();
+
+    await user.click(screen.getByRole('button', { name: 'Update brief' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Paste the client reply before updating.',
+    );
+  });
+
+  it('downloads an export and opens the print dialog', async () => {
+    const { user } = setupUser();
+    const createObjectURL = vi.fn(() => 'blob:briefready');
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: createObjectURL,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: revokeObjectURL,
+    });
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const printSpy = vi
+      .spyOn(window, 'print')
+      .mockImplementation(() => undefined);
+
+    render(<App />);
+    analyseExample();
+
+    fireEvent.click(screen.getByText('Export'));
+    await user.click(screen.getByRole('button', { name: 'Brief (.md)' }));
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:briefready');
+
+    fireEvent.click(screen.getByText('Export'));
+    await user.click(
+      screen.getByRole('button', { name: 'Print / Save as PDF' }),
+    );
+    expect(printSpy).toHaveBeenCalledTimes(1);
+  });
+
   it('supports arrow-key tab navigation', async () => {
     const { user } = setupUser();
     render(<App />);

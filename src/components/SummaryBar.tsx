@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Analysis, Label } from '../engine';
 
 export type ReviewFilter = Label | 'all';
@@ -13,9 +14,15 @@ interface SummaryBarProps {
   analysis: Analysis;
   filter: ReviewFilter;
   onFilter: (filter: ReviewFilter) => void;
+  actions?: ReactNode;
 }
 
-export function SummaryBar({ analysis, filter, onFilter }: SummaryBarProps) {
+export function SummaryBar({
+  analysis,
+  filter,
+  onFilter,
+  actions,
+}: SummaryBarProps) {
   const { confirmed, unclear, missing } = analysis.stats;
   const countFor = (key: ReviewFilter): number =>
     key === 'all' ? analysis.items.length : analysis.stats[key];
@@ -25,17 +32,20 @@ export function SummaryBar({ analysis, filter, onFilter }: SummaryBarProps) {
       className="panel flex flex-col gap-4 p-4 sm:p-5"
       aria-labelledby="summary-heading"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="summary-heading" className="text-lg font-semibold text-ink">
           Results
         </h2>
-        <p
-          className="text-sm font-semibold text-ink"
-          role="status"
-          aria-live="polite"
-        >
-          {confirmed} Confirmed, {unclear} Unclear, {missing} Missing
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p
+            className="text-sm font-semibold text-ink"
+            role="status"
+            aria-live="polite"
+          >
+            {confirmed} Confirmed, {unclear} Unclear, {missing} Missing
+          </p>
+          {actions}
+        </div>
       </div>
 
       <div
