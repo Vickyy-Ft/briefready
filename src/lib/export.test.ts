@@ -55,10 +55,7 @@ describe('question exports', () => {
 
   it('skips blank question text', () => {
     expect(
-      questionsToPlainText([
-        { ...QUESTIONS[0]!, text: '   ' },
-        QUESTIONS[1]!,
-      ]),
+      questionsToPlainText([{ ...QUESTIONS[0]!, text: '   ' }, QUESTIONS[1]!]),
     ).toBe('1. Which pages?');
   });
 });
@@ -79,7 +76,11 @@ describe('toPlainText', () => {
 });
 
 describe('buildExport', () => {
-  const data = { brief: '# Brief\nBody', checklist: CHECKLIST, questions: QUESTIONS };
+  const data = {
+    brief: '# Brief\nBody',
+    checklist: CHECKLIST,
+    questions: QUESTIONS,
+  };
 
   it('exports each kind in both formats', () => {
     expect(buildExport('brief', 'markdown', data)).toBe('# Brief\nBody');

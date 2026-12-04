@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 
 const EXAMPLE = 'Build a modern website quickly';
@@ -31,6 +31,10 @@ describe('BriefReady app', () => {
       configurable: true,
       value: { writeText: vi.fn().mockResolvedValue(undefined) },
     });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('shows an inline error for an empty request', async () => {
@@ -268,6 +272,91 @@ describe('BriefReady app', () => {
       screen.getByRole('button', { name: 'Print / Save as PDF' }),
     );
     expect(printSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps AI assist off by default and shows the exact notice', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { user } = setupUser();
+    render(<App />);
+
+    expect(screen.getByLabelText('AI assist')).not.toBeChecked();
+    expect(
+      screen.getByText(
+        'Your request text will be sent to an AI provider for analysis. Leave this off to keep everything in your browser.',
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try example' }));
+    await user.click(screen.getByRole('button', { name: 'Analyse' }));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('1 Confirmed, 2 Unclear, 8 Missing'),
+    ).toBeInTheDocument();
+  });
+
+  it('merges AI suggestions when assist is enabled', async () => {
+    const fetchMock = vi.fn(async () => {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          items: [
+            {
+              label: 'confirmed',
+              category: 'deliverable',
+              quote: 'bakery',
+              reason: 'The client names the business.',
+            },
+          ],
+        }),
+      } as Response;
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const { user } = setupUser();
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText('Client request'), {
+      target: { value: 'Build a website for a bakery.' },
+    });
+    await user.click(screen.getByLabelText('AI assist'));
+    expect(screen.getByLabelText('AI assist')).toBeChecked();
+
+    await user.click(screen.getByRole('button', { name: 'Analyse' }));
+
+    expect(
+      await screen.findByText(/AI assist added suggestions/),
+    ).toBeInTheDocument();
+    expect(screen.getByText('AI-suggested')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/analyze',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('falls back to the rules result when AI assist fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('Network down');
+      }),
+    );
+    const { user } = setupUser();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'Try example' }));
+    await user.click(screen.getByLabelText('AI assist'));
+    await user.click(screen.getByRole('button', { name: 'Analyse' }));
+
+    const failure = await screen.findByText(
+      'AI assist was unavailable. Showing the rules-only result.',
+    );
+    expect(failure).toHaveAttribute('role', 'status');
+    expect(
+      screen.getByText('1 Confirmed, 2 Unclear, 8 Missing'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('AI-suggested')).not.toBeInTheDocument();
   });
 
   it('supports arrow-key tab navigation', async () => {

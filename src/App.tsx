@@ -7,6 +7,8 @@ import {
   type ChecklistRow,
   type Question,
 } from './engine';
+import { fetchAiItems } from './ai/client';
+import { mergeWithAi } from './ai/merge';
 import { BriefEditor } from './components/BriefEditor';
 import { ChecklistEditor } from './components/ChecklistEditor';
 import { ClientReplyBox } from './components/ClientReplyBox';
@@ -53,6 +55,10 @@ export default function App() {
   const [reply, setReply] = useState('');
   const [replyError, setReplyError] = useState('');
   const [replyStatus, setReplyStatus] = useState('');
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [aiMessage, setAiMessage] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+  const aiTokenRef = useRef(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const generatedBrief = analysis
@@ -60,6 +66,7 @@ export default function App() {
     : '';
 
   function clearResults(): void {
+    aiTokenRef.current += 1;
     setAnalysis(null);
     setBrief('');
     setChecklist([]);
@@ -71,6 +78,49 @@ export default function App() {
     setReply('');
     setReplyError('');
     setReplyStatus('');
+    setAiBusy(false);
+    setAiMessage('');
+  }
+
+  async function runAiAssist(
+    rules: Analysis,
+    source: string,
+    token: number,
+    sourceQuotes: boolean,
+  ): Promise<void> {
+    setAiBusy(true);
+    setAiMessage('AI assist is analysing the request...');
+
+    try {
+      const aiItems = await fetchAiItems(source);
+      if (aiTokenRef.current !== token) return;
+
+      const merged = mergeWithAi(rules, aiItems, source);
+      setAnalysis(merged);
+      setBrief(generateBrief(merged.items, { showSourceQuotes: sourceQuotes }));
+      setChecklist(merged.checklist);
+      setQuestions(merged.questions);
+      const addedSuggestions = merged.items.some(
+        (item) => item.source === 'ai',
+      );
+      setAiMessage(
+        addedSuggestions
+          ? 'AI assist added suggestions. They are marked AI-suggested in the review.'
+          : 'AI assist found no extra details. The rules-only result is shown.',
+      );
+    } catch {
+      if (aiTokenRef.current !== token) return;
+      setAiMessage('AI assist was unavailable. Showing the rules-only result.');
+    } finally {
+      if (aiTokenRef.current === token) setAiBusy(false);
+    }
+  }
+
+  function handleAiToggle(value: boolean): void {
+    aiTokenRef.current += 1;
+    setAiEnabled(value);
+    setAiBusy(false);
+    setAiMessage('');
   }
 
   function handleAnalyse(): void {
@@ -103,6 +153,15 @@ export default function App() {
     setReply('');
     setReplyError('');
     setReplyStatus('');
+
+    const token = aiTokenRef.current + 1;
+    aiTokenRef.current = token;
+    if (aiEnabled) {
+      void runAiAssist(result, input, token, showSourceQuotes);
+    } else {
+      setAiBusy(false);
+      setAiMessage('');
+    }
   }
 
   function handleTryExample(): void {
@@ -154,6 +213,10 @@ export default function App() {
 
   function handleUpdateFromReply(): void {
     if (!analysis) return;
+
+    aiTokenRef.current += 1;
+    setAiBusy(false);
+    setAiMessage('');
 
     if (reply.trim().length === 0) {
       setReplyError('Paste the client reply before updating.');
@@ -213,6 +276,10 @@ export default function App() {
               onClear={handleClear}
               error={inputError}
               textareaRef={textareaRef}
+              aiEnabled={aiEnabled}
+              onAiToggle={handleAiToggle}
+              aiMessage={aiMessage}
+              aiBusy={aiBusy}
             />
 
             {analysis ? (

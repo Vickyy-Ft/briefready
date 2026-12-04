@@ -1,0 +1,202 @@
+import { describe, expect, it, vi } from 'vitest';
+import { analyze } from '../engine/analyze';
+import { fetchAiItems } from './client';
+import { mergeWithAi } from './merge';
+
+function response(payload: unknown): Response {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => payload,
+  } as unknown as Response;
+}
+
+function mockFetch(result: Promise<Response> | Response) {
+  return vi.fn(() => Promise.resolve(result));
+}
+
+function asFetch(mock: ReturnType<typeof mockFetch>): typeof fetch {
+  return mock as unknown as typeof fetch;
+}
+
+describe('fetchAiItems', () => {
+  it('posts the request to the same-origin endpoint and keeps exact quotes', async () => {
+    const input = 'Build a website.';
+    const fetchMock = mockFetch(
+      response({
+        items: [
+          {
+            label: 'confirmed',
+            category: 'deliverable',
+            quote: 'website',
+            reason: 'The client names the deliverable.',
+          },
+        ],
+      }),
+    );
+
+    const items = await fetchAiItems(input, { fetchImpl: asFetch(fetchMock) });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe('/api/analyze');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body as string)).toEqual({ request: input });
+
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      label: 'confirmed',
+      category: 'deliverable',
+      source: 'ai',
+      origin: 'request',
+    });
+    expect(items[0]?.quote).toEqual({ text: 'website', start: 8, end: 15 });
+  });
+
+  it('drops a quote that is not present exactly in the request', async () => {
+    const fetchMock = mockFetch(
+      response({
+        items: [
+          {
+            label: 'confirmed',
+            category: 'deliverable',
+            quote: 'website',
+            reason: 'Named by the client.',
+          },
+          {
+            label: 'confirmed',
+            category: 'feature',
+            quote: 'mobile app',
+            reason: 'Not actually in the request.',
+          },
+        ],
+      }),
+    );
+
+    const items = await fetchAiItems('Build a website.', {
+      fetchImpl: asFetch(fetchMock),
+    });
+
+    expect(items).toHaveLength(1);
+    expect(items[0]?.quote?.text).toBe('website');
+  });
+
+  it('rejects invalid JSON', async () => {
+    const fetchMock = vi.fn(() =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => {
+          throw new SyntaxError('Unexpected token');
+        },
+      } as unknown as Response),
+    );
+
+    await expect(
+      fetchAiItems('Build a website.', {
+        fetchImpl: fetchMock as unknown as typeof fetch,
+      }),
+    ).rejects.toThrow(SyntaxError);
+  });
+
+  it('rejects a response that does not match the schema', async () => {
+    const fetchMock = mockFetch(
+      response({
+        items: [
+          {
+            label: 'missing',
+            category: 'budget',
+            quote: 'website',
+            reason: '',
+          },
+        ],
+      }),
+    );
+
+    await expect(
+      fetchAiItems('Build a website.', { fetchImpl: asFetch(fetchMock) }),
+    ).rejects.toThrow();
+  });
+
+  it('rejects a non-OK response', async () => {
+    const fetchMock = mockFetch({
+      ok: false,
+      status: 429,
+      json: async () => ({}),
+    } as Response);
+
+    await expect(
+      fetchAiItems('Build a website.', { fetchImpl: asFetch(fetchMock) }),
+    ).rejects.toThrow('status 429');
+  });
+
+  it('rejects when the request times out', async () => {
+    const fetchMock = vi.fn(
+      () => new Promise<Response>(() => undefined),
+    ) as unknown as typeof fetch;
+
+    await expect(
+      fetchAiItems('Build a website.', { fetchImpl: fetchMock, timeoutMs: 10 }),
+    ).rejects.toThrow('timed out');
+  });
+});
+
+describe('mergeWithAi', () => {
+  it('adds suggestions without removing or relabelling rules items', async () => {
+    const input = 'Build a website for a bakery.';
+    const rules = analyze(input);
+    const fetchMock = mockFetch(
+      response({
+        items: [
+          {
+            label: 'confirmed',
+            category: 'deliverable',
+            quote: 'bakery',
+            reason: 'The client names the business.',
+          },
+        ],
+      }),
+    );
+    const aiItems = await fetchAiItems(input, {
+      fetchImpl: asFetch(fetchMock),
+    });
+
+    const merged = mergeWithAi(rules, aiItems, input);
+    const ruleIds = new Set(rules.items.map((item) => item.id));
+
+    for (const id of ruleIds) {
+      expect(merged.items.some((item) => item.id === id)).toBe(true);
+    }
+    const added = merged.items.filter((item) => item.source === 'ai');
+    expect(added).toHaveLength(1);
+    expect(added[0]?.quote?.text).toBe('bakery');
+  });
+
+  it('drops an AI item that overlaps a rules quote', () => {
+    const input = 'Build a website.';
+    const rules = analyze(input);
+    const aiItems = [
+      {
+        id: 'ai-0-6-13',
+        label: 'unclear' as const,
+        category: 'deliverable' as const,
+        title: 'Deliverable',
+        quote: { text: 'website', start: 6, end: 13 },
+        reason: 'A cautious reading of the same quote.',
+        source: 'ai' as const,
+        origin: 'request' as const,
+        priority: 'medium' as const,
+      },
+    ];
+
+    const merged = mergeWithAi(rules, aiItems, input);
+
+    expect(merged.items.some((item) => item.source === 'ai')).toBe(false);
+    expect(
+      merged.items.find((item) => item.quote?.text === 'website')?.label,
+    ).toBe('confirmed');
+  });
+});

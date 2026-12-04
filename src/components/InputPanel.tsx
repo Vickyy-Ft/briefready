@@ -2,6 +2,8 @@ import type { RefObject } from 'react';
 
 const MAX_LENGTH = 6_000;
 export const EXAMPLE_REQUEST = 'Build a modern website quickly';
+export const AI_NOTICE =
+  'Your request text will be sent to an AI provider for analysis. Leave this off to keep everything in your browser.';
 
 interface InputPanelProps {
   value: string;
@@ -11,6 +13,10 @@ interface InputPanelProps {
   onClear: () => void;
   error: string;
   textareaRef: RefObject<HTMLTextAreaElement>;
+  aiEnabled: boolean;
+  onAiToggle: (value: boolean) => void;
+  aiMessage: string;
+  aiBusy: boolean;
 }
 
 export function InputPanel({
@@ -21,6 +27,10 @@ export function InputPanel({
   onClear,
   error,
   textareaRef,
+  aiEnabled,
+  onAiToggle,
+  aiMessage,
+  aiBusy,
 }: InputPanelProps) {
   return (
     <section className="panel p-4 sm:p-6" aria-labelledby="request-heading">
@@ -102,6 +112,33 @@ export function InputPanel({
           <button type="button" className="btn btn-ghost" onClick={onClear}>
             Clear
           </button>
+        </div>
+
+        <div className="mt-5 rounded-lg border border-line bg-raised p-3">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-brand"
+              checked={aiEnabled}
+              onChange={(event) => onAiToggle(event.target.checked)}
+              aria-describedby="ai-notice"
+            />
+            AI assist
+          </label>
+          <p
+            id="ai-notice"
+            className="mt-1 max-w-2xl text-xs leading-5 text-muted"
+          >
+            {AI_NOTICE}
+          </p>
+          <p
+            className="mt-2 text-sm text-muted"
+            role="status"
+            aria-live="polite"
+            aria-busy={aiBusy}
+          >
+            {aiMessage}
+          </p>
         </div>
       </form>
     </section>
