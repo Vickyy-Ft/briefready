@@ -120,7 +120,7 @@ An additional manual Lighthouse audit on 4 December 2026 scored 100 for Accessib
 
 ## Manual review checklist
 
-Completed spot checks on 4 December 2026:
+Completed spot checks on 4–5 December 2026:
 
 - [x] Chromium print-media emulation: app shell hidden, print sheet visible, and the brief, checklist and questions all present.
 - [x] Light and dark desktop screenshots plus a narrow mobile screenshot captured from the current build (see the README).
@@ -128,6 +128,7 @@ Completed spot checks on 4 December 2026:
 - [x] Lighthouse accessibility, best-practices and SEO scores of 100 on the initial screen and the analysed Questions view.
 - [x] Live Groq call through the real handler and the browser UI, with an AI-suggested item visible and the rules result preserved.
 - [x] Public production site checked in a clean Playwright context from `https://briefready-self.vercel.app`: no sign-in, all four examples, review filters, brief editing, client-reply update and 10/10 coverage.
+- [x] Commit `d57cbff` passed the GitHub Actions CI workflow and was deployed to production; the public bundle hash matched the verified build.
 - [x] Deployed API method gate and AI fallback checked without a production key.
 - [x] Screenshots refreshed from the deployed production build.
 
