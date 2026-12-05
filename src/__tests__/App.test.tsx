@@ -75,6 +75,47 @@ describe('BriefReady app', () => {
     expect(screen.getAllByText('Show in request').length).toBeGreaterThan(0);
   });
 
+  it('loads another example and shows changing decision coverage', async () => {
+    const { user } = setupUser();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'Bakery store' }));
+    expect(
+      (screen.getByLabelText('Client request') as HTMLTextAreaElement).value,
+    ).toContain('online store');
+    await user.click(screen.getByRole('button', { name: 'Analyse' }));
+
+    expect(screen.getByText('1 of 10 settled')).toBeInTheDocument();
+    expect(screen.getByText('1 settled')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Detailed brief' }));
+    await user.click(screen.getByRole('button', { name: 'Analyse' }));
+
+    expect(screen.getByText('10 of 10 settled')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Every tracked decision is settled. No client questions are needed.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Open questions' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('opens the questions tab from the decision coverage panel', async () => {
+    const { user } = setupUser();
+    render(<App />);
+    analyseExample();
+
+    expect(screen.getByText('0 of 10 settled')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open questions' }));
+
+    expect(screen.getByRole('tab', { name: 'Questions' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
   it('filters the review and links a source highlight to its card', async () => {
     const { user } = setupUser();
     render(<App />);

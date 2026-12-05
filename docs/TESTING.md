@@ -1,6 +1,6 @@
 # Testing
 
-The project uses Vitest for engine, component, AI and API tests, and Playwright for one end-to-end flow plus an axe accessibility scan.
+The project uses Vitest for engine, component, AI and API tests, and Playwright for three end-to-end flows plus an axe accessibility scan.
 
 ## Commands
 
@@ -17,16 +17,16 @@ npm run build
 
 ## Current results
 
-Last verified: 4 December 2026.
+Last verified: 5 December 2026.
 
 | Check                   | Result                                                                               |
 | ----------------------- | ------------------------------------------------------------------------------------ |
 | `npm run lint`          | Passed                                                                               |
 | `npm run typecheck`     | Passed                                                                               |
-| `npm test`              | **387 tests passed** across 20 files                                                 |
-| `npm run test:e2e`      | **3 tests passed** (full flow, keyboard flow and axe)                                |
+| `npm test`              | **389 tests passed** across 20 files                                                 |
+| `npm run test:e2e`      | **4 tests passed** (full flow, examples/coverage, keyboard flow and axe)             |
 | `npm run build`         | Passed                                                                               |
-| `npm run test:coverage` | **98.81% statements, 92.95% branches, 100% functions, 98.81% lines** on `src/engine` |
+| `npm run test:coverage` | **98.66% statements, 93.17% branches, 100% functions, 98.66% lines** on `src/engine` |
 
 These numbers come from the commands above; they are not estimates. Coverage includes `src/engine/**/*.ts` and `src/engine/fixtures/**/*.ts`. Type-only files such as `types.ts` report 0% because they have no executable statements.
 
@@ -74,7 +74,7 @@ For random slices of every fixture, every item's `input.slice(start, end)` equal
 
 ### UI components
 
-React Testing Library covers paste, analyse, summary counts, filter chips, source-highlight/card linking, tabs and arrow-key navigation, brief edit/copy/reset, source-quote toggle, checklist edit/add/delete/copy, question expansion, selected-question message, client-reply update, export download, print invocation, empty-input error, markup-as-text safety, and AI off/success/failure states.
+React Testing Library covers paste, analyse, summary counts, filter chips, source-highlight/card linking, tabs and arrow-key navigation, example loading, decision coverage, brief edit/copy/reset, source-quote toggle, checklist edit/add/delete/copy, question expansion, selected-question message, client-reply update, export download, print invocation, empty-input error, markup-as-text safety, and AI off/success/failure states.
 
 Clipboard calls are mocked in component tests. The clipboard helper's legacy fallback is exercised separately through the copy failure path; the end-to-end test grants real clipboard permissions and reads the copied value back.
 
@@ -95,13 +95,16 @@ The API function is tested separately for POST-only handling, same-origin checks
 
 A live Groq call was also run manually on 4 December 2026 through the real handler using the OpenAI-compatible adapter (`LLM_PROVIDER=openai`, `LLM_BASE_URL=https://api.groq.com/openai/v1`, `LLM_MODEL=openai/gpt-oss-120b`). It returned HTTP 200 with exact quotes. A second request produced one AI-suggested constraint in the UI while the rules result stayed authoritative; the key was supplied only through the process environment and was not written to the repository.
 
+On 5 December 2026 the deployed handler at `https://briefready-self.vercel.app/api/analyze` was checked directly. `GET` returned `405` with an `Allow: POST` header, and a same-origin `POST` returned a controlled `503` because no production `LLM_API_KEY` was configured. A clean browser context then enabled AI assist in the deployed UI; the app showed “AI assist was unavailable. Showing the rules-only result.” and kept the full rules review. This verifies the production ESM build, method gate and graceful fallback, not a production provider call.
+
 ### End-to-end and accessibility
 
 `e2e/smoke.spec.ts` covers:
 
 1. **Full flow:** load the example, analyse, verify counts and highlights, filter, select a quote/card, edit/copy/reset the brief, add a checklist row, expand questions, update from a client reply, verify the reply badge, and download a brief.
-2. **Keyboard-only flow:** reach the skip link and textarea by Tab, type the request, Tab to Analyse and submit with Enter, Tab to the review tabs, activate Brief with ArrowRight and Questions with End. No pointer input is used.
-3. **Accessibility:** run axe with `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags on the initial screen, the analysed review and the expanded questions view. The test fails on any violation.
+2. **Examples and coverage:** load the bakery example, verify `1 of 10 settled`, open the questions tab from the coverage panel, then load the detailed brief and verify `10 of 10 settled` with no questions.
+3. **Keyboard-only flow:** reach the skip link and textarea by Tab, type the request, Tab to Analyse and submit with Enter, Tab to the review tabs, activate Brief with ArrowRight and Questions with End. No pointer input is used.
+4. **Accessibility:** run axe with `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags on the initial screen, the analysed review and the expanded questions view. The test fails on any violation.
 
 The axe scan is an automated check, not a substitute for manual testing. Screen-reader behaviour, 200% zoom, high-contrast mode and real mobile devices still need a manual pass.
 
@@ -110,7 +113,7 @@ An additional manual Lighthouse audit on 4 December 2026 scored 100 for Accessib
 ## Not covered automatically
 
 - Live AI provider calls in CI. Automated tests mock the provider; the manual Groq call above is evidence, not a CI job. No live key is stored in the repository or CI.
-- Deployed `/api/analyze` behaviour. The API handler is unit-tested and was exercised locally, but no Vercel deployment has been verified.
+- An AI provider call from the deployed function. The deployed function’s method handling and missing-key fallback were verified; a production provider call still needs a real deployment key.
 - Physical print/PDF rendering. The app invokes `window.print()` and a Chromium print-media spot check confirmed the print sheet replaces the app chrome, but printer and PDF output are not asserted.
 - Browsers other than Chromium in Playwright.
 - User research, interviews, analytics or production metrics. None were collected, and none should be invented.
@@ -124,6 +127,9 @@ Completed spot checks on 4 December 2026:
 - [x] Keyboard-only main flow and tab navigation exercised by Playwright.
 - [x] Lighthouse accessibility, best-practices and SEO scores of 100 on the initial screen and the analysed Questions view.
 - [x] Live Groq call through the real handler and the browser UI, with an AI-suggested item visible and the rules result preserved.
+- [x] Public production site checked in a clean Playwright context from `https://briefready-self.vercel.app`: no sign-in, all four examples, review filters, brief editing, client-reply update and 10/10 coverage.
+- [x] Deployed API method gate and AI fallback checked without a production key.
+- [x] Screenshots refreshed from the deployed production build.
 
 TODO (team): complete and record evidence for:
 
@@ -132,5 +138,5 @@ TODO (team): complete and record evidence for:
 - [ ] 200% browser zoom and narrow mobile viewport.
 - [ ] Light and dark system themes at normal and high contrast.
 - [ ] Printed brief/checklist/questions in Chrome and Firefox.
-- [ ] Real provider call in a deployed preview, with a low-value key and no request logging. (A local live Groq call is complete; deployment remains.)
+- [ ] Real provider call from the production deployment, with a low-value key and no request logging. (A local live Groq call is complete; production key configuration remains.)
 - [ ] Cross-browser smoke in Firefox and Safari/WebKit.

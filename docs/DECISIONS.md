@@ -108,13 +108,13 @@ This file records ambiguous product and engineering choices, including trade-off
 
 **Trade-off:** The tool is not usable for non-English clients. Multilingual support is a roadmap item requiring dictionaries and review.
 
-## 14. "Try example" loads but does not auto-analyse
+## 14. Example buttons load but do not auto-analyse
 
-**Decision:** The button fills the textarea with `Build a modern website quickly`. The user still selects Analyse.
+**Decision:** The primary **Try example** button fills the textarea with `Build a modern website quickly`. Three more buttons load a bakery store, fitness app and detailed brief. In every case the user still selects Analyse.
 
-**Why:** It keeps the primary action explicit and lets the user see the input before results appear. The brief says "Try example (loads: …)", not "analyse the example immediately".
+**Why:** It keeps the primary action explicit and lets the user see the input before results appear. The brief says "Try example (loads: …)", not "analyse the example immediately". Loading always clears stale results, so the screen never mixes one request's review with another request's text.
 
-**Trade-off:** One extra click. The end-to-end test follows the same user path.
+**Trade-off:** One extra click. The end-to-end tests follow the same user path.
 
 ## 15. Print output is a hidden current-state sheet
 
@@ -139,3 +139,11 @@ This file records ambiguous product and engineering choices, including trade-off
 **Why:** The brief asks for a theme that follows the system. A manual switch would need persistence or would reset on reload, and storage is prohibited.
 
 **Trade-off:** Users cannot override their OS theme inside the app.
+
+## 18. Decision coverage is read-only and Confirmed-only
+
+**Decision:** The coverage panel is derived from the same verified items as the Review tab. Only a Confirmed item whose settlement predicate passes marks a decision settled. An Unclear item linked to that decision marks it "needs detail"; everything else is "missing".
+
+**Why:** A readiness indicator is only useful if it cannot disagree with the evidence. Making it read-only means it cannot accidentally confirm a decision or hide a question. Reusing `settlesDecision` keeps the panel, checklist and questions aligned.
+
+**Trade-off:** The panel does not add new analysis. A decision can look settled when the client's confirmed words are broad (for example, "two rounds of revisions"), because the product shows what was written rather than judging whether it is a good deal.

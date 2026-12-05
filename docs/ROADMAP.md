@@ -2,6 +2,35 @@
 
 These are realistic next steps, not commitments. Each item should preserve the core guardrails: exact quotes, no invented facts, no request storage without explicit opt-in, no analytics, and AI off by default.
 
+## Round 3: three major improvements
+
+### 1. Client clarification portal
+
+Today the freelancer copies a message and waits for an answer. Round 3 would add a shareable, read-only question page where the client can answer only the questions the freelancer included, with no account and no access to the full internal brief.
+
+- **Why:** It closes the loop in the same product and removes copy/paste loss between the brief and the client's reply.
+- **Guardrails:** Opt-in per share; unguessable link; explicit expiry; client answers are untrusted text and still pass through the exact-quote rules engine; no analytics; clear delete action.
+- **Success measure:** At least half of demo sessions use a share link, and every imported answer is traceable to a quote or marked Unclear/Missing.
+- **Risk:** A public link can leak commercial context. Mitigation: show only selected questions, not the brief; expire links; add a manual revoke control.
+
+### 2. Versioned brief workspace and change tracking
+
+Today a client reply updates the current brief and replaces the previous draft. Round 3 would keep explicit, local-first versions with a short diff: what became Confirmed, what is still Unclear, and which unanswered questions remain.
+
+- **Why:** Freelancers need to know what changed between the first call, the reply and the final scope, especially before revising a quote.
+- **Guardrails:** No silent storage; versions are created only by an explicit save; request text never leaves the browser unless the user opts in to AI; every version preserves the original quotes.
+- **Success measure:** A user can answer "what changed since the first brief?" in one screen without losing the prior draft.
+- **Risk:** Storage expands the privacy surface. Mitigation: local-only versions first, a visible storage indicator and a one-click erase.
+
+### 3. Multi-source intake and cross-source conflict detection
+
+Today BriefReady accepts one request. Round 3 would accept a call transcript, email thread and requirements document together, keep a source label on every quote, and surface contradictions between sources.
+
+- **Why:** Real scope usually arrives across several messages; contradictions are where rework and disputes begin.
+- **Guardrails:** Each source gets its own verified offset space; a quote is always shown with its source; conflicts become Unclear questions with both sides, never an automatic winner; no source is stored by default.
+- **Success measure:** Every item can be traced to a source, and cross-source conflicts are detected with both quotes present in the fixture suite.
+- **Risk:** Longer inputs and overlapping evidence make the UI noisy. Mitigation: group by decision, default to the smallest conflict card and let the user expand the evidence.
+
 ## Near term
 
 | Item                                        | Why it matters                                                       | Approach and constraints                                                                                                                             |

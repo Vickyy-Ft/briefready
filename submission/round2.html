@@ -1,0 +1,1000 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>BriefReady — Round 2 Project Update</title>
+    <style>
+      :root {
+        --ink: #18241f;
+        --muted: #52655c;
+        --line: #d8e2dc;
+        --brand: #246852;
+        --soft: #eef6f1;
+        --warm: #f7f4ec;
+        --dark: #14231d;
+        --amber: #8a5a0a;
+        --amber-soft: #fbf0d8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        color: var(--ink);
+        font-size: 9.7pt;
+        line-height: 1.42;
+        background: #fff;
+      }
+      .page {
+        position: relative;
+        width: 210mm;
+        min-height: 297mm;
+        padding: 13mm 15mm 15mm;
+        overflow: hidden;
+        break-after: page;
+      }
+      .page:last-child {
+        break-after: auto;
+      }
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        font-family: Georgia, 'Times New Roman', serif;
+      }
+      h1 {
+        font-size: 30pt;
+        letter-spacing: -0.025em;
+      }
+      h2 {
+        font-size: 14.5pt;
+        color: var(--brand);
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 3px;
+        margin: 14px 0 7px;
+        break-after: avoid;
+      }
+      h3 {
+        font-size: 10.6pt;
+        margin: 9px 0 3px;
+      }
+      p {
+        margin: 0 0 6px;
+      }
+      ul,
+      ol {
+        margin: 4px 0 7px;
+        padding-left: 16px;
+      }
+      li {
+        margin-bottom: 2.5px;
+      }
+      a {
+        color: var(--brand);
+        text-decoration: none;
+      }
+      .cover {
+        background: var(--soft);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 23px 25px 19px;
+        margin-bottom: 14px;
+      }
+      .eyebrow {
+        font-size: 8pt;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--brand);
+        margin-bottom: 4px;
+      }
+      .tagline {
+        font-size: 12.5pt;
+        color: var(--muted);
+        margin-top: 5px;
+      }
+      .meta {
+        display: flex;
+        gap: 20px;
+        margin-top: 14px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+        font-size: 9pt;
+      }
+      .meta > div {
+        flex: 1;
+      }
+      .meta strong {
+        display: block;
+        font-size: 7.5pt;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 2px;
+      }
+      .links {
+        margin-top: 11px;
+        padding: 8px 10px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        font-size: 9.2pt;
+      }
+      .links strong {
+        display: block;
+        font-size: 7.5pt;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 2px;
+      }
+      .links span {
+        display: block;
+        margin-bottom: 2px;
+      }
+      .callout {
+        background: var(--soft);
+        border-left: 4px solid var(--brand);
+        padding: 8px 11px;
+        margin: 8px 0;
+        border-radius: 4px;
+        break-inside: avoid;
+      }
+      .warn {
+        background: var(--amber-soft);
+        border-left-color: var(--amber);
+      }
+      .small {
+        font-size: 8.4pt;
+        color: var(--muted);
+      }
+      .pill {
+        display: inline-block;
+        background: var(--soft);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 1px 7px;
+        font-size: 8pt;
+        color: var(--brand);
+        font-weight: 600;
+        margin: 0 4px 4px 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 5px 0 9px;
+        break-inside: avoid;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        font-size: 7.6pt;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: var(--warm);
+      }
+      td:first-child {
+        width: 25%;
+        font-weight: 600;
+      }
+      .three-col {
+        display: flex;
+        gap: 10px;
+        margin: 7px 0 9px;
+        break-inside: avoid;
+      }
+      .three-col > div {
+        flex: 1;
+        background: var(--soft);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 10px;
+      }
+      .three-col h3 {
+        margin: 0 0 3px;
+        color: var(--brand);
+        font-size: 10pt;
+      }
+      .three-col p {
+        margin: 0;
+        font-size: 8.6pt;
+        color: var(--muted);
+      }
+      .two-col {
+        display: flex;
+        gap: 12px;
+        break-inside: avoid;
+      }
+      .two-col > div {
+        flex: 1;
+      }
+      .shot-wrap {
+        text-align: center;
+        break-inside: avoid;
+        margin: 7px 0 9px;
+      }
+      .shot {
+        width: auto;
+        max-width: 100%;
+        max-height: 76mm;
+        object-fit: contain;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        display: inline-block;
+      }
+      .shot.tall {
+        max-height: 76mm;
+      }
+      .caption {
+        font-size: 8pt;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+      .shot-grid {
+        display: flex;
+        gap: 9px;
+        align-items: flex-start;
+        break-inside: avoid;
+      }
+      .shot-grid > div {
+        flex: 1;
+        text-align: center;
+      }
+      .shot-grid .shot {
+        max-height: 65mm;
+      }
+      code {
+        font-family: 'Cascadia Code', Consolas, monospace;
+        font-size: 8.7pt;
+        background: var(--warm);
+        padding: 1px 3px;
+        border-radius: 3px;
+      }
+      .footer {
+        position: absolute;
+        left: 15mm;
+        right: 15mm;
+        bottom: 7mm;
+        border-top: 1px solid var(--line);
+        padding-top: 4px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 7.5pt;
+        color: var(--muted);
+      }
+      .step {
+        display: flex;
+        gap: 9px;
+        margin: 7px 0;
+        break-inside: avoid;
+      }
+      .step-num {
+        flex: 0 0 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--brand);
+        color: #fff;
+        font-weight: 700;
+        font-size: 10pt;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .step h3 {
+        margin: 1px 0 2px;
+      }
+      .no-break {
+        break-inside: avoid;
+      }
+      .checklist {
+        list-style: none;
+        padding: 0;
+      }
+      .checklist li {
+        padding-left: 18px;
+        position: relative;
+      }
+      .checklist li::before {
+        content: '✓';
+        position: absolute;
+        left: 0;
+        color: var(--brand);
+        font-weight: 700;
+      }
+      .dark-strip {
+        background: var(--dark);
+        color: #e9f0ea;
+        border-radius: 8px;
+        padding: 9px 12px;
+        margin: 7px 0;
+      }
+      .dark-strip strong {
+        color: #b7e6cf;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="page">
+      <div class="cover">
+        <p class="eyebrow">CodeAstra India 2026 · Round 2 Project Update</p>
+        <h1>BriefReady</h1>
+        <p class="tagline">
+          One vague client request becomes an evidence-backed draft brief, a
+          delivery checklist and the questions that must be answered before a
+          quote.
+        </p>
+        <div class="meta">
+          <div><strong>Team</strong>Team BriefReady (F12)</div>
+          <div>
+            <strong>Members</strong>Vignesh K · Sivadharshan M · Vishnu Priya R
+            · Harish S
+          </div>
+          <div><strong>Submitted by</strong>Vignesh K, Team Leader</div>
+        </div>
+        <div class="links">
+          <strong>Public product and source</strong>
+          <span
+            ><strong>Live:</strong>
+            <a href="https://briefready-self.vercel.app"
+              >https://briefready-self.vercel.app</a
+            ></span
+          >
+          <span
+            ><strong>Source:</strong>
+            <a href="https://github.com/Vickyy-Ft/briefready"
+              >https://github.com/Vickyy-Ft/briefready</a
+            ></span
+          >
+          <span><strong>PDF:</strong> this document</span>
+        </div>
+      </div>
+
+      <div class="three-col">
+        <div>
+          <h3>Working product</h3>
+          <p>
+            Public Vercel deployment. The full rules-only flow works with AI off
+            and no account.
+          </p>
+        </div>
+        <div>
+          <h3>Public repository</h3>
+          <p>
+            Complete source, tests, CI, documentation and deployment
+            configuration.
+          </p>
+        </div>
+        <div>
+          <h3>Verified build</h3>
+          <p>
+            389 unit/component tests, 4 Playwright tests and 100% engine
+            function coverage.
+          </p>
+        </div>
+      </div>
+
+      <h2>Round 2 in one paragraph</h2>
+      <p>
+        Round 1 described a local prototype and a deployment plan. Round 2 is a
+        deployed, publicly reachable product with two visible upgrades: an
+        example gallery that shows how the review changes as a request becomes
+        more specific, and a decision coverage panel that reports whether each
+        of the ten tracked decisions is settled, needs detail or is missing. The
+        core promise is unchanged: exact verified quotes, no invented facts, no
+        request storage and no analytics. The product still works end to end
+        without AI.
+      </p>
+
+      <h2>The user journey</h2>
+      <div class="step">
+        <div class="step-num">1</div>
+        <div>
+          <h3>Paste or load a request</h3>
+          <p>
+            The user chooses one of four realistic requests or pastes up to
+            6,000 characters. Selecting an example clears stale results and
+            loads the text without auto-analysing it.
+          </p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div>
+          <h3>Review the evidence</h3>
+          <p>
+            Every item is Confirmed, Unclear or Missing. Confirmed and Unclear
+            items carry an exact quote and a verified source range; Missing
+            items never carry a quote.
+          </p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div>
+          <h3>Check decision coverage</h3>
+          <p>
+            Ten tracked decisions are shown as settled, needs detail or missing,
+            with a next-question shortcut. For the default example, 0 of 10 are
+            settled; for the detailed brief, 10 of 10 are settled.
+          </p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div>
+          <h3>Send a better brief</h3>
+          <p>
+            Edit, copy, download or print the brief, checklist and selected
+            questions. Paste the client's reply to move confirmed details into
+            the brief and close resolved questions.
+          </p>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span>BriefReady · Round 2</span>
+        <span>Live: briefready-self.vercel.app</span>
+      </div>
+    </section>
+
+    <section class="page">
+      <h2>What was completed</h2>
+      <table>
+        <tr>
+          <th>Area</th>
+          <th>Shipped in Round 2</th>
+        </tr>
+        <tr>
+          <td>Public product</td>
+          <td>
+            Production build deployed on Vercel and reachable without a Vercel
+            account; production Deployment Protection is off. The app is also
+            fully usable with AI off and with no network.
+          </td>
+        </tr>
+        <tr>
+          <td>Example gallery</td>
+          <td>
+            Four scenarios: vague website, bakery store, fitness app and a
+            detailed brief. They show the review and coverage changing as the
+            request becomes more specific; loading always clears stale results.
+          </td>
+        </tr>
+        <tr>
+          <td>Decision coverage</td>
+          <td>
+            Ten decisions, a readiness count, one segment per decision, status
+            badges, the next included question and a shortcut to the Questions
+            tab. It is read-only and Confirmed-only.
+          </td>
+        </tr>
+        <tr>
+          <td>Evidence review</td>
+          <td>
+            Confirmed/Unclear/Missing labels; exact quote highlights linked to
+            cards; conflict citations; filters; source ranges verified with
+            <code>input.slice(start, end) === quote.text</code>.
+          </td>
+        </tr>
+        <tr>
+          <td>Outputs</td>
+          <td>
+            Editable Markdown brief, checklist and prioritised questions; copy
+            confirmations; Markdown/plain-text download; print sheet; unresolved
+            fields exactly <code>To be confirmed</code>.
+          </td>
+        </tr>
+        <tr>
+          <td>Client reply</td>
+          <td>
+            A second textarea updates the brief from the client's exact words.
+            Reply-origin items are badged, stale unresolved items and their
+            duplicate questions are removed.
+          </td>
+        </tr>
+        <tr>
+          <td>Optional AI</td>
+          <td>
+            Off by default. Same-origin serverless call, server-held key,
+            provider timeout, best-effort rate limit, Zod validation and
+            conservative merge. Any failure leaves the rules result intact.
+          </td>
+        </tr>
+        <tr>
+          <td>Quality</td>
+          <td>
+            Responsive light/dark UI, keyboard navigation, WCAG 2.2 A/AA axe
+            scan, 389 unit/component tests, 4 Playwright tests, engine coverage
+            report, ESLint, strict TypeScript, GitHub Actions and security
+            headers.
+          </td>
+        </tr>
+      </table>
+
+      <h2>New: decision readiness at a glance</h2>
+      <div class="shot-grid">
+        <div>
+          <img
+            class="shot tall"
+            src="../docs/screenshots/round2-coverage-light.png"
+            alt="Decision coverage panel for the vague example showing zero of ten decisions settled"
+          />
+          <p class="caption">
+            Vague request: 0 of 10 decisions settled. The panel names the next
+            question instead of leaving the user to scan every card.
+          </p>
+        </div>
+        <div>
+          <img
+            class="shot tall"
+            src="../docs/screenshots/round2-coverage-complete-dark.png"
+            alt="Decision coverage panel in dark theme showing all ten decisions settled"
+          />
+          <p class="caption">
+            Detailed request: 10 of 10 settled. No questions are needed, and the
+            fully covered state is visible in dark theme.
+          </p>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span>BriefReady · Round 2</span>
+        <span>Page 2</span>
+      </div>
+    </section>
+
+    <section class="page">
+      <h2>Changes from the Round 1 plan</h2>
+      <table>
+        <tr>
+          <th>Round 1 plan</th>
+          <th>Round 2 result</th>
+        </tr>
+        <tr>
+          <td>Local prototype; deployment next</td>
+          <td>
+            Deployed publicly at
+            <a href="https://briefready-self.vercel.app"
+              >briefready-self.vercel.app</a
+            >
+            and published at
+            <a href="https://github.com/Vickyy-Ft/briefready"
+              >github.com/Vickyy-Ft/briefready</a
+            >.
+          </td>
+        </tr>
+        <tr>
+          <td>One default example</td>
+          <td>
+            Four examples, including a fully covered detailed brief and a
+            partially covered bakery store. The gallery makes the coverage
+            change demonstrable in one click.
+          </td>
+        </tr>
+        <tr>
+          <td>Counts and questions only</td>
+          <td>
+            Added a decision coverage panel derived from the same verified items
+            as the Review tab. It does not create a second source of truth.
+          </td>
+        </tr>
+        <tr>
+          <td>Optional client-reply change summary</td>
+          <td>
+            Kept the reply-origin badges and resolved-question removal; deferred
+            a separate numeric change summary to avoid adding risk before
+            submission. It is a Round 3 candidate.
+          </td>
+        </tr>
+        <tr>
+          <td>Rules-first deployment, then AI</td>
+          <td>
+            Deployed rules-first and verified production access. The AI endpoint
+            is optional and configuration-gated; if no key is present it returns
+            a generic configuration error and the UI keeps the rules result.
+          </td>
+        </tr>
+        <tr>
+          <td>Round 2 scope guard</td>
+          <td>
+            Still intentionally omitted: accounts, cloud storage, share links,
+            PWA/offline caching and DOCX export. Each would widen privacy or
+            reliability risk beyond this round.
+          </td>
+        </tr>
+      </table>
+
+      <div class="callout">
+        <strong>Deployment bug found and fixed:</strong> the first live API
+        deployment crashed with <code>FUNCTION_INVOCATION_FAILED</code>. Vercel
+        runs the function as ESM and could not resolve the extensionless import
+        <code>../src/ai/schema</code>. The handler is now self-contained and
+        imports only <code>zod</code>; the deployed function returns the
+        expected method/configuration responses instead of a 500.
+      </div>
+
+      <h2>Hard rules that did not change</h2>
+      <div class="two-col">
+        <div>
+          <ul class="checklist">
+            <li>Every Confirmed or Unclear item has an exact quote.</li>
+            <li>Every Missing item has no quote.</li>
+            <li>Brief and checklist use Confirmed items only.</li>
+            <li>Unresolved fields are exactly To be confirmed.</li>
+          </ul>
+        </div>
+        <div>
+          <ul class="checklist">
+            <li>No invented dates, budgets, features or users.</li>
+            <li>No request storage, logging, analytics or cookies.</li>
+            <li>AI off by default; cannot weaken a rules item.</li>
+            <li>Every output is editable, copyable and printable.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Rules-first is not a marketing line.</strong> The Review, Brief,
+        Checklist, Questions and coverage views all derive from the same
+        finalised item set. That is why the product remains useful with AI off,
+        with no network and with no account.
+      </div>
+
+      <div class="footer">
+        <span>BriefReady · Round 2</span>
+        <span>Page 3</span>
+      </div>
+    </section>
+
+    <section class="page">
+      <h2>Technology and implementation</h2>
+      <table>
+        <tr>
+          <th>Layer</th>
+          <th>Implementation</th>
+        </tr>
+        <tr>
+          <td>Frontend</td>
+          <td>
+            React 18, TypeScript (strict), Vite 5 and Tailwind CSS. Responsive
+            two-column desktop and stacked mobile layout; light/dark system
+            theme; keyboard-operable tabs and controls; no third-party runtime
+            assets.
+          </td>
+        </tr>
+        <tr>
+          <td>Rules engine</td>
+          <td>
+            Pure, synchronous TypeScript with no React, storage or network
+            dependency. Deterministic extractors, 30+ vague terms, ten tracked
+            decisions, conflict detection, decision resolution and exact quote
+            offsets. Missing items cannot carry a quote.
+          </td>
+        </tr>
+        <tr>
+          <td>Coverage</td>
+          <td>
+            <code>getDecisionCoverage(items)</code> reuses the same
+            <code>settlesDecision</code> predicate as the checklist and
+            questions. Only a Confirmed item can settle a decision; a linked
+            Unclear item marks it “needs detail”; otherwise it is missing.
+          </td>
+        </tr>
+        <tr>
+          <td>Outputs</td>
+          <td>
+            Brief and checklist use Confirmed items only. Unresolved fields read
+            exactly <code>To be confirmed</code>. Unclear items appear only
+            under “Needs clarification”. Questions are deduplicated and ordered
+            by priority then decision order.
+          </td>
+        </tr>
+        <tr>
+          <td>Serverless AI</td>
+          <td>
+            Vercel function, POST-only, same-origin check, JSON content type,
+            6,000-character cap, 10 requests/minute/IP best-effort limit,
+            20-second provider timeout, Zod output validation and no request
+            logging. A 30-second function limit is configured in
+            <code>vercel.json</code>.
+          </td>
+        </tr>
+        <tr>
+          <td>AI merge</td>
+          <td>
+            The browser locates every returned quote with exact
+            <code>indexOf</code>, drops anything not found, drops overlaps with
+            rules items, and re-runs <code>finalizeAnalysis</code>. AI may add a
+            suggestion but cannot remove or relabel a rules result.
+          </td>
+        </tr>
+        <tr>
+          <td>Deployment</td>
+          <td>
+            Vercel static build plus serverless endpoint. Strict CSP, HSTS,
+            <code>X-Content-Type-Options</code>, <code>X-Frame-Options</code>,
+            referrer and permissions policies. Production domain is public.
+          </td>
+        </tr>
+        <tr>
+          <td>Quality</td>
+          <td>
+            Vitest, React Testing Library, user-event, Playwright, axe-core, V8
+            coverage, ESLint, Prettier and GitHub Actions. No live key is stored
+            in Git or CI.
+          </td>
+        </tr>
+      </table>
+
+      <h2>Verification evidence</h2>
+      <table>
+        <tr>
+          <th>Check</th>
+          <th>Result</th>
+        </tr>
+        <tr>
+          <td>Unit and component</td>
+          <td><strong>389 tests passed</strong> across 20 files.</td>
+        </tr>
+        <tr>
+          <td>End to end</td>
+          <td>
+            <strong>4 Playwright tests passed:</strong> full flow, example
+            gallery and coverage, keyboard-only flow and axe WCAG 2.2 A/AA.
+          </td>
+        </tr>
+        <tr>
+          <td>Engine coverage</td>
+          <td>
+            <strong
+              >98.66% statements, 93.17% branches, 100% functions, 98.66%
+              lines</strong
+            >.
+          </td>
+        </tr>
+        <tr>
+          <td>Build and static checks</td>
+          <td>Lint, strict typecheck and production build pass.</td>
+        </tr>
+        <tr>
+          <td>Manual checks</td>
+          <td>
+            Light/dark screenshots, narrow mobile capture, print-media check,
+            Lighthouse 100 accessibility / best practices / SEO spot checks and
+            a live Groq call through the real handler and browser UI.
+          </td>
+        </tr>
+      </table>
+
+      <div class="warn callout">
+        <strong>Honest limitation:</strong> automated axe and Lighthouse are
+        spot checks, not a full assistive-technology audit. Screen-reader, 200%
+        zoom and cross-browser passes remain on the manual checklist.
+      </div>
+
+      <div class="footer">
+        <span>BriefReady · Round 2</span>
+        <span>Page 4</span>
+      </div>
+    </section>
+
+    <section class="page">
+      <h2>The working product</h2>
+      <div class="shot-wrap">
+        <img
+          class="shot tall"
+          src="../docs/screenshots/review-light.png"
+          alt="Review tab with confirmed, unclear and missing items and exact source highlights"
+        />
+        <p class="caption">
+          Review: every item has a label and a reason. Confirmed and Unclear
+          items carry an exact quote; Missing items explicitly carry none.
+        </p>
+      </div>
+
+      <div class="shot-grid">
+        <div>
+          <img
+            class="shot"
+            src="../docs/screenshots/round2-examples.png"
+            alt="Example gallery with vague website, bakery store, fitness app and detailed brief"
+          />
+          <p class="caption">
+            Four examples load in one click. Selecting one clears stale results.
+          </p>
+        </div>
+        <div>
+          <img
+            class="shot"
+            src="../docs/screenshots/brief-light.png"
+            alt="Editable draft brief with unresolved fields reading To be confirmed"
+          />
+          <p class="caption">
+            The brief is editable Markdown. Unresolved fields read exactly “To
+            be confirmed”.
+          </p>
+        </div>
+      </div>
+
+      <h2>Why the closing loop matters</h2>
+      <p>
+        The demo does not stop at a report. After sending the questions, the
+        user pastes the client's reply into the same screen. The rules engine
+        analyses the combined request, marks reply-origin items, removes stale
+        unresolved cards and regenerates the brief from the new confirmations.
+        The client's words remain the evidence; the user still edits and
+        approves the final draft.
+      </p>
+
+      <div class="dark-strip">
+        <strong>What a reviewer can verify in a private window:</strong> open
+        the public link, load an example, analyse, filter, open the source
+        quote, edit and copy the brief, open the checklist and questions, paste
+        a client reply, and print. No sign-in, wallet or API key is needed for
+        any of it.
+      </div>
+
+      <div class="callout">
+        <strong>Core workflow without assistance:</strong> vague request →
+        Confirmed/Unclear/Missing review with quotes → brief → checklist →
+        questions → edit/copy. The public site is usable with AI off and with no
+        network after load.
+      </div>
+
+      <div class="footer">
+        <span>BriefReady · Round 2</span>
+        <span>Page 5</span>
+      </div>
+    </section>
+
+    <section class="page">
+      <h2>Round 3: three major improvements</h2>
+      <p>
+        These are the three largest product improvements proposed for Round 3.
+        Each one preserves the current guardrails: exact quotes, no invented
+        facts, no silent storage, no analytics and AI off by default.
+      </p>
+
+      <div class="step">
+        <div class="step-num">1</div>
+        <div>
+          <h3>Client clarification portal</h3>
+          <p>
+            Turn the ready-to-send question list into a shareable, read-only
+            page where the client answers only the questions the freelancer
+            selected, with no account and no access to the internal brief.
+          </p>
+          <p class="small">
+            <strong>Why it matters:</strong> it closes the loop inside the
+            product instead of relying on a copied message and a reply box. The
+            client's answers return through the same exact-quote rules engine.
+            <br />
+            <strong>Guardrails:</strong> opt-in per share, unguessable link,
+            expiry, show selected questions only, no analytics, one-click
+            revoke.
+            <br />
+            <strong>Success measure:</strong> at least half of demo sessions use
+            a share link and every imported answer is traceable to a quote or
+            remains Unclear/Missing.
+            <br />
+            <strong>Risk:</strong> a public link could expose commercial
+            context. Mitigation is to exclude the draft brief and expire/revoke
+            links.
+          </p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">2</div>
+        <div>
+          <h3>Versioned brief workspace and change tracking</h3>
+          <p>
+            Keep explicit local-first versions of the brief with a short diff:
+            what became Confirmed, what is still Unclear and which questions
+            remain after each client reply.
+          </p>
+          <p class="small">
+            <strong>Why it matters:</strong> a freelancer must know what changed
+            between the first call, the client's reply and the final scope
+            before revising a quote.
+            <br />
+            <strong>Guardrails:</strong> no silent storage, save only on
+            explicit action, visible storage indicator, one-click erase,
+            original quotes preserved.
+            <br />
+            <strong>Success measure:</strong> the user can answer “what changed
+            since the first brief?” in one screen without losing the earlier
+            draft.
+            <br />
+            <strong>Risk:</strong> storage expands the privacy surface.
+            Mitigation is local-only versions first and no server sync in the
+            initial release.
+          </p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">3</div>
+        <div>
+          <h3>Multi-source intake and cross-source conflict detection</h3>
+          <p>
+            Accept a call transcript, email thread and requirements document
+            together, label every quote by source, and surface contradictions
+            between sources as questions with both sides visible.
+          </p>
+          <p class="small">
+            <strong>Why it matters:</strong> real scope arrives across several
+            messages, and contradictions are where rework and disputes start.
+            <br />
+            <strong>Guardrails:</strong> independent verified offset spaces, a
+            visible source label, conflicts as Unclear items with both quotes
+            and never an automatic winner, no source stored by default.
+            <br />
+            <strong>Success measure:</strong> every item is traceable to a
+            source and cross-source conflicts are detected with both quotes in
+            the fixture suite.
+            <br />
+            <strong>Risk:</strong> longer inputs and overlapping evidence make
+            the review noisy. Mitigation is grouping by decision and collapsing
+            evidence until the user expands it.
+          </p>
+        </div>
+      </div>
+
+      <h2>What stays deliberately out of scope</h2>
+      <p>
+        BriefReady will not add accounts, cloud request storage, analytics,
+        advertising, automatic sending to clients or auto-accepted AI output
+        without a separate privacy review. The current value is a private,
+        evidence-first draft before a quote; adding a database or silent
+        tracking would weaken that promise.
+      </p>
+
+      <h2>Submission checklist</h2>
+      <div class="two-col">
+        <div>
+          <ul class="checklist">
+            <li>Live product opens in a private window.</li>
+            <li>Public source opens without sign-in.</li>
+            <li>Updated PDF is shared as “Anyone with the link”.</li>
+            <li>Core flow works without assistance.</li>
+          </ul>
+        </div>
+        <div>
+          <ul class="checklist">
+            <li>Internal links and quotes are accurate.</li>
+            <li>No API key, secret or request text is in the repo or PDF.</li>
+            <li>Changes from the plan are stated honestly.</li>
+            <li>Three Round 3 improvements are specific and testable.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Team:</strong> Team BriefReady (F12) · Vignesh K, Sivadharshan
+        M, Vishnu Priya R, Harish S · Submitted by Vignesh K, Team Leader · 5
+        December 2026.
+      </div>
+
+      <div class="footer">
+        <span>BriefReady · Round 2</span>
+        <span>Page 6</span>
+      </div>
+    </section>
+  </body>
+</html>

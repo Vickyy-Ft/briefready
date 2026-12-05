@@ -1,12 +1,20 @@
 # BriefReady
 
+**Live demo:** [briefready-self.vercel.app](https://briefready-self.vercel.app) · **Source:** [github.com/Vickyy-Ft/briefready](https://github.com/Vickyy-Ft/briefready)
+
 Turn one vague client request into an editable draft brief, a delivery checklist and a prioritised set of clarification questions. The rules engine runs entirely in the browser. Optional AI assist is off by default and never required.
 
 BriefReady is deliberately small: no accounts, no database, no analytics and no third-party runtime assets. Pasted text is treated as data, every quote is verified against the source, and the brief only fills fields with words the client actually wrote.
 
 ## Screenshots
 
-Captured from the current build with the example request. No mockups.
+Captured from the deployed production build. No mockups.
+
+### Decision coverage
+
+![Decision coverage panel showing 0 of 10 decisions settled, 2 needing detail and 8 missing, with the next question](docs/screenshots/round2-coverage-light.png)
+
+The coverage panel turns ten tracked decisions into a single readiness view. Each status is derived from verified items: only a Confirmed item can settle a decision.
 
 ### Review, light theme
 
@@ -20,6 +28,14 @@ Captured from the current build with the example request. No mockups.
 | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | ![Questions tab with prioritised editable questions](docs/screenshots/questions-dark.png) | ![Mobile layout with the source text above the Review tab](docs/screenshots/review-mobile.png) |
 
+### Fully covered, dark theme
+
+![All ten decisions settled for a detailed request, so no client questions are needed](docs/screenshots/round2-coverage-complete-dark.png)
+
+### Example gallery
+
+![Example request buttons for a vague website, bakery store, fitness app and detailed brief](docs/screenshots/round2-examples.png)
+
 ### Optional AI assist
 
 ![AI assist adding a verified, AI-suggested constraint while the rules items remain visible](docs/screenshots/ai-assist-dark.png)
@@ -28,12 +44,13 @@ Captured from a live Groq test through the OpenAI-compatible adapter. The added 
 
 ## What it does
 
-1. Paste a client request (up to 6,000 characters) and select **Analyse**.
+1. Paste a client request (up to 6,000 characters) or load one of four examples, then select **Analyse**.
 2. Review every item as **Confirmed**, **Unclear** or **Missing**, with the exact quote highlighted in the original text.
-3. Edit the generated brief, checklist and questions. Copy them, download Markdown or plain text, or print the draft.
-4. Paste the client's reply to fold new confirmations into the brief.
+3. Check the **Decision coverage** panel: ten decisions, each marked as settled, needing detail or missing, with the next question.
+4. Edit the generated brief, checklist and questions. Copy them, download Markdown or plain text, or print the draft.
+5. Paste the client's reply to fold new confirmations into the brief. Reply-origin items are marked and resolved questions disappear.
 
-The default example is `Build a modern website quickly`: it produces **1 Confirmed, 2 Unclear, 8 Missing**, with "modern" and "quickly" quoted as unclear wording.
+The default example is `Build a modern website quickly`: it produces **1 Confirmed, 2 Unclear, 8 Missing**, with "modern" and "quickly" quoted as unclear wording. The **Detailed brief** example settles all ten decisions and removes every question, which makes the difference between a vague request and a ready brief easy to demonstrate.
 
 ## Quick start
 
@@ -81,14 +98,19 @@ If the variables are absent, AI assist returns a configuration error; the app ke
 
 ## Deployment
 
-The app is a standard Vite build. On Vercel:
+The production deployment is [https://briefready-self.vercel.app](https://briefready-self.vercel.app). It is public and does not require a Vercel account. Vercel builds `master` from [the public repository](https://github.com/Vickyy-Ft/briefready).
+
+On Vercel:
 
 1. Import the repository.
 2. Keep the detected build command (`npm run build`) and output directory (`dist`).
 3. Optionally add the `LLM_*` environment variables for AI assist.
-4. Deploy. `vercel.json` supplies the CSP and security headers.
+4. Deploy. `vercel.json` supplies the CSP and security headers, and allows 30 seconds for `api/analyze`.
+5. Keep Deployment Protection disabled for the production domain so reviewers can open the link in a private window.
 
 Local `vite` development does not serve `/api/analyze`. Use `vercel dev` if you want to exercise the serverless AI path locally; otherwise the AI toggle fails gracefully and the rules result remains available.
+
+The serverless entry point is deliberately self-contained: Vercel runs it as ESM, so it imports only the `zod` package and does not rely on extensionless imports outside `api/`.
 
 ## Architecture
 
@@ -169,13 +191,13 @@ See [docs/DISCLOSURES.md](docs/DISCLOSURES.md) for the full disclosure list.
 
 ## Status
 
-All five build phases are implemented. As of the final verification run:
+All five build phases and the Round 2 additions are implemented. As of the final verification run:
 
 - `npm run lint` passes.
 - `npm run typecheck` passes.
-- `npm test` reports **387 passing tests** across 20 files.
-- `npm run test:e2e` reports **3 passing Playwright tests** (full flow, keyboard-only flow and axe WCAG 2.2 A/AA checks).
+- `npm test` reports **389 passing tests** across 20 files.
+- `npm run test:e2e` reports **4 passing Playwright tests** (full flow, example gallery and coverage, keyboard-only flow, and axe WCAG 2.2 A/AA checks).
 - `npm run build` succeeds.
-- Engine coverage is **98.81% statements / 92.95% branches / 100% functions** (`npm run test:coverage`).
+- Engine coverage is **98.66% statements / 93.17% branches / 100% functions / 98.66% lines** (`npm run test:coverage`).
 
 See [docs/TESTING.md](docs/TESTING.md) for the fixture list and test scope.

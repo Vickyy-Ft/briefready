@@ -92,6 +92,34 @@ test('paste-to-copy flow works end to end', async ({ page, context }) => {
   expect(download.suggestedFilename()).toBe('briefready-brief.md');
 });
 
+test('offers examples and exposes decision coverage', async ({ page }) => {
+  await page.goto('/');
+
+  await page.getByRole('button', { name: 'Bakery store' }).click();
+  await expect(
+    page.getByRole('textbox', { name: 'Client request' }),
+  ).toHaveValue(/online store/);
+
+  await page.getByRole('button', { name: 'Analyse' }).click();
+  await expect(page.getByText('1 of 10 settled')).toBeVisible();
+  await expect(page.getByText('1 settled')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Open questions' }).click();
+  await expect(page.getByRole('tab', { name: 'Questions' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+
+  await page.getByRole('button', { name: 'Detailed brief' }).click();
+  await page.getByRole('button', { name: 'Analyse' }).click();
+  await expect(page.getByText('10 of 10 settled')).toBeVisible();
+  await expect(
+    page.getByText(
+      'Every tracked decision is settled. No client questions are needed.',
+    ),
+  ).toBeVisible();
+});
+
 test('supports a keyboard-only analyse and tab flow', async ({ page }) => {
   await page.goto('/');
 

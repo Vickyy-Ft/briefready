@@ -94,6 +94,10 @@ A Confirmed item settles a decision only if the decision's predicate accepts it.
 
 Unclear items linked to a decision suppress the corresponding Missing item. This keeps the question list to one question per gap instead of asking both "What is the deadline?" and "You wrote 'quickly': what is the exact deadline?".
 
+## Decision coverage
+
+The Review screen also renders a read-only coverage panel derived from the verified item set. `src/lib/coverage.ts` asks, for each of the ten decisions, whether any Confirmed item satisfies the decision's settlement predicate. If not, a linked Unclear item marks the decision as needing detail; otherwise it is missing. A decision is never marked settled by an Unclear, Missing or AI-suggested item alone. The panel shows the next included question and a shortcut to the Questions tab; it never changes the analysis.
+
 ## Questions and brief
 
 Questions are generated from Unclear and Missing items only. Sorting is stable: high priority first, then DECISION_ORDER, then quote position and item id. Duplicate question text is removed case-insensitively. The UI shows the first eight and a "Show N more" control; the ready-to-send message uses only questions whose `include` flag is true.
@@ -166,6 +170,8 @@ No AI item is trusted because the model says so; the same `verifyItems` gate run
 - never logs the request body or provider payload;
 - returns a generic error on any failure.
 
+The handler is self-contained so Vercel can run it as ESM. It imports only `zod`; the response schema is defined inside `api/analyze.ts` rather than through an extensionless relative import. An earlier deployment returned 500 because the compiled ESM entry could not resolve `../src/ai/schema`; the deployment log and fix are documented in the Round 2 submission.
+
 Provider model names are never hardcoded. Missing configuration returns a 503, which the UI treats as a non-blocking AI failure.
 
 ### Merge policy
@@ -185,6 +191,7 @@ This means AI can add a detail the rules missed, or settle a Missing decision if
 
 - `input`, `analysis`, `brief`, `checklist`, `questions`;
 - the active tab, review filter and selected item;
+- the selected example and derived decision coverage;
 - AI toggle/status and request token;
 - client reply text and status;
 - copy/status messages local to their components.

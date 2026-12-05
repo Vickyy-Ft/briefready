@@ -12,7 +12,8 @@ import { mergeWithAi } from './ai/merge';
 import { BriefEditor } from './components/BriefEditor';
 import { ChecklistEditor } from './components/ChecklistEditor';
 import { ClientReplyBox } from './components/ClientReplyBox';
-import { EXAMPLE_REQUEST, InputPanel } from './components/InputPanel';
+import { DecisionCoverage } from './components/DecisionCoverage';
+import { InputPanel } from './components/InputPanel';
 import { ExportMenu } from './components/ExportMenu';
 import { PrivacyNote } from './components/PrivacyNote';
 import { PrintSheet } from './components/PrintSheet';
@@ -164,8 +165,8 @@ export default function App() {
     }
   }
 
-  function handleTryExample(): void {
-    setInput(EXAMPLE_REQUEST);
+  function handleTryExample(request: string): void {
+    setInput(request);
     setInputError('');
     clearResults();
     window.setTimeout(() => textareaRef.current?.focus(), 0);
@@ -196,6 +197,11 @@ export default function App() {
     setActiveTab('review');
     setSelectedId(id);
     scrollToElement(`item-${id}`);
+  }
+
+  function showQuestions(): void {
+    setActiveTab('questions');
+    scrollToElement('tab-questions');
   }
 
   function handleToggleSourceQuotes(value: boolean): void {
@@ -295,6 +301,12 @@ export default function App() {
                       questions={questions}
                     />
                   }
+                />
+
+                <DecisionCoverage
+                  analysis={analysis}
+                  questions={questions}
+                  onShowQuestions={showQuestions}
                 />
 
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

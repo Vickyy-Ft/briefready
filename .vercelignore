@@ -1,0 +1,7 @@
+.env*
+!.env.example
+.vercel
+coverage
+playwright-report
+test-results
+node_modules

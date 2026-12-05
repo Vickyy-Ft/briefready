@@ -1,7 +1,8 @@
 import type { RefObject } from 'react';
+import { EXAMPLE_REQUEST, EXAMPLES } from './examples';
 
 const MAX_LENGTH = 6_000;
-export const EXAMPLE_REQUEST = 'Build a modern website quickly';
+
 export const AI_NOTICE =
   'Your request text will be sent to an AI provider for analysis. Leave this off to keep everything in your browser.';
 
@@ -9,7 +10,7 @@ interface InputPanelProps {
   value: string;
   onChange: (value: string) => void;
   onAnalyse: () => void;
-  onTryExample: () => void;
+  onTryExample: (request: string) => void;
   onClear: () => void;
   error: string;
   textareaRef: RefObject<HTMLTextAreaElement>;
@@ -105,13 +106,38 @@ export function InputPanel({
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={onTryExample}
+            onClick={() => onTryExample(EXAMPLE_REQUEST)}
           >
             Try example
           </button>
           <button type="button" className="btn btn-ghost" onClick={onClear}>
             Clear
           </button>
+        </div>
+
+        <div className="mt-3 rounded-lg border border-line bg-raised p-3">
+          <p className="text-sm font-semibold text-ink">Try another example</p>
+          <p className="mt-1 text-xs text-muted">
+            See how the review changes when the request is more specific.
+          </p>
+          <div
+            className="mt-2 flex flex-wrap gap-2"
+            role="group"
+            aria-label="More example requests"
+          >
+            {EXAMPLES.filter(
+              (example) => example.request !== EXAMPLE_REQUEST,
+            ).map((example) => (
+              <button
+                key={example.id}
+                type="button"
+                className="btn btn-secondary text-xs"
+                onClick={() => onTryExample(example.request)}
+              >
+                {example.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="mt-5 rounded-lg border border-line bg-raised p-3">
