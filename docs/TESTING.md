@@ -95,7 +95,9 @@ The API function is tested separately for POST-only handling, same-origin checks
 
 A live Groq call was also run manually on 4 December 2026 through the real handler using the OpenAI-compatible adapter (`LLM_PROVIDER=openai`, `LLM_BASE_URL=https://api.groq.com/openai/v1`, `LLM_MODEL=openai/gpt-oss-120b`). It returned HTTP 200 with exact quotes. A second request produced one AI-suggested constraint in the UI while the rules result stayed authoritative; the key was supplied only through the process environment and was not written to the repository.
 
-On 5 December 2026 the deployed handler at `https://briefready-self.vercel.app/api/analyze` was checked directly. `GET` returned `405` with an `Allow: POST` header, and a same-origin `POST` returned a controlled `503` because no production `LLM_API_KEY` was configured. A clean browser context then enabled AI assist in the deployed UI; the app showed “AI assist was unavailable. Showing the rules-only result.” and kept the full rules review. This verifies the production ESM build, method gate and graceful fallback, not a production provider call.
+On 5 December 2026 the same Groq adapter was configured in Production as a sensitive `LLM_API_KEY` and the project was redeployed. The deployed `POST /api/analyze` returned HTTP 200 with three schema-valid suggestions. In the browser, those suggestions overlapped existing rules evidence and were dropped, so the UI showed “AI assist found no extra details. The rules-only result is shown.” with no console errors. This confirms production provider access, output validation and conservative merge. The key is stored only in Vercel and is not in the repository or PDF.
+
+Before the production key was configured, the deployed handler returned a controlled `503` for a same-origin `POST`. That missing-configuration path remains covered by tests and degrades gracefully without breaking the rules flow.
 
 ### End-to-end and accessibility
 
@@ -112,8 +114,7 @@ An additional manual Lighthouse audit on 4 December 2026 scored 100 for Accessib
 
 ## Not covered automatically
 
-- Live AI provider calls in CI. Automated tests mock the provider; the manual Groq call above is evidence, not a CI job. No live key is stored in the repository or CI.
-- An AI provider call from the deployed function. The deployed function’s method handling and missing-key fallback were verified; a production provider call still needs a real deployment key.
+- Live AI provider calls in CI. Automated tests mock the provider; the manual Groq calls above are evidence, not a CI job. No live key is stored in the repository or CI.
 - Physical print/PDF rendering. The app invokes `window.print()` and a Chromium print-media spot check confirmed the print sheet replaces the app chrome, but printer and PDF output are not asserted.
 - Browsers other than Chromium in Playwright.
 - User research, interviews, analytics or production metrics. None were collected, and none should be invented.
@@ -126,10 +127,11 @@ Completed spot checks on 4–5 December 2026:
 - [x] Light and dark desktop screenshots plus a narrow mobile screenshot captured from the current build (see the README).
 - [x] Keyboard-only main flow and tab navigation exercised by Playwright.
 - [x] Lighthouse accessibility, best-practices and SEO scores of 100 on the initial screen and the analysed Questions view.
-- [x] Live Groq call through the real handler and the browser UI, with an AI-suggested item visible and the rules result preserved.
+- [x] Local live Groq call through the real handler and the browser UI, with an AI-suggested item visible and the rules result preserved.
 - [x] Public production site checked in a clean Playwright context from `https://briefready-self.vercel.app`: no sign-in, all four examples, review filters, brief editing, client-reply update and 10/10 coverage.
 - [x] Commit `d57cbff` passed the GitHub Actions CI workflow and was deployed to production; the public bundle hash matched the verified build.
-- [x] Deployed API method gate and AI fallback checked without a production key.
+- [x] Deployed API method gate and missing-key fallback verified before the production key was configured.
+- [x] Production Groq call verified through the deployed endpoint and browser UI on 5 December 2026; the key is a sensitive Vercel variable.
 - [x] Review, brief, questions, mobile, coverage and example screenshots refreshed from the deployed production build; the AI assist screenshot remains from the local live-provider test.
 
 TODO (team): complete and record evidence for:
@@ -139,5 +141,4 @@ TODO (team): complete and record evidence for:
 - [ ] 200% browser zoom and narrow mobile viewport.
 - [ ] Light and dark system themes at normal and high contrast.
 - [ ] Printed brief/checklist/questions in Chrome and Firefox.
-- [ ] Real provider call from the production deployment, with a low-value key and no request logging. (A local live Groq call is complete; production key configuration remains.)
 - [ ] Cross-browser smoke in Firefox and Safari/WebKit.

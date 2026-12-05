@@ -107,7 +107,7 @@ Round 1 described a local prototype with deployment still to do. Round 2 is publ
 - Live production deployment checked in a private window; rules-only flow works without sign-in.
 - Deployed /api/analyze returns 405 for GET and a controlled 503 without a production key; the UI keeps the full rules result.
 - Manual light/dark and narrow-mobile screenshots, print-media spot check and Lighthouse 100 accessibility / best practices / SEO spot checks.
-- A live Groq call was verified locally through the real serverless handler and browser UI; the key is supplied only through the deployment environment.
+- The deployed Groq path was verified on 5 December 2026: /api/analyze returned 200 with schema-valid suggestions, and the browser AI toggle completed without console errors while preserving the rules result when suggestions overlapped. The key is stored only as a sensitive Vercel variable.
 ```
 
 ### Known limitations
