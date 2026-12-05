@@ -34,7 +34,7 @@ The coverage panel turns ten tracked decisions into a single readiness view. Eac
 
 ### Example gallery
 
-![Example request buttons for a vague website, bakery store, fitness app and detailed brief](docs/screenshots/round2-examples.png)
+![Example request gallery with the vague website loaded plus bakery store, fitness app and detailed brief alternatives](docs/screenshots/round2-examples.png)
 
 ### Optional AI assist
 
