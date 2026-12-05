@@ -127,6 +127,7 @@ The extractor is English-only and heuristic; phrasing outside its dictionaries c
 - [ ] Open the live product link in a private window and run the core flow.
 - [ ] Open the GitHub repository in a private window and confirm it is public.
 - [ ] Replace every `TODO` above with the final Drive link.
+- [ ] Optional: add `LLM_API_KEY` through the Vercel dashboard or `vercel env add`, redeploy, and verify live AI; otherwise ship rules-only with the tested fallback.
 - [ ] Confirm the deployed site is the latest build and AI fallback is non-blocking.
 - [ ] Submit once as Vignesh K; do not submit duplicate forms.
 - [ ] Submit by **Monday 7 December 2026, 10:00 PM IST**.
