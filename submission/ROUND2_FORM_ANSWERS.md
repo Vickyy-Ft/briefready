@@ -103,7 +103,9 @@ Round 1 described a local prototype with deployment still to do. Round 2 is publ
 - 4 Playwright tests pass: full paste-to-copy flow, example gallery and decision coverage, keyboard-only flow, and axe WCAG 2.2 A/AA accessibility scan.
 - Engine coverage: 98.66% statements, 93.17% branches, 100% functions, 98.66% lines.
 - Lint, strict typecheck and production build pass.
+- GitHub Actions CI passed on commit d57cbff.
 - Live production deployment checked in a private window; rules-only flow works without sign-in.
+- Deployed /api/analyze returns 405 for GET and a controlled 503 without a production key; the UI keeps the full rules result.
 - Manual light/dark and narrow-mobile screenshots, print-media spot check and Lighthouse 100 accessibility / best practices / SEO spot checks.
 - A live Groq call was verified locally through the real serverless handler and browser UI; the key is supplied only through the deployment environment.
 ```

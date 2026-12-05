@@ -130,7 +130,7 @@ Completed spot checks on 4–5 December 2026:
 - [x] Public production site checked in a clean Playwright context from `https://briefready-self.vercel.app`: no sign-in, all four examples, review filters, brief editing, client-reply update and 10/10 coverage.
 - [x] Commit `d57cbff` passed the GitHub Actions CI workflow and was deployed to production; the public bundle hash matched the verified build.
 - [x] Deployed API method gate and AI fallback checked without a production key.
-- [x] Screenshots refreshed from the deployed production build.
+- [x] Review, brief, questions, mobile, coverage and example screenshots refreshed from the deployed production build; the AI assist screenshot remains from the local live-provider test.
 
 TODO (team): complete and record evidence for:
 

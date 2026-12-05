@@ -8,7 +8,7 @@ BriefReady is deliberately small: no accounts, no database, no analytics and no 
 
 ## Screenshots
 
-Captured from the deployed production build. No mockups.
+Captured from the running product; the AI assist shot comes from a local live-provider test. No mockups.
 
 ### Decision coverage
 
