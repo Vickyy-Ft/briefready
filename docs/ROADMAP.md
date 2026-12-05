@@ -10,7 +10,7 @@ Today the freelancer copies a message and waits for an answer. Round 3 would add
 
 - **Why:** It closes the loop in the same product and removes copy/paste loss between the brief and the client's reply.
 - **Guardrails:** Opt-in per share; unguessable link; explicit expiry; client answers are untrusted text and still pass through the exact-quote rules engine; no analytics; clear delete action.
-- **Success measure:** At least half of demo sessions use a share link, and every imported answer is traceable to a quote or marked Unclear/Missing.
+- **Success measure:** In a moderated demo, at least half of participants choose a share link, and every imported answer is traceable to a quote or marked Unclear/Missing.
 - **Risk:** A public link can leak commercial context. Mitigation: show only selected questions, not the brief; expire links; add a manual revoke control.
 
 ### 2. Versioned brief workspace and change tracking
