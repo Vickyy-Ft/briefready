@@ -1,5 +1,5 @@
 import { makeQuote, findAll, rangesOverlap, uniqueBy } from './text';
-import type { Category, DecisionKey, Item, Priority } from './types';
+import type { Category, DecisionKey, Item, Priority, Quote } from './types';
 import { VAGUE_TERMS } from './vagueTerms';
 
 interface ExtractRule {

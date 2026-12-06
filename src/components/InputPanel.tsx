@@ -1,7 +1,6 @@
 import type { RefObject } from 'react';
+import { MAX_REQUEST_LENGTH } from '../lib/limits';
 import { EXAMPLE_REQUEST, EXAMPLES } from './examples';
-
-const MAX_LENGTH = 6_000;
 
 export const AI_NOTICE =
   'Your request text will be sent to an AI provider for analysis. Leave this off to keep everything in your browser.';
@@ -33,6 +32,9 @@ export function InputPanel({
   aiMessage,
   aiBusy,
 }: InputPanelProps) {
+  const overLimit = value.length > MAX_REQUEST_LENGTH;
+  const overBy = value.length - MAX_REQUEST_LENGTH;
+
   return (
     <section className="panel p-4 sm:p-6" aria-labelledby="request-heading">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -62,9 +64,12 @@ export function InputPanel({
           >
             Client request
           </label>
-          <span id="request-count" className="text-xs text-muted">
+          <span
+            id="request-count"
+            className={`text-xs ${overLimit ? 'font-semibold text-danger' : 'text-muted'}`}
+          >
             {value.length.toLocaleString('en-GB')} /{' '}
-            {MAX_LENGTH.toLocaleString('en-GB')} characters
+            {MAX_REQUEST_LENGTH.toLocaleString('en-GB')} characters
           </span>
         </div>
 
@@ -74,11 +79,12 @@ export function InputPanel({
           name="request"
           className="input mt-2 min-h-44 resize-y text-base leading-7"
           value={value}
-          maxLength={MAX_LENGTH}
           rows={8}
           spellCheck
-          aria-describedby={`request-help request-count${error ? ' request-error' : ''}`}
-          aria-invalid={error ? true : undefined}
+          aria-describedby={`request-help request-count${
+            overLimit && !error ? ' request-limit' : ''
+          }${error ? ' request-error' : ''}`}
+          aria-invalid={error || overLimit ? true : undefined}
           placeholder="Paste the email or chat message exactly as the client sent it."
           onChange={(event) => onChange(event.target.value)}
         />
@@ -88,6 +94,18 @@ export function InputPanel({
           other languages may not be recognised. Your text stays in this browser
           tab.
         </p>
+
+        {overLimit && !error ? (
+          <p
+            id="request-limit"
+            role="alert"
+            className="mt-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm font-medium text-danger"
+          >
+            You are {overBy.toLocaleString('en-GB')}{' '}
+            {overBy === 1 ? 'character' : 'characters'} over the limit. Nothing
+            was cut off. Shorten the request before analysing.
+          </p>
+        ) : null}
 
         {error ? (
           <p

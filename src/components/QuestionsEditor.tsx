@@ -19,13 +19,19 @@ const PRIORITY_TEXT = {
 
 interface QuestionsEditorProps {
   questions: Question[];
+  generatedQuestions: Question[];
+  edited: boolean;
   onChange: (questions: Question[]) => void;
+  onReset: () => void;
   resetKey: number;
 }
 
 export function QuestionsEditor({
   questions,
+  generatedQuestions,
+  edited,
   onChange,
+  onReset,
   resetKey,
 }: QuestionsEditorProps) {
   const [expanded, setExpanded] = useState(false);
@@ -68,8 +74,25 @@ export function QuestionsEditor({
             variant="primary"
           />
           <CopyButton text={allMessage} label="Copy all" variant="secondary" />
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onReset}
+            disabled={!edited}
+          >
+            Reset to generated
+          </button>
         </div>
       </div>
+
+      {edited ? (
+        <p className="mt-2 text-xs text-muted">
+          Your question edits and ticks are kept when the request changes. Reset
+          to generated to rebuild them from the latest review (
+          {generatedQuestions.length}{' '}
+          {generatedQuestions.length === 1 ? 'question' : 'questions'}).
+        </p>
+      ) : null}
 
       {questions.length === 0 ? (
         <p className="panel mt-4 p-4 text-sm text-muted">

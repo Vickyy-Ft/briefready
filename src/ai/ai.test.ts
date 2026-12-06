@@ -175,7 +175,7 @@ describe('mergeWithAi', () => {
     expect(added[0]?.quote?.text).toBe('bakery');
   });
 
-  it('drops an AI item that overlaps a rules quote', () => {
+  it('drops an AI item that repeats a rules quote exactly', () => {
     const input = 'Build a website.';
     const rules = analyze(input);
     const aiItems = [
@@ -198,5 +198,39 @@ describe('mergeWithAi', () => {
     expect(
       merged.items.find((item) => item.quote?.text === 'website')?.label,
     ).toBe('confirmed');
+  });
+
+  it('keeps the new part of an AI quote that overlaps rules evidence', () => {
+    const input = 'Build a website with login and SMS alerts.';
+    const rules = analyze(input);
+    const start = input.indexOf('login and SMS alerts');
+    const aiItems = [
+      {
+        id: 'ai-0',
+        label: 'confirmed' as const,
+        category: 'feature' as const,
+        decisionKey: 'features' as const,
+        title: 'Feature',
+        quote: {
+          text: 'login and SMS alerts',
+          start,
+          end: start + 'login and SMS alerts'.length,
+        },
+        reason: 'The client lists two features.',
+        source: 'ai' as const,
+        origin: 'request' as const,
+        priority: 'high' as const,
+      },
+    ];
+
+    const merged = mergeWithAi(rules, aiItems, input);
+    const added = merged.items.filter((item) => item.source === 'ai');
+
+    expect(added).toHaveLength(1);
+    expect(added[0]?.quote?.text).toBe('SMS alerts');
+    expect(
+      merged.brief,
+      'the rules-confirmed login item must remain in the brief',
+    ).toContain('"login"');
   });
 });

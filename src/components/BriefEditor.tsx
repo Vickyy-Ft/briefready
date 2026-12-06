@@ -4,6 +4,7 @@ interface BriefEditorProps {
   brief: string;
   generatedBrief: string;
   showSourceQuotes: boolean;
+  edited: boolean;
   onBriefChange: (value: string) => void;
   onToggleSourceQuotes: (value: boolean) => void;
   onReset: () => void;
@@ -13,6 +14,7 @@ export function BriefEditor({
   brief,
   generatedBrief,
   showSourceQuotes,
+  edited,
   onBriefChange,
   onToggleSourceQuotes,
   onReset,
@@ -64,8 +66,9 @@ export function BriefEditor({
           Show source quotes
         </label>
         <p className="text-xs text-muted">
-          Turning source quotes on or off regenerates the draft and replaces
-          unsaved edits.
+          {edited
+            ? 'Your edits are kept when the request changes. Use Reset to generated to apply the latest review or the source-quote setting.'
+            : 'Turning source quotes on or off updates the generated draft.'}
         </p>
       </div>
 

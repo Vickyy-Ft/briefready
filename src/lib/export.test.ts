@@ -45,18 +45,27 @@ describe('checklistToMarkdown', () => {
 });
 
 describe('question exports', () => {
-  it('adds priority labels in Markdown and none in plain text', () => {
-    expect(questionsToMarkdown(QUESTIONS)).toBe(
+  it('exports only ticked questions', () => {
+    expect(questionsToMarkdown(QUESTIONS)).toBe('1. [High] What is the budget?');
+    expect(questionsToPlainText(QUESTIONS)).toBe('1. What is the budget?');
+  });
+
+  it('keeps priority labels in Markdown and none in plain text', () => {
+    const all = QUESTIONS.map((question) => ({ ...question, include: true }));
+    expect(questionsToMarkdown(all)).toBe(
       '1. [High] What is the budget?\n2. [Medium] Which pages?',
     );
-    expect(questionsToPlainText(QUESTIONS)).toBe(
+    expect(questionsToPlainText(all)).toBe(
       '1. What is the budget?\n2. Which pages?',
     );
   });
 
   it('skips blank question text', () => {
     expect(
-      questionsToPlainText([{ ...QUESTIONS[0]!, text: '   ' }, QUESTIONS[1]!]),
+      questionsToPlainText([
+        { ...QUESTIONS[0]!, text: '   ' },
+        { ...QUESTIONS[1]!, include: true },
+      ]),
     ).toBe('1. Which pages?');
   });
 });

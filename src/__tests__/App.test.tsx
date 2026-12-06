@@ -173,6 +173,91 @@ describe('BriefReady app', () => {
     expect(editor.value).not.toContain('(from request:');
   });
 
+  it('preserves an edited brief when source quotes are toggled', async () => {
+    const { user } = setupUser();
+    render(<App />);
+    analyseExample();
+
+    await user.click(screen.getByRole('tab', { name: 'Brief' }));
+    const editor = screen.getByLabelText(
+      'Brief (editable Markdown)',
+    ) as HTMLTextAreaElement;
+    fireEvent.change(editor, { target: { value: 'My edited brief.' } });
+
+    await user.click(screen.getByLabelText('Show source quotes'));
+    expect(editor.value).toBe('My edited brief.');
+    expect(
+      screen.getByText(/Your edits are kept when the request changes/),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Reset to generated' }),
+    );
+    expect(editor.value).toContain('(from request:');
+  });
+
+  it('rejects an over-limit request without truncating it', async () => {
+    const { user } = setupUser();
+    render(<App />);
+
+    const request = screen.getByLabelText('Client request');
+    const long = 'a'.repeat(6_001);
+    fireEvent.change(request, { target: { value: long } });
+
+    expect(request).toHaveValue(long);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'You are 1 character over the limit.',
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Nothing was cut off.');
+
+    await user.click(screen.getByRole('button', { name: 'Analyse' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The request is too long.',
+    );
+  });
+
+  it('keeps edited checklist and question state when a reply updates the review', async () => {
+    const { user } = setupUser();
+    render(<App />);
+    analyseExample();
+
+    await user.click(screen.getByRole('tab', { name: 'Checklist' }));
+    fireEvent.change(screen.getByLabelText('Checklist item 1'), {
+      target: { value: 'My checklist row' },
+    });
+    await user.click(screen.getAllByLabelText('Done')[0] as HTMLElement);
+
+    await user.click(screen.getByRole('tab', { name: 'Questions' }));
+    const question = screen.getAllByLabelText(
+      /Question \d+ text/,
+    )[0] as HTMLTextAreaElement;
+    fireEvent.change(question, { target: { value: 'My question?' } });
+
+    const reply = screen.getByLabelText("Paste the client's reply");
+    fireEvent.change(reply, {
+      target: {
+        value:
+          'The deadline is 15 March 2027. Budget is ₹40,000. Pages: Home, About, Contact. We will send the photos.',
+      },
+    });
+    await user.click(screen.getByRole('button', { name: 'Update brief' }));
+
+    expect(
+      screen.getByText(/Your edited outputs were kept/),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Checklist' }));
+    expect(screen.getByLabelText('Checklist item 1')).toHaveValue(
+      'My checklist row',
+    );
+    expect(screen.getAllByLabelText('Done')[0]).toBeChecked();
+
+    await user.click(screen.getByRole('tab', { name: 'Questions' }));
+    expect(
+      screen.getAllByLabelText(/Question \d+ text/)[0],
+    ).toHaveValue('My question?');
+  });
+
   it('edits, adds, deletes and copies checklist rows', async () => {
     const { user, writeText } = setupUser();
     render(<App />);

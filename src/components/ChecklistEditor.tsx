@@ -4,14 +4,23 @@ import { CopyButton } from './CopyButton';
 
 interface ChecklistEditorProps {
   rows: ChecklistRow[];
+  generatedRows: ChecklistRow[];
+  edited: boolean;
   onChange: (rows: ChecklistRow[]) => void;
+  onReset: () => void;
 }
 
 function newRowId(rows: ChecklistRow[]): string {
   return `manual-${Date.now()}-${rows.length}`;
 }
 
-export function ChecklistEditor({ rows, onChange }: ChecklistEditorProps) {
+export function ChecklistEditor({
+  rows,
+  generatedRows,
+  edited,
+  onChange,
+  onReset,
+}: ChecklistEditorProps) {
   function updateRow(id: string, patch: Partial<ChecklistRow>): void {
     onChange(rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
   }
@@ -52,11 +61,28 @@ export function ChecklistEditor({ rows, onChange }: ChecklistEditorProps) {
             label="Copy as Markdown"
             variant="primary"
           />
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onReset}
+            disabled={!edited}
+          >
+            Reset to generated
+          </button>
           <button type="button" className="btn btn-secondary" onClick={addRow}>
             Add row
           </button>
         </div>
       </div>
+
+      {edited ? (
+        <p className="mt-2 text-xs text-muted">
+          Your checklist edits and tick states are kept when the request
+          changes. Reset to generated to rebuild it from the latest review
+          ({generatedRows.length}{' '}
+          {generatedRows.length === 1 ? 'row' : 'rows'}).
+        </p>
+      ) : null}
 
       {rows.length === 0 ? (
         <p className="panel mt-4 p-4 text-sm text-muted">

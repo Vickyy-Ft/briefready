@@ -1,22 +1,111 @@
 import { finalizeAnalysis } from '../engine/analyze';
 import { rangesOverlap } from '../engine/text';
-import type { Analysis, Item } from '../engine/types';
+import type { Analysis, Item, Quote } from '../engine/types';
+
+interface Range {
+  start: number;
+  end: number;
+}
+
+const EDGE_PUNCTUATION = /[\s,;:.!?()[\]{}"'“”‘’\-–—]/;
+const LEADING_CONNECTOR =
+  /^(?:and|or|plus|with|including|include|also|then)\s+/i;
+
+function trimRange(input: string, range: Range): Range | null {
+  let start = range.start;
+  let end = range.end;
+
+  while (start < end && EDGE_PUNCTUATION.test(input[start] ?? '')) start += 1;
+  while (end > start && EDGE_PUNCTUATION.test(input[end - 1] ?? '')) end -= 1;
+
+  // Do not start or end in the middle of a word when a rules quote ended there.
+  while (
+    start > 0 &&
+    start < end &&
+    /[A-Za-z0-9]/.test(input[start] ?? '') &&
+    /[A-Za-z0-9]/.test(input[start - 1] ?? '')
+  ) {
+    start += 1;
+  }
+  while (
+    end < input.length &&
+    end > start &&
+    /[A-Za-z0-9]/.test(input[end - 1] ?? '') &&
+    /[A-Za-z0-9]/.test(input[end] ?? '')
+  ) {
+    end -= 1;
+  }
+
+  const connector = input.slice(start, end).match(LEADING_CONNECTOR);
+  if (connector) start += connector[0].length;
+
+  if (end <= start) return null;
+
+  const text = input.slice(start, end);
+  if (!/[A-Za-z]{2}/.test(text)) return null;
+  if (/^(?:and|or|plus|with|including|include|also|then)$/i.test(text)) {
+    return null;
+  }
+
+  return { start, end };
+}
 
 /**
- * AI items may add details but can never remove or relabel a rules item. Where
- * an AI quote overlaps a rules quote, the rules item is kept and the AI item is
- * dropped; the cautious label is already represented by an Unclear rules item
- * whenever the rules engine was unsure. Resolution runs again so a newly
- * settled Missing decision disappears.
+ * Keep only the part of an AI quote that the rules result does not already
+ * cover. An AI clause such as "login and checkout" can therefore add
+ * "checkout" even when the rules engine already confirmed "login", instead of
+ * being dropped as a whole.
+ */
+function uncoveredQuote(
+  input: string,
+  quote: Quote,
+  rulesQuotes: Quote[],
+): Quote | null {
+  let segments: Range[] = [{ start: quote.start, end: quote.end }];
+
+  for (const rule of rulesQuotes) {
+    segments = segments.flatMap((segment) => {
+      if (!rangesOverlap(segment, rule)) return [segment];
+
+      const remaining: Range[] = [];
+      if (segment.start < rule.start) {
+        remaining.push({ start: segment.start, end: rule.start });
+      }
+      if (segment.end > rule.end) {
+        remaining.push({ start: Math.max(segment.start, rule.end), end: segment.end });
+      }
+      return remaining;
+    });
+  }
+
+  const candidates = segments
+    .map((segment) => trimRange(input, segment))
+    .filter((segment): segment is Range => segment !== null)
+    .sort((a, b) => b.end - b.start - (a.end - a.start));
+
+  const best = candidates[0];
+  if (!best) return null;
+
+  return {
+    text: input.slice(best.start, best.end),
+    start: best.start,
+    end: best.end,
+  };
+}
+
+/**
+ * AI items may add details but can never remove or relabel a rules item. Exact
+ * duplicates and the part of a quote already covered by rules evidence are
+ * dropped; any new remainder is kept.
  */
 export function mergeWithAi(
   rules: Analysis,
   aiItems: Item[],
   input: string,
 ): Analysis {
-  const existingQuotes = rules.items
+  const rulesQuotes = rules.items
     .map((item) => item.quote)
-    .filter((quote): quote is NonNullable<Item['quote']> => quote !== null);
+    .filter((quote): quote is Quote => quote !== null);
 
   const additions: Item[] = [];
   const seen = new Set<string>();
@@ -24,21 +113,14 @@ export function mergeWithAi(
   for (const item of aiItems) {
     if (!item.quote) continue;
 
-    const overlapsRules = existingQuotes.some(
-      (quote) =>
-        quote.start === item.quote?.start && quote.end === item.quote?.end,
-    );
-    if (overlapsRules) continue;
+    const quote = uncoveredQuote(input, item.quote, rulesQuotes);
+    if (!quote) continue;
 
-    const overlapsRuleRange = existingQuotes.some((quote) =>
-      rangesOverlap(quote, item.quote as NonNullable<Item['quote']>),
-    );
-    if (overlapsRuleRange) continue;
-
-    const key = `${item.label}|${item.category}|${item.quote.text}`;
+    const key = `${item.label}|${item.category}|${quote.text}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    additions.push(item);
+
+    additions.push({ ...item, quote });
   }
 
   return finalizeAnalysis(input, [...rules.items, ...additions]);

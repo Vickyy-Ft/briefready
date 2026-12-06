@@ -22,8 +22,7 @@ import { ReviewList } from './components/ReviewList';
 import { SourceText } from './components/SourceText';
 import { SummaryBar, type ReviewFilter } from './components/SummaryBar';
 import { Tabs, type TabKey } from './components/Tabs';
-
-const MAX_LENGTH = 6_000;
+import { MAX_REQUEST_LENGTH } from './lib/limits';
 
 function prefersReducedMotion(): boolean {
   return (
@@ -59,12 +58,33 @@ export default function App() {
   const [aiEnabled, setAiEnabled] = useState(false);
   const [aiMessage, setAiMessage] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
+  const [briefEdited, setBriefEdited] = useState(false);
+  const [checklistEdited, setChecklistEdited] = useState(false);
+  const [questionsEdited, setQuestionsEdited] = useState(false);
   const aiTokenRef = useRef(0);
+  const briefEditedRef = useRef(false);
+  const checklistEditedRef = useRef(false);
+  const questionsEditedRef = useRef(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const generatedBrief = analysis
     ? generateBrief(analysis.items, { showSourceQuotes })
     : '';
+
+  function markBriefEdited(value: boolean): void {
+    briefEditedRef.current = value;
+    setBriefEdited(value);
+  }
+
+  function markChecklistEdited(value: boolean): void {
+    checklistEditedRef.current = value;
+    setChecklistEdited(value);
+  }
+
+  function markQuestionsEdited(value: boolean): void {
+    questionsEditedRef.current = value;
+    setQuestionsEdited(value);
+  }
 
   function clearResults(): void {
     aiTokenRef.current += 1;
@@ -81,6 +101,9 @@ export default function App() {
     setReplyStatus('');
     setAiBusy(false);
     setAiMessage('');
+    markBriefEdited(false);
+    markChecklistEdited(false);
+    markQuestionsEdited(false);
   }
 
   async function runAiAssist(
@@ -97,16 +120,30 @@ export default function App() {
       if (aiTokenRef.current !== token) return;
 
       const merged = mergeWithAi(rules, aiItems, source);
+      const keptBriefEdits = briefEditedRef.current;
+      const keptChecklistEdits = checklistEditedRef.current;
+      const keptQuestionEdits = questionsEditedRef.current;
+
       setAnalysis(merged);
-      setBrief(generateBrief(merged.items, { showSourceQuotes: sourceQuotes }));
-      setChecklist(merged.checklist);
-      setQuestions(merged.questions);
+      if (!keptBriefEdits) {
+        setBrief(
+          generateBrief(merged.items, { showSourceQuotes: sourceQuotes }),
+        );
+      }
+      if (!keptChecklistEdits) setChecklist(merged.checklist);
+      if (!keptQuestionEdits) setQuestions(merged.questions);
       const addedSuggestions = merged.items.some(
         (item) => item.source === 'ai',
       );
+      const keptEdits =
+        keptBriefEdits || keptChecklistEdits || keptQuestionEdits;
       setAiMessage(
         addedSuggestions
-          ? 'AI assist added suggestions. They are marked AI-suggested in the review.'
+          ? `AI assist added suggestions. They are marked AI-suggested in the review.${
+              keptEdits
+                ? ' Your edited outputs were kept; use Reset to generated to apply them.'
+                : ''
+            }`
           : 'AI assist found no extra details. The rules-only result is shown.',
       );
     } catch {
@@ -131,9 +168,9 @@ export default function App() {
       return;
     }
 
-    if (input.length > MAX_LENGTH) {
+    if (input.length > MAX_REQUEST_LENGTH) {
       setInputError(
-        `The request is too long. Keep it to ${MAX_LENGTH.toLocaleString(
+        `The request is too long. Keep it to ${MAX_REQUEST_LENGTH.toLocaleString(
           'en-GB',
         )} characters or fewer.`,
       );
@@ -146,6 +183,9 @@ export default function App() {
     setBrief(generateBrief(result.items, { showSourceQuotes }));
     setChecklist(result.checklist);
     setQuestions(result.questions);
+    markBriefEdited(false);
+    markChecklistEdited(false);
+    markQuestionsEdited(false);
     setFilter('all');
     setSelectedId(null);
     setActiveTab('review');
@@ -206,7 +246,7 @@ export default function App() {
 
   function handleToggleSourceQuotes(value: boolean): void {
     setShowSourceQuotes(value);
-    if (analysis) {
+    if (analysis && !briefEditedRef.current) {
       setBrief(generateBrief(analysis.items, { showSourceQuotes: value }));
     }
   }
@@ -215,6 +255,38 @@ export default function App() {
     setReply(value);
     if (replyError) setReplyError('');
     if (replyStatus) setReplyStatus('');
+  }
+
+  function handleBriefChange(value: string): void {
+    setBrief(value);
+    markBriefEdited(true);
+  }
+
+  function resetBrief(): void {
+    setBrief(generatedBrief);
+    markBriefEdited(false);
+  }
+
+  function handleChecklistChange(rows: ChecklistRow[]): void {
+    setChecklist(rows);
+    markChecklistEdited(true);
+  }
+
+  function resetChecklist(): void {
+    if (!analysis) return;
+    setChecklist(analysis.checklist);
+    markChecklistEdited(false);
+  }
+
+  function handleQuestionsChange(next: Question[]): void {
+    setQuestions(next);
+    markQuestionsEdited(true);
+  }
+
+  function resetQuestions(): void {
+    if (!analysis) return;
+    setQuestions(analysis.questions);
+    markQuestionsEdited(false);
   }
 
   function handleUpdateFromReply(): void {
@@ -229,9 +301,9 @@ export default function App() {
       return;
     }
 
-    if (reply.length > MAX_LENGTH) {
+    if (reply.length > MAX_REQUEST_LENGTH) {
       setReplyError(
-        `The reply is too long. Keep it to ${MAX_LENGTH.toLocaleString(
+        `The reply is too long. Keep it to ${MAX_REQUEST_LENGTH.toLocaleString(
           'en-GB',
         )} characters or fewer.`,
       );
@@ -239,16 +311,27 @@ export default function App() {
     }
 
     const updated = analyzeWithReply(input, reply);
+    const keptEdits =
+      briefEditedRef.current ||
+      checklistEditedRef.current ||
+      questionsEditedRef.current;
+
     setAnalysis(updated);
-    setBrief(generateBrief(updated.items, { showSourceQuotes }));
-    setChecklist(updated.checklist);
-    setQuestions(updated.questions);
+    if (!briefEditedRef.current) {
+      setBrief(generateBrief(updated.items, { showSourceQuotes }));
+    }
+    if (!checklistEditedRef.current) setChecklist(updated.checklist);
+    if (!questionsEditedRef.current) setQuestions(updated.questions);
     setFilter('all');
     setSelectedId(null);
     setActiveTab('brief');
     setAnalysisVersion((version) => version + 1);
     setReplyError('');
-    setReplyStatus('Brief updated from the client reply.');
+    setReplyStatus(
+      keptEdits
+        ? 'Review updated from the client reply. Your edited outputs were kept; use Reset to generated to apply the new details.'
+        : 'Brief updated from the client reply.',
+    );
   }
 
   return (
@@ -341,23 +424,30 @@ export default function App() {
                           brief={brief}
                           generatedBrief={generatedBrief}
                           showSourceQuotes={showSourceQuotes}
-                          onBriefChange={setBrief}
+                          edited={briefEdited}
+                          onBriefChange={handleBriefChange}
                           onToggleSourceQuotes={handleToggleSourceQuotes}
-                          onReset={() => setBrief(generatedBrief)}
+                          onReset={resetBrief}
                         />
                       ) : null}
 
                       {activeTab === 'checklist' ? (
                         <ChecklistEditor
                           rows={checklist}
-                          onChange={setChecklist}
+                          generatedRows={analysis.checklist}
+                          edited={checklistEdited}
+                          onChange={handleChecklistChange}
+                          onReset={resetChecklist}
                         />
                       ) : null}
 
                       {activeTab === 'questions' ? (
                         <QuestionsEditor
                           questions={questions}
-                          onChange={setQuestions}
+                          generatedQuestions={analysis.questions}
+                          edited={questionsEdited}
+                          onChange={handleQuestionsChange}
+                          onReset={resetQuestions}
                           resetKey={analysisVersion}
                         />
                       ) : null}

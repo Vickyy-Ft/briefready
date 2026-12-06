@@ -20,7 +20,9 @@ export function checklistToMarkdown(rows: ChecklistRow[]): string {
 
 export function questionsToMarkdown(questions: Question[]): string {
   return questions
-    .filter((question) => question.text.trim().length > 0)
+    .filter(
+      (question) => question.include && question.text.trim().length > 0,
+    )
     .map(
       (question, index) =>
         `${index + 1}. [${question.priority[0]?.toUpperCase() ?? ''}${question.priority.slice(1)}] ${question.text.trim()}`,
@@ -30,7 +32,9 @@ export function questionsToMarkdown(questions: Question[]): string {
 
 export function questionsToPlainText(questions: Question[]): string {
   return questions
-    .filter((question) => question.text.trim().length > 0)
+    .filter(
+      (question) => question.include && question.text.trim().length > 0,
+    )
     .map((question, index) => `${index + 1}. ${question.text.trim()}`)
     .join('\n');
 }

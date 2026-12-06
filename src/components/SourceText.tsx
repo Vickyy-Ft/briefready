@@ -10,6 +10,7 @@ interface QuoteSegment {
   label: 'confirmed' | 'unclear';
   title: string;
   related: boolean;
+  anchor: boolean;
 }
 
 interface TextSegment {
@@ -45,6 +46,7 @@ function buildSegments(input: string, items: Item[]): Segment[] {
       label: item.label,
       title: item.title,
       related: false,
+      anchor: false,
     });
   }
 
@@ -61,45 +63,93 @@ function buildSegments(input: string, items: Item[]): Segment[] {
         label: 'unclear',
         title: item.title,
         related: true,
+        anchor: false,
       });
     }
   }
 
-  ranges.sort(
-    (a, b) => a.start - b.start || b.end - b.start - (a.end - a.start),
+  const usable = ranges.filter(
+    (range) =>
+      range.start >= 0 &&
+      range.end <= input.length &&
+      range.end > range.start,
   );
 
-  const segments: Segment[] = [];
-  let cursor = 0;
+  // Split the request at every quote boundary. Each slice belongs to the
+  // narrowest quote covering it, so a nested quote stays selectable instead of
+  // being swallowed by the longer quote around it.
+  const boundaries = new Set<number>([0, input.length]);
+  for (const range of usable) {
+    boundaries.add(range.start);
+    boundaries.add(range.end);
+  }
+  const points = [...boundaries].sort((a, b) => a - b);
+  const anchored = new Set<string>();
+  const pieces: Segment[] = [];
 
-  for (const range of ranges) {
-    if (range.start < cursor || range.end <= range.start) continue;
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const start = points[index] ?? 0;
+    const end = points[index + 1] ?? input.length;
+    if (end <= start) continue;
 
-    if (range.start > cursor) {
-      segments.push({
+    const covering = usable
+      .filter((range) => range.start <= start && range.end >= end)
+      .sort(
+        (a, b) =>
+          a.end - a.start - (b.end - b.start) || a.start - b.start,
+      );
+    const chosen = covering[0];
+
+    if (!chosen) {
+      pieces.push({
         kind: 'text',
-        text: input.slice(cursor, range.start),
-        start: cursor,
+        text: input.slice(start, end),
+        start,
       });
+      continue;
     }
 
-    segments.push({
-      ...range,
+    const anchor = !chosen.related && !anchored.has(chosen.itemId);
+    if (anchor) anchored.add(chosen.itemId);
+
+    pieces.push({
+      ...chosen,
+      anchor,
       kind: 'quote',
-      text: input.slice(range.start, range.end),
-    });
-    cursor = range.end;
-  }
-
-  if (cursor < input.length) {
-    segments.push({
-      kind: 'text',
-      text: input.slice(cursor),
-      start: cursor,
+      text: input.slice(start, end),
+      start,
+      end,
     });
   }
 
-  return segments;
+  // Rejoin adjacent slices that resolve to the same item so the underline does
+  // not break at a boundary owned by another quote.
+  const merged: Segment[] = [];
+  for (const piece of pieces) {
+    const previous = merged[merged.length - 1];
+
+    if (previous?.kind === 'text' && piece.kind === 'text') {
+      previous.text += piece.text;
+      continue;
+    }
+
+    if (
+      previous?.kind === 'quote' &&
+      piece.kind === 'quote' &&
+      previous.itemId === piece.itemId &&
+      previous.related === piece.related &&
+      previous.end === piece.start
+    ) {
+      previous.text += piece.text;
+      previous.end = piece.end;
+      previous.anchor = previous.anchor || piece.anchor;
+      continue;
+    }
+
+    merged.push(piece);
+  }
+
+  return merged;
 }
 
 export function SourceText({
@@ -109,9 +159,11 @@ export function SourceText({
   onSelect,
 }: SourceTextProps) {
   const segments = useMemo(() => buildSegments(input, items), [input, items]);
-  const highlightCount = segments.filter(
-    (segment) => segment.kind === 'quote',
-  ).length;
+  const highlightCount = new Set(
+    segments
+      .filter((segment) => segment.kind === 'quote')
+      .map((segment) => segment.itemId),
+  ).size;
   const includesReply = input.includes(REPLY_SEPARATOR);
 
   return (
@@ -150,7 +202,7 @@ export function SourceText({
               <button
                 key={`quote-${segment.itemId}-${segment.start}-${segment.end}-${segment.related ? 'related' : 'primary'}`}
                 type="button"
-                id={segment.related ? undefined : `source-${segment.itemId}`}
+                id={!segment.related && segment.anchor ? `source-${segment.itemId}` : undefined}
                 className="quote-mark"
                 data-label={segment.label}
                 data-active={active ? 'true' : 'false'}
