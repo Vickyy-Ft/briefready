@@ -17,16 +17,16 @@ npm run build
 
 ## Current results
 
-Last verified: 5 December 2026.
+Last verified: 6 December 2026.
 
 | Check                   | Result                                                                               |
 | ----------------------- | ------------------------------------------------------------------------------------ |
 | `npm run lint`          | Passed                                                                               |
 | `npm run typecheck`     | Passed                                                                               |
-| `npm test`              | **389 tests passed** across 20 files                                                 |
+| `npm test`              | **426 tests passed** across 22 files                                                 |
 | `npm run test:e2e`      | **4 tests passed** (full flow, examples/coverage, keyboard flow and axe)             |
 | `npm run build`         | Passed                                                                               |
-| `npm run test:coverage` | **98.66% statements, 93.17% branches, 100% functions, 98.66% lines** on `src/engine` |
+| `npm run test:coverage` | **97.45% statements, 92.16% branches, 100% functions, 97.45% lines** on `src/engine` |
 
 These numbers come from the commands above; they are not estimates. Coverage includes `src/engine/**/*.ts` and `src/engine/fixtures/**/*.ts`. Type-only files such as `types.ts` report 0% because they have no executable statements.
 
@@ -88,14 +88,14 @@ The mocked-fetch suite covers:
 - schema violations;
 - non-OK responses;
 - client timeout;
-- merge addition, exact/overlap drop, and no relabelling of rules items;
+- merge addition, exact overlap removal, partial overlap that keeps only the uncovered remainder, and no relabelling of rules items;
 - UI fallback to the rules result with a non-blocking status message.
 
 The API function is tested separately for POST-only handling, same-origin checks, JSON content type, malformed/empty/oversized bodies, missing configuration, the 10-per-minute IP limit, Anthropic and OpenAI request shapes, custom base URL, provider failure without console logging, invalid provider JSON, and the 20-second abort.
 
 A live Groq call was also run manually on 4 December 2026 through the real handler using the OpenAI-compatible adapter (`LLM_PROVIDER=openai`, `LLM_BASE_URL=https://api.groq.com/openai/v1`, `LLM_MODEL=openai/gpt-oss-120b`). It returned HTTP 200 with exact quotes. A second request produced one AI-suggested constraint in the UI while the rules result stayed authoritative; the key was supplied only through the process environment and was not written to the repository.
 
-On 5 December 2026 the same Groq adapter was configured in Production as a sensitive `LLM_API_KEY` and the project was redeployed. The deployed `POST /api/analyze` returned HTTP 200 with three schema-valid suggestions. In the browser, those suggestions overlapped existing rules evidence and were dropped, so the UI showed “AI assist found no extra details. The rules-only result is shown.” with no console errors. This confirms production provider access, output validation and conservative merge. The key is stored only in Vercel and is not in the repository or PDF.
+On 5 December 2026 the same Groq adapter was configured in Production as a sensitive `LLM_API_KEY` and the project was redeployed. The deployed `POST /api/analyze` returned HTTP 200 with three schema-valid suggestions. In the browser, those suggestions overlapped existing rules evidence; the then-current merge dropped whole overlapping suggestions, so the UI showed “AI assist found no extra details. The rules-only result is shown.” with no console errors. The merge was subsequently refined to keep the uncovered remainder of a partially overlapping quote, with regression tests for both the exact-overlap and partial-overlap cases. The final production build was re-checked after that change. The key is stored only in Vercel and is not in the repository or PDF.
 
 Before the production key was configured, the deployed handler returned a controlled `503` for a same-origin `POST`. That missing-configuration path remains covered by tests and degrades gracefully without breaking the rules flow.
 
@@ -129,7 +129,7 @@ Completed spot checks on 4–5 December 2026:
 - [x] Lighthouse accessibility, best-practices and SEO scores of 100 on the initial screen and the analysed Questions view.
 - [x] Local live Groq call through the real handler and the browser UI, with an AI-suggested item visible and the rules result preserved.
 - [x] Public production site checked in a clean Playwright context from `https://briefready-self.vercel.app`: no sign-in, all four examples, review filters, brief editing, client-reply update and 10/10 coverage.
-- [x] Commit `d57cbff` passed the GitHub Actions CI workflow and was deployed to production; the public bundle hash matched the verified build.
+- [x] The final `master` commit passed the GitHub Actions CI workflow and was deployed to production; the public bundle hash matched the verified build.
 - [x] Deployed API method gate and missing-key fallback verified before the production key was configured.
 - [x] Production Groq call verified through the deployed endpoint and browser UI on 5 December 2026; the key is a sensitive Vercel variable.
 - [x] Review, brief, questions, mobile, coverage and example screenshots refreshed from the deployed production build; the AI assist screenshot remains from the local live-provider test.

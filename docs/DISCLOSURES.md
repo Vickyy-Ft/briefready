@@ -7,9 +7,17 @@ This project was built as an original application. It uses open-source libraries
 - **Agent:** OpenCode, an AI coding agent running in the project workspace.
 - **Model reported by the environment:** DeepSeek V4.1 Flash Free (provider ID `opencode`).
 - **Scope:** The agent scaffolded the project, wrote the rules engine, UI, tests, API function and documentation, and ran the verification commands.
-- **Human review:** TODO (team): review the code and generated documentation before production use. The agent's output should not be treated as a substitute for a human security, legal or accessibility review.
+- **Human oversight:** The team leader ran the deployed product, checked the public product and source links, and reviewed the final submission pack. The generated code and documentation have not had an independent security, legal or accessibility audit; that remains a known limitation.
 
 No other AI coding tools were used to generate the repository content.
+
+## Runtime AI (optional)
+
+- **Provider:** Groq, through its OpenAI-compatible API at `https://api.groq.com/openai/v1`.
+- **Model:** `openai/gpt-oss-120b`.
+- **When it runs:** Only when the user turns on AI assist and a deployment key is configured. The request text is sent to Groq for that one call. The app does not store or log the request.
+- **Authority:** AI output is advisory. It cannot remove, relabel or overrule a rules item. A returned quote must be found exactly in the request, and only the part not already covered by rules evidence is kept. Every result remains editable.
+- **Fallback:** If the provider is not configured, times out or returns invalid output, the rules-only result is shown and the app reports that AI assist was unavailable.
 
 ## Templates and boilerplate
 
@@ -82,7 +90,7 @@ BriefReady does not collect analytics, telemetry, accounts, cookies, local stora
 
 ## Licence
 
-No open-source licence file has been added to this repository. TODO (team): choose and add an appropriate licence before distributing the project.
+The repository is released under the MIT License. The full text is in [LICENSE](../LICENSE). Third-party libraries remain under their respective licences.
 
 ## Acknowledgements
 

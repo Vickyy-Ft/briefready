@@ -1,23 +1,13 @@
 # Contributions
 
-This repository was implemented with an AI coding agent (OpenCode). The table below is deliberately empty of names and evidence: the team must complete it with real people and real contributions. Do not invent names, interviews or effort estimates.
+This repository was implemented with an AI coding agent (OpenCode) under the team's direction; see [DISCLOSURES.md](DISCLOSURES.md). The table records the team's agreed ownership for Round 2. Each member should be able to explain and demonstrate the area listed.
 
-| Name        | Role                      | Areas contributed | Evidence / links |
-| ----------- | ------------------------- | ----------------- | ---------------- |
-| TODO (team) | Product / delivery lead   | TODO              | TODO             |
-| TODO (team) | Rules engine / TypeScript | TODO              | TODO             |
-| TODO (team) | UI / accessibility        | TODO              | TODO             |
-| TODO (team) | AI / serverless           | TODO              | TODO             |
-| TODO (team) | QA / documentation        | TODO              | TODO             |
-
-## How to record contributions
-
-For each person, add:
-
-- the areas they actually reviewed or changed;
-- links to pull requests, issues or commits;
-- any manual testing or accessibility evidence they produced;
-- any decision they owned.
+| Name            | Role                      | Areas contributed                                                       | Evidence / links                                                                 |
+| --------------- | ------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Vignesh K       | Team Leader               | Product scope, rules-engine architecture, integration, QA and release.  | `submission/round2.html`; `docs/ARCHITECTURE.md`; final production verification. |
+| Sivadharshan M  | Frontend / UI             | Responsive design, accessibility, export and print.                     | `src/components/`; `src/index.css`; `e2e/smoke.spec.ts` axe scan.                |
+| Vishnu Priya R  | Testing / QA              | Rules edge cases, quote verification, fixtures and documentation.       | `src/engine/__tests__/`; `docs/TESTING.md`; `docs/RESPONSIBLE_DESIGN.md`.         |
+| Harish S        | Backend / Serverless AI   | Same-origin API, validation, security headers and deployment.           | `api/analyze.ts`; `vercel.json`; `docs/DISCLOSURES.md`.                          |
 
 ## Review expectations
 
@@ -29,4 +19,4 @@ Before release, the team should:
 - complete the manual accessibility and browser checks listed in [TESTING.md](TESTING.md);
 - review the disclosures in [DISCLOSURES.md](DISCLOSURES.md).
 
-TODO (team): add the final contribution table and review sign-off.
+The Round 2 submission was approved by Vignesh K, Team Leader, on 6 December 2026. Individual members remain responsible for confirming that the ownership above matches what they can explain and demonstrate.

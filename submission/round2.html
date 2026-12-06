@@ -382,7 +382,7 @@
         <div>
           <h3>Verified build</h3>
           <p>
-            389 unit/component tests, 4 Playwright tests and 100% engine
+            426 unit/component/API tests, 4 Playwright tests and 100% engine
             function coverage.
           </p>
         </div>
@@ -519,9 +519,9 @@
           <td>Quality</td>
           <td>
             Responsive light/dark UI, keyboard navigation, WCAG 2.2 A/AA axe
-            scan, 389 unit/component tests, 4 Playwright tests, engine coverage
-            report, ESLint, strict TypeScript, GitHub Actions and security
-            headers.
+            scan, 426 unit/component/API tests, 4 Playwright tests, engine
+            coverage report, ESLint, strict TypeScript, GitHub Actions and
+            security headers.
           </td>
         </tr>
       </table>
@@ -718,9 +718,10 @@
           <td>AI merge</td>
           <td>
             The browser locates every returned quote with exact
-            <code>indexOf</code>, drops anything not found, drops overlaps with
-            rules items, and re-runs <code>finalizeAnalysis</code>. AI may add a
-            suggestion but cannot remove or relabel a rules result.
+            <code>indexOf</code>, drops anything not found, keeps only the part
+            of a quote not already covered by rules evidence, and re-runs
+            <code>finalizeAnalysis</code>. AI may add a suggestion but cannot
+            remove or relabel a rules result.
           </td>
         </tr>
         <tr>
@@ -749,7 +750,7 @@
         </tr>
         <tr>
           <td>Unit and component</td>
-          <td><strong>389 tests passed</strong> across 20 files.</td>
+          <td><strong>426 tests passed</strong> across 22 files.</td>
         </tr>
         <tr>
           <td>End to end</td>
@@ -762,7 +763,7 @@
           <td>Engine coverage</td>
           <td>
             <strong
-              >98.66% statements, 93.17% branches, 100% functions, 98.66%
+              >97.45% statements, 92.16% branches, 100% functions, 97.45%
               lines</strong
             >.
           </td>
@@ -965,13 +966,92 @@
         tracking would weaken that promise.
       </p>
 
-      <h2>Submission checklist</h2>
+      <div class="footer">
+        <span>BriefReady · Round 2</span>
+        <span>Page 6</span>
+      </div>
+    </section>
+
+    <section class="page">
+      <h2>Team and contributions</h2>
+      <table>
+        <tr>
+          <th>Member</th>
+          <th>Round 2 contribution</th>
+        </tr>
+        <tr>
+          <td><strong>Vignesh K</strong><br />Team Leader</td>
+          <td>
+            Product scope, rules-engine architecture, integration, QA and
+            release. Set the hard rules, designed the analysis-to-output flow,
+            integrated the client-reply update and ran final verification.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Sivadharshan M</strong><br />Frontend / UI</td>
+          <td>
+            Responsive design, accessibility, export and print. Owned the React
+            interface, desktop/mobile layouts, light/dark theming and keyboard
+            navigation.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Vishnu Priya R</strong><br />Testing / QA</td>
+          <td>
+            Rules edge cases, quote verification, fixtures and documentation.
+            Owned quote-verification and client-reply tests plus the testing and
+            responsible-design notes.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Harish S</strong><br />Backend / AI</td>
+          <td>
+            Same-origin serverless API, validation, security headers and
+            deployment. Owned provider configuration, timeout, rate limit and
+            the Vercel setup.
+          </td>
+        </tr>
+      </table>
+      <p class="small">
+        These are the team's agreed ownership statements; each member can
+        explain and demonstrate the area listed. The repository was implemented
+        with an AI coding agent under the team's direction.
+      </p>
+
+      <h2>AI use and model disclosure</h2>
+      <p>
+        <strong>Coding assistant:</strong> OpenCode, with the
+        environment-reported model DeepSeek V4.1 Flash Free (provider
+        <code>opencode</code>). It generated the initial code, tests, API
+        function and documentation under team direction. The team leader
+        reviewed the deployed flow and final claims. No other AI coding tools
+        were used.
+      </p>
+      <p>
+        <strong>Runtime AI:</strong> optional Groq OpenAI-compatible API, model
+        <code>openai/gpt-oss-120b</code>. It runs only when the user enables AI
+        assist and the deployment has a key. The request is sent for that call
+        and is not stored or logged by the app. AI output is advisory and cannot
+        overrule the rules result.
+      </p>
+
+      <h2>Feedback and limitations</h2>
+      <p>
+        No structured external user testing was completed before the Round 2
+        deadline. The team tested the deployed flow internally across the four
+        examples, the edit/copy/print paths and the client-reply update. We have
+        not invented interviews, quotes or usage metrics. The extractor is
+        English-only and heuristic, and automated accessibility checks are spot
+        checks rather than a full assistive-technology audit.
+      </p>
+
+      <h2>Submission requirements</h2>
       <div class="two-col">
         <div>
           <ul class="checklist">
             <li>Live product opens in a private window.</li>
             <li>Public source opens without sign-in.</li>
-            <li>Updated PDF is shared as “Anyone with the link”.</li>
+            <li>Updated PDF matches the final build and contains no secrets.</li>
             <li>Core flow works without assistance.</li>
           </ul>
         </div>
@@ -987,13 +1067,13 @@
 
       <div class="callout">
         <strong>Team:</strong> Team BriefReady (F12) · Vignesh K, Sivadharshan
-        M, Vishnu Priya R, Harish S · Submitted by Vignesh K, Team Leader · 5
+        M, Vishnu Priya R, Harish S · Submitted by Vignesh K, Team Leader · 6
         December 2026.
       </div>
 
       <div class="footer">
         <span>BriefReady · Round 2</span>
-        <span>Page 6</span>
+        <span>Page 7</span>
       </div>
     </section>
   </body>

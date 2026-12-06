@@ -195,9 +195,13 @@ All five build phases and the Round 2 additions are implemented. As of the final
 
 - `npm run lint` passes.
 - `npm run typecheck` passes.
-- `npm test` reports **389 passing tests** across 20 files.
+- `npm test` reports **426 passing tests** across 22 files.
 - `npm run test:e2e` reports **4 passing Playwright tests** (full flow, example gallery and coverage, keyboard-only flow, and axe WCAG 2.2 A/AA checks).
 - `npm run build` succeeds.
-- Engine coverage is **98.66% statements / 93.17% branches / 100% functions / 98.66% lines** (`npm run test:coverage`).
+- Engine coverage is **97.45% statements / 92.16% branches / 100% functions / 97.45% lines** (`npm run test:coverage`).
 
 See [docs/TESTING.md](docs/TESTING.md) for the fixture list and test scope.
+
+## Licence
+
+Released under the [MIT License](LICENSE).

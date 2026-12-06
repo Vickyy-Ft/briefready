@@ -89,7 +89,7 @@ Implemented measures:
 - minimum 44px touch targets for interactive controls;
 - `prefers-reduced-motion` handling and no essential animation;
 - light and dark themes that follow the system setting;
-- a print stylesheet that hides app chrome and prints the current brief, checklist and questions;
+- a print stylesheet that hides app chrome and prints the current brief, checklist and questions in a formatted document;
 - automated axe checks in Playwright using WCAG 2.0/2.1/2.2 A and AA tags.
 
 Limitations:
@@ -109,4 +109,4 @@ A non-English request must not crash. In the current fixtures, a French request 
 
 ## Honest reporting
 
-The project does not claim user-testing results, interviews, production metrics, team contributions or assistive-technology evidence that were not collected. Those items are marked `TODO (team)` in the documentation.
+The project does not claim user-testing results, interviews, production metrics or assistive-technology evidence that were not collected. Team ownership is recorded in [CONTRIBUTIONS.md](CONTRIBUTIONS.md) as a statement of agreed responsibility, not independent audit evidence. Manual accessibility checks that have not been completed are marked `TODO (team)`.

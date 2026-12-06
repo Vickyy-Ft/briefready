@@ -10,6 +10,57 @@ interface Range {
 const EDGE_PUNCTUATION = /[\s,;:.!?()[\]{}"'“”‘’\-–—]/;
 const LEADING_CONNECTOR =
   /^(?:and|or|plus|with|including|include|also|then)\s+/i;
+const GENERIC_WORDS = new Set([
+  'a',
+  'an',
+  'the',
+  'and',
+  'or',
+  'with',
+  'for',
+  'to',
+  'of',
+  'in',
+  'on',
+  'at',
+  'by',
+  'from',
+  'build',
+  'create',
+  'make',
+  'design',
+  'develop',
+  'need',
+  'needs',
+  'want',
+  'wants',
+  'like',
+  'would',
+  'please',
+  'help',
+  'me',
+  'us',
+  'we',
+  'i',
+  'you',
+  'it',
+  'this',
+  'that',
+  'new',
+  'some',
+  'my',
+  'our',
+  'your',
+  'is',
+  'are',
+  'be',
+  'asap',
+]);
+
+function isMeaningful(text: string): boolean {
+  const words = text.toLowerCase().match(/[a-z0-9₹$£€]+/g) ?? [];
+  return words.some((word) => !GENERIC_WORDS.has(word));
+}
 
 function trimRange(input: string, range: Range): Range | null {
   let start = range.start;
@@ -43,9 +94,7 @@ function trimRange(input: string, range: Range): Range | null {
 
   const text = input.slice(start, end);
   if (!/[A-Za-z]{2}/.test(text)) return null;
-  if (/^(?:and|or|plus|with|including|include|also|then)$/i.test(text)) {
-    return null;
-  }
+  if (!isMeaningful(text)) return null;
 
   return { start, end };
 }

@@ -233,4 +233,29 @@ describe('mergeWithAi', () => {
       'the rules-confirmed login item must remain in the brief',
     ).toContain('"login"');
   });
+
+  it('drops a generic prefix left over after a rules overlap', () => {
+    const input = 'Build a website.';
+    const rules = analyze(input);
+    const aiItems = [
+      {
+        id: 'ai-0',
+        label: 'confirmed' as const,
+        category: 'deliverable' as const,
+        title: 'Website',
+        quote: { text: 'Build a website', start: 0, end: 15 },
+        reason: 'The client asks for a website.',
+        source: 'ai' as const,
+        origin: 'request' as const,
+        priority: 'high' as const,
+      },
+    ];
+
+    const merged = mergeWithAi(rules, aiItems, input);
+
+    expect(merged.items.some((item) => item.source === 'ai')).toBe(false);
+    expect(
+      merged.items.find((item) => item.quote?.text === 'website')?.label,
+    ).toBe('confirmed');
+  });
 });
