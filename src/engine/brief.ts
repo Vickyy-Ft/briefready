@@ -20,9 +20,18 @@ function sourceSuffix(item: Item, options: BriefOptions): string {
 
 function bullets(items: Item[], options: BriefOptions): string {
   if (items.length === 0) return TO_BE_CONFIRMED;
-  return items
-    .map((item) => `- "${quote(item)}"${sourceSuffix(item, options)}`)
-    .join('\n');
+
+  const seen = new Set<string>();
+  const lines: string[] = [];
+
+  for (const item of items) {
+    const text = quote(item);
+    if (seen.has(text)) continue;
+    seen.add(text);
+    lines.push(`- "${text}"${sourceSuffix(item, options)}`);
+  }
+
+  return lines.join('\n');
 }
 
 function overview(items: Item[], options: BriefOptions): string {
@@ -51,6 +60,9 @@ export function generateBrief(
     (item) => item.category === 'deliverable',
   );
   const features = confirmedItems.filter((item) => item.category === 'feature');
+  const quantities = confirmedItems.filter(
+    (item) => item.category === 'quantity',
+  );
   const platformAndConstraints = confirmedItems.filter(
     (item) => item.category === 'platform' || item.category === 'constraint',
   );
@@ -90,6 +102,9 @@ export function generateBrief(
     '',
     '## Deliverables',
     bullets(deliverables, options),
+    '',
+    '## Scope details',
+    bullets(quantities, options),
     '',
     '## Features',
     bullets(features, options),

@@ -2,8 +2,8 @@ import { DECISIONS } from './decisions';
 import type { ChecklistRow, Item } from './types';
 
 /**
- * Deliverables and features become confirmed rows. Every decision that is not
- * settled becomes a "<Decision>: To be confirmed" row.
+ * Deliverables, features and stated quantities become confirmed rows. Every
+ * decision that is not settled becomes a "<Decision>: To be confirmed" row.
  */
 export function buildChecklist(items: Item[]): ChecklistRow[] {
   const rows: ChecklistRow[] = [];
@@ -11,7 +11,9 @@ export function buildChecklist(items: Item[]): ChecklistRow[] {
     (item) =>
       item.label === 'confirmed' &&
       item.quote !== null &&
-      (item.category === 'deliverable' || item.category === 'feature'),
+      (item.category === 'deliverable' ||
+        item.category === 'feature' ||
+        item.category === 'quantity'),
   );
 
   for (const item of confirmed) {

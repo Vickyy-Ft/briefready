@@ -26,6 +26,12 @@ function compareItems(a: Item, b: Item): number {
     if (byDecision !== 0) return byDecision;
   }
 
+  if (a.label === 'unclear' && b.label === 'unclear') {
+    const aConflict = a.category === 'conflict' ? 0 : 1;
+    const bConflict = b.category === 'conflict' ? 0 : 1;
+    if (aConflict !== bConflict) return aConflict - bConflict;
+  }
+
   const aStart = a.quote?.start ?? Number.MAX_SAFE_INTEGER;
   const bStart = b.quote?.start ?? Number.MAX_SAFE_INTEGER;
   if (aStart !== bStart) return aStart - bStart;

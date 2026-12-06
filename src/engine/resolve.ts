@@ -32,11 +32,23 @@ export function resolveDecisions(items: Item[]): Item[] {
   );
 
   const output = [...kept];
+  const logoExcluded = kept.some(
+    (item) =>
+      item.label === 'confirmed' &&
+      item.category === 'constraint' &&
+      /logo/i.test(item.title) &&
+      /exclud/i.test(item.title),
+  );
 
   for (const decision of DECISIONS) {
     if (settled.has(decision.key)) continue;
     if (linked.has(decision.key)) continue;
     if (existingMissing.has(decision.key)) continue;
+
+    const suggestedQuestion =
+      decision.key === 'design_branding' && logoExcluded
+        ? 'You ruled out a logo. What brand colours, fonts or visual references should be used, and is design included?'
+        : decision.question;
 
     output.push({
       id: `missing-${decision.key}`,
@@ -48,7 +60,7 @@ export function resolveDecisions(items: Item[]): Item[] {
       reason: 'The request does not say this.',
       source: 'rules',
       origin: 'request',
-      suggestedQuestion: decision.question,
+      suggestedQuestion,
       priority: decision.priority,
     });
   }

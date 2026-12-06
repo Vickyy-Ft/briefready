@@ -85,8 +85,8 @@ describe('BriefReady app', () => {
     ).toContain('online store');
     await user.click(screen.getByRole('button', { name: 'Analyse' }));
 
-    expect(screen.getByText('1 of 10 settled')).toBeInTheDocument();
-    expect(screen.getByText('1 settled')).toBeInTheDocument();
+    expect(screen.getByText('2 of 10 settled')).toBeInTheDocument();
+    expect(screen.getByText('2 settled')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Detailed brief' }));
     await user.click(screen.getByRole('button', { name: 'Analyse' }));

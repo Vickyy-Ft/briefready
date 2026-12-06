@@ -1,5 +1,10 @@
 import { findAll, makeQuote, uniqueBy } from './text';
-import { pageListCount, parseNumber } from './extract';
+import {
+  findPolarityMentions,
+  pageListCount,
+  parseNumber,
+  type PolarityMention,
+} from './extract';
 import type { Item, Quote } from './types';
 
 interface ConflictDraft {
@@ -14,7 +19,42 @@ interface ConflictDraft {
 const URGENCY =
   /\b(?:ASAP|as soon as possible|quickly|urgent(?:ly)?|soon|fast)\b/giu;
 const SINGLE_PAGE = /\b(?:single|one)[-\s]page\b/giu;
-const NO_LOGIN = /\b(?:no|without)\s+(?:login|user\s+accounts?|accounts?)\b/giu;
+
+const AUTH_SUBJECTS = new Set([
+  'login',
+  'sign-up',
+  'authentication',
+  'user accounts',
+]);
+const PAYMENT_SUBJECTS = new Set([
+  'payments',
+  'upi',
+  'card payments',
+  'checkout',
+  'stripe',
+  'razorpay',
+  'paypal',
+]);
+
+function subjectFamily(subject: string): string {
+  const lower = subject.toLowerCase();
+  if (AUTH_SUBJECTS.has(lower)) return 'authentication';
+  if (PAYMENT_SUBJECTS.has(lower)) return 'payments';
+  return lower;
+}
+
+function subjectLabel(family: string): string {
+  if (family === 'authentication') return 'login or user accounts';
+  return family;
+}
+
+function hasTensionWord(input: string, a: Quote, b: Quote): boolean {
+  const start = Math.min(a.end, b.start);
+  const end = Math.max(a.start, b.end);
+  return /\b(?:but|however|yet|though|although)\b/i.test(
+    input.slice(start, end),
+  );
+}
 
 function uniqueQuotes(quotes: Quote[]): Quote[] {
   return uniqueBy(
@@ -157,21 +197,38 @@ export function detectConflicts(input: string, items: Item[]): Item[] {
     });
   }
 
-  const noLogin = findAll(input, NO_LOGIN)[0];
-  const loginFeature = features.find((item) =>
-    /login|accounts/i.test(item.title),
-  );
+  const polarityGroups = new Map<
+    string,
+    {
+      label: string;
+      positive: PolarityMention[];
+      negative: PolarityMention[];
+    }
+  >();
 
-  if (noLogin && loginFeature?.quote) {
+  for (const mention of findPolarityMentions(input)) {
+    const family = subjectFamily(mention.subject);
+    const group = polarityGroups.get(family) ?? {
+      label: subjectLabel(family),
+      positive: [],
+      negative: [],
+    };
+    group[mention.polarity].push(mention);
+    polarityGroups.set(family, group);
+  }
+
+  for (const [family, group] of polarityGroups) {
+    if (group.positive.length === 0 || group.negative.length === 0) continue;
+    const negative = group.negative[0];
+    if (!negative) continue;
+
     drafts.push({
-      type: 'no-login',
-      start: noLogin.start,
-      end: noLogin.end,
-      reason:
-        'The request says there should be no login while also mentioning login or user accounts. Those cannot both be true.',
-      question:
-        'Which matters more: no login at all, or the login and account features mentioned?',
-      related: [loginFeature.quote],
+      type: `polarity-${family.replace(/[^a-z0-9]+/gi, '-')}`,
+      start: negative.quote.start,
+      end: negative.quote.end,
+      reason: `The request both asks for ${group.label} and rules it out. Those cannot both be true.`,
+      question: `Which is correct for ${group.label}: include it or leave it out?`,
+      related: group.positive.map((mention) => mention.quote),
     });
   }
 
@@ -196,6 +253,41 @@ export function detectConflicts(input: string, items: Item[]): Item[] {
       question:
         'Which matters more: the stated budget or the full list of features?',
       related: scopeQuotes,
+    });
+  }
+
+  const budgetItem = items.find(
+    (item) =>
+      item.label === 'confirmed' &&
+      item.category === 'budget' &&
+      item.quote !== null,
+  );
+  const firstFeatureQuote = features[0]?.quote;
+  const budgetTension =
+    Boolean(budgetItem?.quote) &&
+    (/\b(?:only|just|max(?:imum)?|up to|tight|limited|low|small|cheap|affordable)\b/i.test(
+      budgetItem?.quote?.text ?? '',
+    ) ||
+      Boolean(
+        firstFeatureQuote &&
+        hasTensionWord(input, budgetItem!.quote!, firstFeatureQuote),
+      ));
+
+  if (
+    !lowBudgetItem &&
+    budgetItem?.quote &&
+    features.length >= 4 &&
+    budgetTension
+  ) {
+    drafts.push({
+      type: 'budget-scope',
+      start: budgetItem.quote.start,
+      end: budgetItem.quote.end,
+      reason: `The request states a budget while also listing ${features.length} features. Those may not all fit the stated budget.`,
+      question: `Does the stated budget cover all ${features.length} features, or should some be descoped?`,
+      related: features
+        .map((item) => item.quote)
+        .filter((quote): quote is Quote => quote !== null),
     });
   }
 

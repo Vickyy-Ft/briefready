@@ -221,7 +221,7 @@ export const FIXTURES: Fixture[] = [
     title: 'Responsibilities on both sides',
     text: "I'll provide the logo and brand colours. You will handle hosting and maintenance. We'll send the copy and photos. You must deliver by 20 March 2027 and the budget is $3,500.",
     expected: {
-      confirmedTitles: ['Logo'],
+      confirmedTitles: ['Responsibility'],
       missingDecisions: [
         'pages_screens',
         'features',

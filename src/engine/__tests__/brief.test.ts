@@ -5,6 +5,7 @@ import { generateBrief } from '../brief';
 const SECTIONS = [
   '## Overview',
   '## Deliverables',
+  '## Scope details',
   '## Features',
   '## Platform and constraints',
   '## Timeline',
@@ -86,6 +87,23 @@ describe('generateBrief', () => {
         `${line} should contain a confirmed quote`,
       ).toBe(true);
     }
+  });
+
+  it('puts confirmed quantities in scope details', () => {
+    const quantity = analyze(
+      'We need an online store with around 20 products and no more than 5 pages.',
+    );
+    expect(quantity.brief).toMatch(
+      /## Scope details\n- "around 20 products"\n- "no more than 5 pages"/,
+    );
+  });
+
+  it('does not repeat the same quote twice in one section', () => {
+    const exclusion = analyze("Don't use WordPress and Shopify");
+    const constraints =
+      exclusion.brief.split('## Platform and constraints')[1]?.split('##')[0] ??
+      '';
+    expect(constraints.match(/Don't use WordPress and Shopify/g)).toHaveLength(1);
   });
 
   it('does not invent content for an empty request', () => {

@@ -65,6 +65,14 @@ describe('buildQuestions', () => {
     expect(high[4]?.text).toContain('How will we both know');
   });
 
+  it('puts a conflict question before missing high-priority questions', () => {
+    const conflict = analyze(
+      'Build a website with login and user accounts. No login for guests.',
+    );
+    expect(conflict.questions[0]?.text).toMatch(/login or user accounts/i);
+    expect(conflict.questions[0]?.text).not.toContain('Which pages or screens');
+  });
+
   it('deduplicates identical question text', () => {
     const questions = buildQuestions([
       item({

@@ -18,14 +18,19 @@ describe('buildChecklist', () => {
     ).toBe(true);
   });
 
-  it('uses only Confirmed deliverables and features as confirmed rows', () => {
+  it('uses only Confirmed deliverables, features and quantities as confirmed rows', () => {
     const analysis = analyze(
       "We need a 5-page website for our bakery on WordPress by 15 January. Pages: Home, Menu, About, Gallery, Contact. We'll send photos and menu text. Budget is ₹40,000. Two rounds of revisions included. Done when the owner signs off.",
     );
     const rows = buildChecklist(analysis.items);
     const confirmed = rows.filter((row) => row.confirmed);
 
-    expect(confirmed.map((row) => row.text)).toEqual(['website']);
+    expect(confirmed.map((row) => row.text)).toEqual([
+      '5-page',
+      'website',
+      'Pages: Home, Menu, About, Gallery, Contact',
+      'Two rounds',
+    ]);
     expect(rows.map((row) => row.text)).toContain('Features: To be confirmed');
     expect(rows.map((row) => row.text)).toContain(
       'Design and branding: To be confirmed',

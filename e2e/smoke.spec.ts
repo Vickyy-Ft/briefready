@@ -101,8 +101,8 @@ test('offers examples and exposes decision coverage', async ({ page }) => {
   ).toHaveValue(/online store/);
 
   await page.getByRole('button', { name: 'Analyse' }).click();
-  await expect(page.getByText('1 of 10 settled')).toBeVisible();
-  await expect(page.getByText('1 settled')).toBeVisible();
+  await expect(page.getByText('2 of 10 settled')).toBeVisible();
+  await expect(page.getByText('2 settled')).toBeVisible();
 
   await page.getByRole('button', { name: 'Open questions' }).click();
   await expect(page.getByRole('tab', { name: 'Questions' })).toHaveAttribute(

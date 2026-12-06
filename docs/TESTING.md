@@ -104,7 +104,7 @@ Before the production key was configured, the deployed handler returned a contro
 `e2e/smoke.spec.ts` covers:
 
 1. **Full flow:** load the example, analyse, verify counts and highlights, filter, select a quote/card, edit/copy/reset the brief, add a checklist row, expand questions, update from a client reply, verify the reply badge, and download a brief.
-2. **Examples and coverage:** load the bakery example, verify `1 of 10 settled`, open the questions tab from the coverage panel, then load the detailed brief and verify `10 of 10 settled` with no questions.
+2. **Examples and coverage:** load the bakery example, verify `2 of 10 settled`, open the questions tab from the coverage panel, then load the detailed brief and verify `10 of 10 settled` with no questions.
 3. **Keyboard-only flow:** reach the skip link and textarea by Tab, type the request, Tab to Analyse and submit with Enter, Tab to the review tabs, activate Brief with ArrowRight and Questions with End. No pointer input is used.
 4. **Accessibility:** run axe with `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags on the initial screen, the analysed review and the expanded questions view. The test fails on any violation.
 

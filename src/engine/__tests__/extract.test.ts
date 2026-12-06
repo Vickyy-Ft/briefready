@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { analyze } from '../analyze';
 import {
   extractAllItems,
   extractConfirmedItems,
@@ -331,5 +332,175 @@ describe('offsets and deduplication', () => {
   it('removes exact duplicate quotes from repeated terms', () => {
     const items = confirmed('website and another website');
     expect(items.filter((item) => item.title === 'Website')).toHaveLength(1);
+  });
+});
+
+describe('polarity and hedging', () => {
+  it('does not confirm a feature that was ruled out', () => {
+    const items = extractAllItems('Build a website without login');
+    expect(
+      items.some((item) => item.label === 'confirmed' && item.title === 'Login'),
+    ).toBe(false);
+    expect(
+      items.some(
+        (item) =>
+          item.label === 'confirmed' && item.title === 'Login excluded',
+      ),
+    ).toBe(true);
+    expect(
+      analyze('Build a website without login').items.some(
+        (item) => item.label === 'missing' && item.decisionKey === 'features',
+      ),
+    ).toBe(true);
+  });
+
+  it('treats a logo the client already has as design input, not a deliverable', () => {
+    const items = confirmed('We have a logo');
+    expect(
+      items.some(
+        (item) => item.category === 'deliverable' && item.title === 'Logo',
+      ),
+    ).toBe(false);
+    expect(
+      items.some(
+        (item) => item.title === 'Design input' && item.decisionKey === 'design_branding',
+      ),
+    ).toBe(true);
+  });
+
+  it('does not confirm a platform that was ruled out', () => {
+    const items = extractAllItems('Do not use WordPress');
+    expect(
+      items.some(
+        (item) => item.label === 'confirmed' && item.category === 'platform',
+      ),
+    ).toBe(false);
+    expect(
+      items.some((item) => item.title === 'WordPress excluded'),
+    ).toBe(true);
+  });
+
+  it('carries an exclusion across a coordinated object list', () => {
+    const items = extractAllItems("Don't use WordPress and Shopify");
+    expect(
+      items.filter((item) => item.title.endsWith(' excluded')).map((item) => item.title),
+    ).toEqual(expect.arrayContaining(['WordPress excluded', 'Shopify excluded']));
+    expect(
+      items.some((item) => item.label === 'confirmed' && item.category === 'platform'),
+    ).toBe(false);
+  });
+
+  it('confirms the chosen platform and excludes the rejected one', () => {
+    const items = extractAllItems('Use WordPress, not Shopify.');
+    expect(
+      items
+        .filter((item) => item.label === 'confirmed' && item.category === 'platform')
+        .map((item) => item.title),
+    ).toEqual(['WordPress']);
+    expect(
+      items.some((item) => item.title === 'Shopify excluded'),
+    ).toBe(true);
+  });
+
+  it('keeps hedged features Unclear instead of Confirmed', () => {
+    const items = extractAllItems('Maybe add login');
+    expect(
+      items.some((item) => item.label === 'confirmed' && item.title === 'Login'),
+    ).toBe(false);
+    const login = items.find((item) => item.quote?.text === 'Maybe add login');
+    expect(login?.label).toBe('unclear');
+    expect(login?.decisionKey).toBe('features');
+  });
+
+  it('keeps optional wording Unclear', () => {
+    const items = extractAllItems('Build a website with optional payments');
+    const payments = items.find((item) => item.title === 'Payments');
+    expect(payments?.label).toBe('unclear');
+    expect(payments?.quote?.text).toContain('optional payments');
+  });
+
+  it('does not treat a quantity cap as an exclusion', () => {
+    const items = confirmed('No more than 5 pages');
+    const page = items.find((item) => item.title === 'Page count');
+    expect(page?.label).toBe('confirmed');
+    expect(page?.quote?.text).toBe('No more than 5 pages');
+  });
+});
+
+describe('budget and date variants', () => {
+  const budgets = [
+    ['Budget is Rs 50k', 'Budget is Rs 50k'],
+    ['Budget is $5k', 'Budget is $5k'],
+    ['Budget is ₹2.5 lakh', 'Budget is ₹2.5 lakh'],
+    ['Budget is 50 thousand', 'Budget is 50 thousand'],
+    ['Budget is ₹1.2 crore', 'Budget is ₹1.2 crore'],
+    ['Budget is 80,000 rupees', 'Budget is 80,000 rupees'],
+  ];
+
+  for (const [text, quote] of budgets) {
+    it(`keeps the scale in "${text}"`, () => {
+      const item = confirmed(text).find((entry) => entry.category === 'budget');
+      expect(item?.quote?.text).toBe(quote);
+    });
+  }
+
+  const dates = [
+    ['Launch is in March', 'in March'],
+    ['Ready before Diwali', 'before Diwali'],
+    ['Deliver by 15th March 2027', '15th March 2027'],
+    ['Deliver on 15.03.2027', '15.03.2027'],
+    ['Deliver within a week', 'within a week'],
+    ['Deliver not before 15 March', '15 March'],
+  ];
+
+  for (const [text, quote] of dates) {
+    it(`finds the deadline in "${text}"`, () => {
+      const item = confirmed(text).find((entry) => entry.category === 'date');
+      expect(item?.quote?.text).toBe(quote);
+    });
+  }
+});
+
+describe('built-in example details', () => {
+  it('keeps bakery products, UPI, cards and Diwali', () => {
+    const items = confirmed(
+      'We need an online store for our bakery. It should have around 20 products, accept UPI and cards, and be ready before Diwali. We have photos but no logo.',
+    );
+    expect(items.map((item) => item.title)).toEqual(
+      expect.arrayContaining(['Product count', 'UPI', 'Card payments', 'Deadline']),
+    );
+    expect(
+      items.find((item) => item.title === 'Product count')?.quote?.text,
+    ).toBe('around 20 products');
+    expect(items.find((item) => item.title === 'Deadline')?.quote?.text).toBe(
+      'before Diwali',
+    );
+    expect(
+      items.some(
+        (item) => item.category === 'deliverable' && item.title === 'Logo',
+      ),
+    ).toBe(false);
+    expect(
+      analyze(
+        'We need an online store for our bakery. It should have around 20 products, accept UPI and cards, and be ready before Diwali. We have photos but no logo.',
+      ).items.some(
+        (item) => item.label === 'missing' && item.decisionKey === 'design_branding',
+      ),
+    ).toBe(true);
+  });
+
+  it('keeps fitness accounts, schedules and the March launch', () => {
+    const items = confirmed(
+      'Create a mobile app for booking fitness classes. Users need accounts, trainers need schedules, and we want a dashboard. Budget is 5,00,000 and launch is in March.',
+    );
+    expect(items.map((item) => item.title)).toEqual(
+      expect.arrayContaining(['User accounts', 'Schedules', 'Deadline']),
+    );
+    expect(
+      items.find((item) => item.title === 'User accounts')?.quote?.text,
+    ).toBe('Users need accounts');
+    expect(items.find((item) => item.title === 'Deadline')?.quote?.text).toBe(
+      'in March',
+    );
   });
 });

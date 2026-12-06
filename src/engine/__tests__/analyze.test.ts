@@ -149,8 +149,8 @@ describe('analyzeWithReply', () => {
     );
     expect(deadline?.origin).toBe('reply');
     expect(deadline?.resolvedByReply).toBe(true);
-    expect(deadline?.quote?.text).toBe('15 March');
-    expect(updated.brief).toContain('"15 March"');
+    expect(deadline?.quote?.text).toBe('15 March 2027');
+    expect(updated.brief).toContain('"15 March 2027"');
   });
 
   it('removes the stale Unclear item once the reply answers the decision', () => {

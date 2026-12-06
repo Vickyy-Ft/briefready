@@ -115,6 +115,22 @@ describe('resolveDecisions', () => {
     expect(result).toHaveLength(10);
   });
 
+  it('tailors the design question when a logo is explicitly excluded', () => {
+    const result = resolveDecisions([
+      base('confirmed', {
+        category: 'constraint',
+        title: 'Logo excluded',
+        quote: { text: 'no logo', start: 0, end: 7 },
+      }),
+    ]);
+    const design = result.find(
+      (item) => item.label === 'missing' && item.decisionKey === 'design_branding',
+    );
+    expect(design?.suggestedQuestion).toBe(
+      'You ruled out a logo. What brand colours, fonts or visual references should be used, and is design included?',
+    );
+  });
+
   it('uses the decision label and priority for generated Missing items', () => {
     const result = resolveDecisions([]);
     const budget = result.find((item) => item.decisionKey === 'budget');

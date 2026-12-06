@@ -51,12 +51,36 @@ describe('detectConflicts', () => {
     expect(conflict?.suggestedQuestion).toMatch(/which matters more/i);
   });
 
-  it('finds no-login against a login feature', () => {
+  it('finds a positive login claim against a negated one', () => {
     const input =
       'Build a website with login and user accounts. No login for guests.';
     expect(
-      conflictsFor(input).some((item) => item.id.includes('no-login')),
+      conflictsFor(input).some((item) =>
+        item.id.includes('polarity-authentication'),
+      ),
     ).toBe(true);
+  });
+
+  it('does not invent a conflict from a lone exclusion', () => {
+    const input = 'Build a website without login';
+    expect(conflictsFor(input)).toEqual([]);
+  });
+
+  it('finds a positive platform claim against a negated one', () => {
+    const input = 'Use WordPress. Do not use WordPress on the checkout.';
+    expect(
+      conflictsFor(input).some((item) => item.id.includes('polarity-wordpress')),
+    ).toBe(true);
+  });
+
+  it('finds a stated budget in tension with a large feature list', () => {
+    const input =
+      'Budget is ₹20,000 but we need login, sign-up, payments, booking and chat.';
+    const conflict = conflictsFor(input).find((item) =>
+      item.id.includes('budget-scope'),
+    );
+    expect(conflict?.priority).toBe('high');
+    expect(conflict?.reason).toMatch(/budget/i);
   });
 
   it('finds a low budget against five or more features', () => {

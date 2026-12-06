@@ -35,8 +35,8 @@ function priorityForItem(item: Item): Priority {
 }
 
 function orderForItem(item: Item): number {
+  if (item.category === 'conflict') return -1;
   if (item.decisionKey) return DECISION_ORDER[item.decisionKey];
-  if (item.category === 'conflict') return 50;
   return 90;
 }
 

@@ -43,8 +43,17 @@ const FEATURE_RULES: ExtractRule[] = [
   ['Login', /\blog(?:\s|-)?in\b/iu],
   ['Sign-up', /\bsign(?:\s|-)?up\b/iu],
   ['Authentication', /\bauthentication\b/iu],
-  ['User accounts', /\buser\s+accounts?\b/iu],
+  [
+    'User accounts',
+    /\buser\s+accounts?\b|\b(?:users?|customers?)\s+(?:(?:will|can|shall|should|must|need|needs|require|requires|want|wants)\s+)?accounts?\b/iu,
+  ],
   ['Payments', /\bpayments?\b/iu],
+  ['UPI', /\bupi\b/iu],
+  [
+    'Card payments',
+    /\b(?:debit|credit)\s+cards?\b|\bcard\s+payments?\b|\bcards?\b/iu,
+  ],
+  ['Online orders', /\bonline\s+orders?\b/iu],
   ['Checkout', /\bcheckout\b/iu],
   ['Stripe', /\bstripe\b/iu],
   ['Razorpay', /\brazorpay\b/iu],
@@ -53,6 +62,7 @@ const FEATURE_RULES: ExtractRule[] = [
   ['Search', /\bsearch\b/iu],
   ['Booking', /\bbookings?\b/iu],
   ['Appointments', /\bappointments?\b/iu],
+  ['Schedules', /\bschedules?\b/iu],
   ['Cart', /\bcart\b/iu],
   ['CMS', /\bcms\b/iu],
   ['Notifications', /\bnotifications?\b/iu],
@@ -73,9 +83,15 @@ const FEATURE_RULES: ExtractRule[] = [
 }));
 
 const NUMBER_WORDS =
-  'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty';
+  'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|a|an';
 
 const NUMBER = `(?:\\d+|${NUMBER_WORDS})`;
+
+const MONTHS =
+  'Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?';
+const DAY = '\\d{1,2}(?:st|nd|rd|th)?';
+const FESTIVALS =
+  "Diwali|Holi|Eid|Christmas|New Year(?:'s|’s)?(?: Day| Eve)?|Dussehra|Navratri|Onam|Pongal|Baisakhi|Raksha Bandhan";
 
 const DATE_RULES: ExtractRule[] = [
   {
@@ -89,16 +105,48 @@ const DATE_RULES: ExtractRule[] = [
     category: 'date',
     title: 'Deadline',
     pattern:
-      /\b\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\b/giu,
+      /\b\d{1,2}(?:[/-]\d{1,2}(?:[/-]\d{2,4})?|\.\d{1,2}\.\d{2,4})\b/gu,
     reason: 'The request gives this date.',
     decisionKey: 'deadline',
   },
   {
     category: 'date',
     title: 'Deadline',
-    pattern:
-      /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:,\s*\d{4})?\b/giu,
+    pattern: new RegExp(
+      `\\b${DAY}\\s+(?:${MONTHS})(?:,?\\s+\\d{4})?\\b`,
+      'giu',
+    ),
     reason: 'The request gives this date.',
+    decisionKey: 'deadline',
+  },
+  {
+    category: 'date',
+    title: 'Deadline',
+    pattern: new RegExp(
+      `\\b(?:${MONTHS})\\s+${DAY}(?:,?\\s+\\d{4})?\\b`,
+      'giu',
+    ),
+    reason: 'The request gives this date.',
+    decisionKey: 'deadline',
+  },
+  {
+    category: 'date',
+    title: 'Deadline',
+    pattern: new RegExp(
+      `\\b(?:in|by|before|during|around|on)\\s+(?:${MONTHS})\\b`,
+      'giu',
+    ),
+    reason: 'The request gives this month as the deadline.',
+    decisionKey: 'deadline',
+  },
+  {
+    category: 'date',
+    title: 'Deadline',
+    pattern: new RegExp(
+      `\\b(?:by|before|for|on|during|around)\\s+(?:${FESTIVALS})\\b`,
+      'giu',
+    ),
+    reason: 'The request gives this occasion as the deadline.',
     decisionKey: 'deadline',
   },
   {
@@ -143,11 +191,14 @@ const QUANTITY_NOUNS: Record<
   rounds: { title: 'Revision rounds', decisionKey: 'revisions' },
 };
 
+const QUANTITY_PREFIX =
+  '(?:(?:about|around|approximately|roughly|up to|at most|no more than|not more than|less than|under|over|more than)\\s+)?';
+
 const QUANTITY_RULE: ExtractRule = {
   category: 'quantity',
   title: 'Quantity',
   pattern: new RegExp(
-    `\\b(${NUMBER})[\\s-]+(${Object.keys(QUANTITY_NOUNS).join('|')})\\b`,
+    `\\b${QUANTITY_PREFIX}(${NUMBER})[\\s-]+(${Object.keys(QUANTITY_NOUNS).join('|')})\\b`,
     'giu',
   ),
   reason: 'The request gives this quantity.',
@@ -161,26 +212,41 @@ const SINGLE_PAGE_RULE: ExtractRule = {
   decisionKey: 'pages_screens',
 };
 
+const CURRENCY = '(?:₹|Rs\\.?|INR|USD|EUR|GBP|\\$|€|£)';
+const CURRENCY_WORD =
+  '(?:₹|Rs\\.?|INR|USD|EUR|GBP|\\$|€|£|rupees?|dollars?|euros?|pounds?)';
+const AMOUNT = '\\d[\\d,]*(?:\\.\\d+)?';
+const SCALE =
+  '(?:thousand|thousands|lakhs?|lacs?|crores?|cr|million|millions|mn|k|m)';
+
 const BUDGET_RULES: ExtractRule[] = [
   {
     category: 'budget',
     title: 'Budget',
-    pattern: /(?:₹|Rs\.?|INR|USD|EUR|GBP|\$|€|£)\s?\d[\d,]*(?:\.\d+)?/giu,
+    pattern: new RegExp(
+      `${CURRENCY}\\s?${AMOUNT}(?:\\s?${SCALE})?\\b`,
+      'giu',
+    ),
     reason: 'The request gives a budget figure.',
     decisionKey: 'budget',
   },
   {
     category: 'budget',
     title: 'Budget',
-    pattern: /\b\d[\d,]*(?:\.\d+)?\s?(?:₹|Rs\.?|INR|USD|EUR|GBP|\$|€|£)\b/giu,
+    pattern: new RegExp(
+      `\\b${AMOUNT}(?:\\s?${SCALE})?\\s?${CURRENCY_WORD}\\b`,
+      'giu',
+    ),
     reason: 'The request gives a budget figure.',
     decisionKey: 'budget',
   },
   {
     category: 'budget',
     title: 'Budget',
-    pattern:
-      /\bbudget\b\s*(?:of|is|was|:)?\s*(?:₹|Rs\.?|INR|USD|EUR|GBP|\$|€|£)?\s?\d[\d,]*(?:\.\d+)?/giu,
+    pattern: new RegExp(
+      `\\bbudget\\b\\s*(?:of|is|was|:)?\\s*(?:${CURRENCY}\\s*)?${AMOUNT}(?:\\s?${SCALE})?(?:\\s?${CURRENCY_WORD})?\\b`,
+      'giu',
+    ),
     reason: 'The request gives a budget figure.',
     decisionKey: 'budget',
   },
@@ -293,10 +359,126 @@ const CONFIRMED_RULES: ExtractRule[] = [
   PAGE_LIST_RULE,
 ];
 
+const PUNCTUATION_BOUNDARY = /[.!?;:,\n]/;
+const CONTRAST_BOUNDARY = /\b(?:but|however|yet|although|though|whereas)\s+$/i;
+const COORDINATOR_BOUNDARY = /\b(?:and|or|plus)\s+$/i;
+const NEW_PREDICATE =
+  /\b(?:want|wants|need|needs|will|would|can|could|should|must|is|are|be|use|using|build|create|design|make|add|include|provides?|provide|send|host|handle|pay|deliver|launch|has|have|gets?|get)\b/i;
+const NEGATION =
+  /\b(?:no|not|never|without|excluding|exclude|except|avoid|skip|omit|drop|remove|lack|lacks|lacking|zero)\b|\b(?:don['’]t|doesn['’]t|didn['’]t|won['’]t|wouldn['’]t|can['’]t|cannot|isn['’]t|aren['’]t|wasn['’]t|weren['’]t)\b/i;
+const UNCERTAINTY =
+  /\b(?:not sure|unsure|not certain|can['’]t decide|cannot decide|undecided|tbd)\b/i;
+const POSTFIX_NEGATION =
+  /^\s*(?:is|are|was|were|will\s+be|should\s+be|must\s+be)?\s*(?:not|never)\s+(?:required|needed|included|allowed|wanted|necessary|supported|used|a\s+priority)\b/i;
+const HEDGE_PREFIX =
+  /\b(?:maybe|perhaps|possibly|probably|might|may\s+(?:also\s+)?(?:include|have|need|want)|could\s+(?:also\s+)?(?:include|have|need|want)|would\s+be\s+nice|nice\s+to\s+have|optional|optionally|if\s+possible|if\s+budget\s+allows|ideally|considering|thinking\s+about|not\s+sure|unsure|undecided|tbd|to\s+be\s+decided)\b/i;
+const POSTFIX_HEDGE =
+  /^\s*(?:is|are|would\s+be|will\s+be|could\s+be)?\s*(?:optional|a\s+nice[-\s]to[-\s]have|nice\s+to\s+have|if\s+possible|if\s+budget\s+allows|preferred|desirable)\b/i;
+const CREATION_INTENT =
+  /\b(?:build|create|design|make|develop|draft|produce|deliver|need|needs|want|wants|require|requires|redesign|refresh|add|deliverables?)\b/i;
+const STRONG_CREATION =
+  /\b(?:build|create|design|make|develop|draft|produce|deliver|need|needs|want|wants|require|requires|redesign|refresh|add)\b/i;
+const POSSESSION = /\b(?:have|has|own|already|provided|supplied|existing)\b/i;
+
+interface ClauseBoundary {
+  start: number;
+  conjunctionStart: number | null;
+}
+
+function findClauseBoundary(input: string, from: number): ClauseBoundary {
+  let index = from;
+
+  while (index > 0) {
+    const previous = input[index - 1] ?? '';
+    if (PUNCTUATION_BOUNDARY.test(previous)) {
+      return { start: index, conjunctionStart: null };
+    }
+
+    const tail = input.slice(Math.max(0, index - 24), index);
+    if (CONTRAST_BOUNDARY.test(tail)) {
+      return { start: index, conjunctionStart: null };
+    }
+
+    const coordinator = tail.match(COORDINATOR_BOUNDARY);
+    if (coordinator) {
+      return {
+        start: index,
+        conjunctionStart: index - coordinator[0].length,
+      };
+    }
+
+    index -= 1;
+  }
+
+  return { start: 0, conjunctionStart: null };
+}
+
+function stripNegationExceptions(text: string): string {
+  return text
+    .replace(/\bnot\s+only\b/gi, '')
+    .replace(/\b(?:no|not)\s+(?:more|fewer|less)\s+than\b/gi, '')
+    .replace(/\b(?:no\s+later|not\s+before|no\s+earlier)\b(?:\s+than)?/gi, '');
+}
+
+/** True when the matched phrase sits inside an explicit exclusion. */
+export function isNegated(input: string, start: number, end: number): boolean {
+  if (POSTFIX_NEGATION.test(input.slice(end, end + 60))) return true;
+
+  let from = start;
+
+  for (let depth = 0; depth < 3; depth += 1) {
+    const boundary = findClauseBoundary(input, from);
+    const segment = input.slice(boundary.start, from);
+    const cleaned = stripNegationExceptions(segment);
+
+    if (UNCERTAINTY.test(segment)) return false;
+    if (NEGATION.test(cleaned)) return true;
+
+    if (boundary.conjunctionStart === null) return false;
+    if (NEW_PREDICATE.test(segment)) return false;
+
+    from = boundary.conjunctionStart;
+  }
+
+  return false;
+}
+
+/** True when the matched phrase is presented as optional or undecided. */
+export function isHedged(input: string, start: number, end: number): boolean {
+  if (POSTFIX_HEDGE.test(input.slice(end, end + 60))) return true;
+  const boundary = findClauseBoundary(input, start);
+  return HEDGE_PREFIX.test(input.slice(boundary.start, start));
+}
+
+function clauseTextAround(input: string, start: number, end: number): string {
+  const boundary = findClauseBoundary(input, start);
+  let index = end;
+
+  while (index < input.length) {
+    const current = input[index] ?? '';
+    if (PUNCTUATION_BOUNDARY.test(current)) break;
+
+    const tail = input.slice(index, Math.min(input.length, index + 16));
+    if (/^\s*(?:and|but|or|plus)\b/i.test(tail)) break;
+
+    index += 1;
+  }
+
+  return input.slice(boundary.start, index);
+}
+
+function hasCreationIntent(input: string, start: number, end: number): boolean {
+  const context = clauseTextAround(input, start, end);
+  if (POSSESSION.test(context) && !STRONG_CREATION.test(context)) return false;
+  return CREATION_INTENT.test(context);
+}
+
 interface RuleMatch {
   rule: ExtractRule;
   start: number;
   end: number;
+  negated: boolean;
+  hedged: boolean;
 }
 
 function collectMatches(input: string, rules: ExtractRule[]): RuleMatch[] {
@@ -304,7 +486,13 @@ function collectMatches(input: string, rules: ExtractRule[]): RuleMatch[] {
 
   for (const rule of rules) {
     for (const match of findAll(input, rule.pattern)) {
-      all.push({ rule, start: match.start, end: match.end });
+      all.push({
+        rule,
+        start: match.start,
+        end: match.end,
+        negated: isNegated(input, match.start, match.end),
+        hedged: isHedged(input, match.start, match.end),
+      });
     }
   }
 
@@ -361,14 +549,19 @@ export function parseNumber(value: string): number | null {
     eighteen: 18,
     nineteen: 19,
     twenty: 20,
+    a: 1,
+    an: 1,
   };
   const word = value.toLowerCase().match(new RegExp(`\\b(${NUMBER_WORDS})\\b`));
   return word ? (words[word[1]] ?? null) : null;
 }
 
-function buildConfirmedItems(input: string): Item[] {
+function buildRuleItems(input: string): Item[] {
   const matches = collectMatches(input, CONFIRMED_RULES);
   const items: Item[] = [];
+  const exclusionRanges = new Set<string>();
+  const hedgedRanges = new Set<string>();
+  const acceptedArtifactRanges = new Set<string>();
 
   for (const match of matches) {
     if (match.rule.title === 'Page list') {
@@ -396,8 +589,20 @@ function buildConfirmedItems(input: string): Item[] {
       decisionKey = detail.decisionKey;
     }
 
+    const isArtifactDeliverable =
+      match.rule.category === 'deliverable' &&
+      (title === 'Logo' || title === 'Branding');
+
+    if (isArtifactDeliverable) {
+      decisionKey = 'design_branding';
+    }
+
     const needsClause =
-      match.rule === RESPONSIBILITY_RULE || match.rule === DONE_RULE;
+      match.rule === RESPONSIBILITY_RULE ||
+      match.rule === DONE_RULE ||
+      match.rule === DESIGN_RULE ||
+      match.negated ||
+      match.hedged;
     const quote = makeQuote(
       input,
       match.start,
@@ -417,8 +622,55 @@ function buildConfirmedItems(input: string): Item[] {
       }
     }
 
-    const reason =
-      match.rule === DONE_RULE ? match.rule.reason : match.rule.reason;
+    const rangeKey = `${match.start}|${match.end}`;
+
+    if (match.negated) {
+      if (exclusionRanges.has(rangeKey)) continue;
+      exclusionRanges.add(rangeKey);
+      items.push({
+        id: `rule-excluded-${match.start}-${match.end}`,
+        label: 'confirmed',
+        category: 'constraint',
+        title: `${title} excluded`,
+        quote,
+        reason: `The request rules out ${title}.`,
+        source: 'rules',
+        origin: 'request',
+      });
+      continue;
+    }
+
+    if (isArtifactDeliverable && !hasCreationIntent(input, match.start, match.end)) {
+      continue;
+    }
+
+    if (match.hedged) {
+      if (hedgedRanges.has(rangeKey)) continue;
+      hedgedRanges.add(rangeKey);
+      items.push({
+        id: `rule-hedged-${match.start}-${match.end}`,
+        label: 'unclear',
+        category: match.rule.category,
+        decisionKey,
+        title,
+        quote,
+        reason:
+          'The request mentions this only as a possibility, not as a confirmed requirement.',
+        source: 'rules',
+        origin: 'request',
+      });
+      continue;
+    }
+
+    if (isArtifactDeliverable) {
+      acceptedArtifactRanges.add(`${match.start}|${match.end}`);
+    }
+    if (
+      match.rule === DESIGN_RULE &&
+      acceptedArtifactRanges.has(`${match.start}|${match.end}`)
+    ) {
+      continue;
+    }
 
     items.push({
       id: `rule-${match.rule.category}-${match.start}-${match.end}`,
@@ -427,7 +679,7 @@ function buildConfirmedItems(input: string): Item[] {
       decisionKey,
       title,
       quote,
-      reason,
+      reason: match.rule.reason,
       source: 'rules',
       origin: 'request',
     });
@@ -443,6 +695,42 @@ function buildConfirmedItems(input: string): Item[] {
   if (!revisionQuantity) {
     for (const match of findAll(input, /\brevisions?\b/giu)) {
       const quote = makeQuote(input, match.start, match.end, 120, 'clause');
+      const rangeKey = `${match.start}|${match.end}`;
+
+      if (isNegated(input, match.start, match.end)) {
+        if (exclusionRanges.has(rangeKey)) continue;
+        exclusionRanges.add(rangeKey);
+        items.push({
+          id: `rule-excluded-revisions-${match.start}-${match.end}`,
+          label: 'confirmed',
+          category: 'constraint',
+          title: 'Revisions excluded',
+          quote,
+          reason: 'The request rules out revisions.',
+          source: 'rules',
+          origin: 'request',
+        });
+        continue;
+      }
+
+      if (isHedged(input, match.start, match.end)) {
+        if (hedgedRanges.has(rangeKey)) continue;
+        hedgedRanges.add(rangeKey);
+        items.push({
+          id: `rule-hedged-revisions-${match.start}-${match.end}`,
+          label: 'unclear',
+          category: 'constraint',
+          decisionKey: 'revisions',
+          title: 'Revisions',
+          quote,
+          reason:
+            'The request mentions revisions only as a possibility, not as a confirmed requirement.',
+          source: 'rules',
+          origin: 'request',
+        });
+        continue;
+      }
+
       items.push({
         id: `rule-revisions-${match.start}-${match.end}`,
         label: 'confirmed',
@@ -457,7 +745,7 @@ function buildConfirmedItems(input: string): Item[] {
     }
   }
 
-  return dedupeItems(items);
+  return dedupeItems(dedupeDecisionOverlaps(items));
 }
 
 interface VagueMatch {
@@ -548,12 +836,88 @@ function dedupeItems(items: Item[]): Item[] {
   });
 }
 
+/**
+ * A clause such as "I'll provide the logo and brand colours" can satisfy the
+ * same decision through a responsibility rule and several constraint rules.
+ * Keep the longest quote so the brief shows the clause once.
+ */
+function dedupeDecisionOverlaps(items: Item[]): Item[] {
+  const candidates = items.filter(
+    (item) =>
+      item.label === 'confirmed' &&
+      item.decisionKey !== undefined &&
+      item.quote !== null,
+  );
+  const dropped = new Set<string>();
+
+  for (let left = 0; left < candidates.length; left += 1) {
+    const a = candidates[left];
+    if (!a?.quote) continue;
+    for (let right = left + 1; right < candidates.length; right += 1) {
+      const b = candidates[right];
+      if (!b?.quote) continue;
+      if (a.decisionKey !== b.decisionKey) continue;
+      if (!rangesOverlap(a.quote, b.quote)) continue;
+
+      const aLength = a.quote.end - a.quote.start;
+      const bLength = b.quote.end - b.quote.start;
+      dropped.add(aLength >= bLength ? b.id : a.id);
+    }
+  }
+
+  return dropped.size === 0
+    ? items
+    : items.filter((item) => !dropped.has(item.id));
+}
+
 export interface ExtractionResult {
   items: Item[];
 }
 
+export interface PolarityMention {
+  subject: string;
+  polarity: 'positive' | 'negative';
+  quote: Quote;
+}
+
+const POLARITY_RULES: ExtractRule[] = [
+  ...FEATURE_RULES,
+  ...PLATFORM_RULES,
+  ...DELIVERABLE_RULES.filter(
+    (rule) => rule.title === 'Logo' || rule.title === 'Branding',
+  ),
+];
+
+/**
+ * Subject-level positive and negative mentions, used only to detect a request
+ * that both asks for something and rules it out. Hedged mentions are ignored
+ * because they are not commitments.
+ */
+export function findPolarityMentions(input: string): PolarityMention[] {
+  const matches = collectMatches(input, POLARITY_RULES);
+  const seen = new Set<string>();
+  const mentions: PolarityMention[] = [];
+
+  for (const match of matches) {
+    if (match.hedged) continue;
+    const key = `${match.rule.title}|${match.start}|${match.end}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    mentions.push({
+      subject: match.rule.title,
+      polarity: match.negated ? 'negative' : 'positive',
+      quote: makeQuote(input, match.start, match.end, 120, 'clause'),
+    });
+  }
+
+  return mentions;
+}
+
 export function extractConfirmedItems(input: string): ExtractionResult {
-  return { items: buildConfirmedItems(input) };
+  return {
+    items: buildRuleItems(input).filter((item) => item.label === 'confirmed'),
+  };
 }
 
 export function extractVagueItems(input: string): Item[] {
@@ -593,9 +957,6 @@ function mergeCautiousItems(confirmed: Item[], unclear: Item[]): Item[] {
 
 export function extractAllItems(input: string): Item[] {
   return dedupeItems(
-    mergeCautiousItems(
-      extractConfirmedItems(input).items,
-      extractVagueItems(input),
-    ),
+    mergeCautiousItems(buildRuleItems(input), extractVagueItems(input)),
   );
 }
