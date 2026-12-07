@@ -165,6 +165,18 @@ export function SourceText({
       .map((segment) => segment.itemId),
   ).size;
   const includesReply = input.includes(REPLY_SEPARATOR);
+  const hasConfirmedHighlight = segments.some(
+    (segment) => segment.kind === 'quote' && segment.label === 'confirmed',
+  );
+  const hasUnclearHighlight = segments.some(
+    (segment) =>
+      segment.kind === 'quote' &&
+      segment.label === 'unclear' &&
+      !segment.related,
+  );
+  const hasConflict = items.some((item) => item.category === 'conflict');
+  const showLegend =
+    hasConfirmedHighlight || hasUnclearHighlight || hasConflict;
 
   return (
     <section
@@ -219,33 +231,41 @@ export function SourceText({
         </div>
       </div>
 
-      <div
-        className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted"
-        role="group"
-        aria-label="Highlight legend"
-      >
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="inline-block h-3 w-3 rounded-sm border border-line bg-confirmed-soft"
-          />
-          Confirmed
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="inline-block h-3 w-3 rounded-sm border border-line bg-unclear-soft"
-          />
-          Unclear
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="inline-block h-3 w-3 rounded-sm border border-dashed border-muted bg-transparent"
-          />
-          Also cited by a conflict
-        </span>
-      </div>
+      {showLegend ? (
+        <div
+          className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted"
+          role="group"
+          aria-label="Highlight legend"
+        >
+          {hasConfirmedHighlight ? (
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-3 w-3 rounded-sm border border-line bg-confirmed-soft"
+              />
+              Confirmed
+            </span>
+          ) : null}
+          {hasUnclearHighlight ? (
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-3 w-3 rounded-sm border border-line bg-unclear-soft"
+              />
+              Unclear
+            </span>
+          ) : null}
+          {hasConflict ? (
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-3 w-3 rounded-sm border border-dashed border-muted bg-transparent"
+              />
+              Also cited by a conflict
+            </span>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }
