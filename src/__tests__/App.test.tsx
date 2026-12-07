@@ -445,6 +445,37 @@ describe('BriefReady app', () => {
     ).toBeInTheDocument();
   });
 
+  it('changes the privacy line when AI assist is toggled', async () => {
+    const { user } = setupUser();
+    render(<App />);
+
+    expect(
+      screen.getByText(/Your text stays in this browser tab\./),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        'AI assist is on: your text is sent to an AI provider to be analysed.',
+      ),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByLabelText('AI assist'));
+
+    expect(
+      screen.getByText(
+        /AI assist is on: your text is sent to an AI provider to be analysed\./,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Your text stays in this browser tab\./),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByLabelText('AI assist'));
+
+    expect(
+      screen.getByText(/Your text stays in this browser tab\./),
+    ).toBeInTheDocument();
+  });
+
   it('merges AI suggestions when assist is enabled', async () => {
     const fetchMock = vi.fn(async () => {
       return {

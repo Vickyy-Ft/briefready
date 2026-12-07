@@ -5,6 +5,10 @@ import { EXAMPLE_REQUEST, EXAMPLES } from './examples';
 export const AI_NOTICE =
   'Your request text will be sent to an AI provider for analysis. Leave this off to keep everything in your browser.';
 
+export const PRIVACY_NOTICE_OFF = 'Your text stays in this browser tab.';
+export const PRIVACY_NOTICE_ON =
+  'AI assist is on: your text is sent to an AI provider to be analysed.';
+
 interface InputPanelProps {
   value: string;
   onChange: (value: string) => void;
@@ -91,8 +95,8 @@ export function InputPanel({
 
         <p id="request-help" className="mt-2 text-xs text-muted">
           English only: the extractor looks for English words, so requests in
-          other languages may not be recognised. Your text stays in this browser
-          tab.
+          other languages may not be recognised.{' '}
+          {aiEnabled ? PRIVACY_NOTICE_ON : PRIVACY_NOTICE_OFF}
         </p>
 
         {overLimit && !error ? (
