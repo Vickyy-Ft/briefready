@@ -51,6 +51,23 @@ describe('BriefReady app', () => {
     );
   });
 
+  it('rejects a whitespace-only request without analysing it', async () => {
+    const { user } = setupUser();
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText('Client request'), {
+      target: { value: '   \n\t  ' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Analyse' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Paste a client request before analysing.',
+    );
+    expect(
+      screen.queryByRole('tab', { name: 'Review' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('loads the example, analyses it and shows the expected counts', async () => {
     const { user } = setupUser();
     render(<App />);

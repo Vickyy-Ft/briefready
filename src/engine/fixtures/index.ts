@@ -32,6 +32,8 @@ export const LONG_REQUEST =
   longBase.repeat(repeatCount) +
   ' '.repeat(6_000 - longBase.length * repeatCount);
 
+export const OVER_LIMIT_REQUEST = `${LONG_REQUEST}x`;
+
 export const FIXTURES: Fixture[] = [
   {
     id: 'vague-website',
@@ -216,6 +218,47 @@ export const FIXTURES: Fixture[] = [
         'hosting_maintenance',
       ],
       stats: { confirmed: 0, unclear: 1, missing: 9 },
+    },
+  },
+  {
+    id: 'portfolio-symbols',
+    title: 'A portfolio request with symbols and a blank line',
+    text: 'Need a portfolio site.\n\nPlease use React & Tailwind — must load fast!',
+    expected: {
+      confirmedTitles: ['Portfolio', 'React'],
+      unclearQuotes: ['fast'],
+      missingDecisions: [
+        'pages_screens',
+        'features',
+        'content_provider',
+        'design_branding',
+        'budget',
+        'revisions',
+        'definition_of_done',
+        'hosting_maintenance',
+      ],
+      settledDecisions: ['platform_tech'],
+      stats: { confirmed: 2, unclear: 1, missing: 8 },
+    },
+  },
+  {
+    id: 'whitespace-only',
+    title: 'A whitespace-only request',
+    text: '   \n\t  ',
+    expected: {
+      confirmedTitles: [],
+      unclearQuotes: [],
+      settledDecisions: [],
+      stats: { confirmed: 0, unclear: 0, missing: 10 },
+    },
+  },
+  {
+    id: 'over-limit',
+    title: 'A request just over 6,000 characters',
+    text: OVER_LIMIT_REQUEST,
+    expected: {
+      confirmedTitles: ['Website'],
+      stats: { confirmed: 9, unclear: 0, missing: 3 },
     },
   },
   {

@@ -364,6 +364,24 @@ describe('vague words', () => {
       expect(vague?.quote?.text, input).toMatch(/^all(?: the)? features$/);
     }
   });
+
+  it('keeps offsets exact across a blank line and symbols', () => {
+    const input =
+      'Need a portfolio site.\n\nPlease use React & Tailwind — must load fast!';
+    const items = extractAllItems(input);
+    expect(items.length).toBeGreaterThan(0);
+
+    for (const item of items) {
+      if (!item.quote) continue;
+      expect(input.slice(item.quote.start, item.quote.end)).toBe(
+        item.quote.text,
+      );
+    }
+
+    const fast = items.find((item) => item.quote?.text === 'fast');
+    expect(fast?.quote?.start).toBeGreaterThan(input.indexOf('\n\n'));
+  });
+
   it('collapses similar-to wording into the brand reference', () => {
     const items = quotes('Build a store similar to Shopify');
     expect(items).toContain('similar to Shopify');
