@@ -58,11 +58,43 @@ describe('buildQuestions', () => {
     const high = analysis.questions.filter(
       (entry) => entry.priority === 'high',
     );
-    expect(high[0]?.text).toContain('Which pages or screens');
-    expect(high[1]?.text).toContain('What must it do');
-    expect(high[2]?.text).toContain('You wrote "quickly"');
+    expect(high[0]?.text).toContain('You wrote "quickly"');
+    expect(high[1]?.text).toContain('Which pages or screens');
+    expect(high[2]?.text).toContain('What must it do');
     expect(high[3]?.text).toContain('What is the budget');
     expect(high[4]?.text).toContain('How will we both know');
+  });
+
+  it('puts Unclear before Missing within a priority, then decision order', () => {
+    const questions = buildQuestions([
+      item({
+        id: 'missing-pages',
+        label: 'missing',
+        quote: null,
+        decisionKey: 'pages_screens',
+        suggestedQuestion: 'Missing pages?',
+      }),
+      item({
+        id: 'unclear-budget',
+        label: 'unclear',
+        quote: { text: 'cheap', start: 0, end: 5 },
+        decisionKey: 'budget',
+        suggestedQuestion: 'Unclear budget?',
+      }),
+      item({
+        id: 'unclear-deadline',
+        label: 'unclear',
+        quote: { text: 'soon', start: 0, end: 4 },
+        decisionKey: 'deadline',
+        suggestedQuestion: 'Unclear deadline?',
+      }),
+    ]);
+
+    expect(questions.map((entry) => entry.text)).toEqual([
+      'You wrote "soon": Unclear deadline?',
+      'You wrote "cheap": Unclear budget?',
+      'Missing pages?',
+    ]);
   });
 
   it('puts a conflict question before missing high-priority questions', () => {
@@ -121,6 +153,63 @@ describe('buildQuestions', () => {
         item({ decisionKey: undefined, suggestedQuestion: undefined }),
       ),
     ).toBe('Could you clarify what this means for the project?');
+  });
+
+  it('does not inject vague quotes that carry no context', () => {
+    for (const text of [
+      'everything',
+      'Everything',
+      'etc',
+      'and so on',
+      'some',
+      'A few',
+    ]) {
+      expect(
+        questionTextForItem(
+          item({
+            quote: { text, start: 0, end: text.length },
+            suggestedQuestion: 'What exactly?',
+          }),
+        ),
+        text,
+      ).toBe('What exactly?');
+    }
+  });
+
+  it('injects a quote only when it is 40 characters or shorter', () => {
+    const short = 'a'.repeat(40);
+    expect(
+      questionTextForItem(
+        item({
+          quote: { text: short, start: 0, end: short.length },
+          suggestedQuestion: 'What exactly?',
+        }),
+      ),
+    ).toBe(`You wrote "${short}": What exactly?`);
+
+    const long = 'b'.repeat(41);
+    expect(
+      questionTextForItem(
+        item({
+          quote: { text: long, start: 0, end: long.length },
+          suggestedQuestion: 'What exactly?',
+        }),
+      ),
+    ).toBe('What exactly?');
+  });
+
+  it('keeps the scope question generic for "everything"', () => {
+    const scope = analyze('I want a site with everything');
+    const vague = scope.items.find(
+      (entry) => entry.quote?.text === 'everything',
+    );
+    const question = scope.questions.find(
+      (entry) => entry.itemId === vague?.id,
+    );
+    expect(question?.text).toBe(
+      'What does "everything" cover? Please list what must be included.',
+    );
+    expect(question?.text).not.toContain('You wrote');
   });
 });
 

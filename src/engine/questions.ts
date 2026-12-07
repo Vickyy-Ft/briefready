@@ -9,6 +9,23 @@ const PRIORITY_RANK: Record<Priority, number> = {
 
 const FALLBACK_QUESTION = 'Could you clarify what this means for the project?';
 
+/** Quoting these back adds no context, so the question stays generic. */
+const NO_INJECTION_QUOTES = new Set([
+  'everything',
+  'etc',
+  'and so on',
+  'some',
+  'a few',
+]);
+
+const MAX_INJECTED_QUOTE_LENGTH = 40;
+
+function shouldInjectQuote(text: string): boolean {
+  const normalized = text.trim().toLowerCase();
+  if (NO_INJECTION_QUOTES.has(normalized)) return false;
+  return normalized.length <= MAX_INJECTED_QUOTE_LENGTH;
+}
+
 export function baseQuestionForItem(item: Item): string {
   const decision = item.decisionKey
     ? DECISION_BY_KEY[item.decisionKey]
@@ -19,7 +36,11 @@ export function baseQuestionForItem(item: Item): string {
 export function questionTextForItem(item: Item): string {
   const base = baseQuestionForItem(item);
 
-  if (item.label === 'unclear' && item.quote) {
+  if (
+    item.label === 'unclear' &&
+    item.quote &&
+    shouldInjectQuote(item.quote.text)
+  ) {
     return `You wrote "${item.quote.text}": ${base}`;
   }
 
@@ -40,9 +61,14 @@ function orderForItem(item: Item): number {
   return 90;
 }
 
+/** Within a priority, Unclear questions come before Missing questions. */
+function labelRank(item: Item): number {
+  return item.label === 'unclear' ? 0 : 1;
+}
+
 /**
  * One question per Unclear or Missing item, deduplicated, high priority first,
- * then by the order of the ten tracked decisions.
+ * then Unclear before Missing, then by the order of the ten tracked decisions.
  */
 export function buildQuestions(items: Item[]): Question[] {
   const candidates = items
@@ -57,6 +83,9 @@ export function buildQuestions(items: Item[]): Question[] {
   candidates.sort((a, b) => {
     const byPriority = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
     if (byPriority !== 0) return byPriority;
+
+    const byLabel = labelRank(a.item) - labelRank(b.item);
+    if (byLabel !== 0) return byLabel;
 
     const byDecision = orderForItem(a.item) - orderForItem(b.item);
     if (byDecision !== 0) return byDecision;
