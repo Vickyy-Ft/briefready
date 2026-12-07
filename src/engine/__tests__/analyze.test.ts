@@ -6,6 +6,10 @@ import {
   itemQuoteIsValid,
   REPLY_SEPARATOR,
 } from '../analyze';
+import {
+  BARE_APP_PLATFORM_MISSING_TEXT,
+  BARE_APP_PLATFORM_QUESTION,
+} from '../decisions';
 import { verifyQuote } from '../verify';
 import type { Item } from '../types';
 
@@ -82,6 +86,34 @@ describe('analyze', () => {
     });
     expect(analysis.items.every((item) => item.label === 'missing')).toBe(true);
     expect(analysis.questions).toHaveLength(10);
+  });
+
+  it('asks whether a bare app is mobile, web or both', () => {
+    const analysis = analyze('Build an app');
+    const platform = analysis.items.find(
+      (item) =>
+        item.label === 'missing' && item.decisionKey === 'platform_tech',
+    );
+    expect(platform?.reason).toBe(BARE_APP_PLATFORM_MISSING_TEXT);
+    expect(
+      analysis.questions.find((question) => question.itemId === platform?.id)
+        ?.text,
+    ).toBe(BARE_APP_PLATFORM_QUESTION);
+  });
+
+  it('keeps the default platform question for a mobile app', () => {
+    const analysis = analyze('Build a mobile app');
+    const platform = analysis.items.find(
+      (item) =>
+        item.label === 'missing' && item.decisionKey === 'platform_tech',
+    );
+    expect(platform?.reason).toBe(
+      'Not stated: the platform or technology to use.',
+    );
+    expect(
+      analysis.questions.find((question) => question.itemId === platform?.id)
+        ?.text,
+    ).toBe('Is there a required platform, framework or hosting environment?');
   });
 
   it('drops an unverifiable item before display and still resolves decisions', () => {

@@ -15,6 +15,11 @@ export interface DecisionDefinition {
 const confirmed = (item: Item): boolean => item.label === 'confirmed';
 const quoteText = (item: Item): string => item.quote?.text ?? '';
 
+export const BARE_APP_PLATFORM_QUESTION =
+  'Should this be a mobile app (iPhone/Android), a web app, or both?';
+export const BARE_APP_PLATFORM_MISSING_TEXT =
+  'Not stated: whether this is a mobile app, a web app or both.';
+
 export const DECISIONS: DecisionDefinition[] = [
   {
     key: 'pages_screens',

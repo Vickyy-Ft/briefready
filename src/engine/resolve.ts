@@ -1,4 +1,9 @@
-import { DECISION_BY_KEY, DECISIONS } from './decisions';
+import {
+  BARE_APP_PLATFORM_MISSING_TEXT,
+  BARE_APP_PLATFORM_QUESTION,
+  DECISION_BY_KEY,
+  DECISIONS,
+} from './decisions';
 import type { DecisionKey, Item } from './types';
 
 /**
@@ -39,6 +44,12 @@ export function resolveDecisions(items: Item[]): Item[] {
       /logo/i.test(item.title) &&
       /exclud/i.test(item.title),
   );
+  const bareApp = kept.some(
+    (item) =>
+      item.label === 'confirmed' &&
+      item.category === 'deliverable' &&
+      /^(?:app|application)$/i.test(item.quote?.text.trim() ?? ''),
+  );
 
   for (const decision of DECISIONS) {
     if (settled.has(decision.key)) continue;
@@ -46,9 +57,15 @@ export function resolveDecisions(items: Item[]): Item[] {
     if (existingMissing.has(decision.key)) continue;
 
     const suggestedQuestion =
-      decision.key === 'design_branding' && logoExcluded
-        ? 'You ruled out a logo. What brand colours, fonts or visual references should be used, and is design included?'
-        : decision.question;
+      decision.key === 'platform_tech' && bareApp
+        ? BARE_APP_PLATFORM_QUESTION
+        : decision.key === 'design_branding' && logoExcluded
+          ? 'You ruled out a logo. What brand colours, fonts or visual references should be used, and is design included?'
+          : decision.question;
+    const reason =
+      decision.key === 'platform_tech' && bareApp
+        ? BARE_APP_PLATFORM_MISSING_TEXT
+        : decision.missingText;
 
     output.push({
       id: `missing-${decision.key}`,
@@ -57,7 +74,7 @@ export function resolveDecisions(items: Item[]): Item[] {
       decisionKey: decision.key,
       title: decision.label,
       quote: null,
-      reason: decision.missingText,
+      reason,
       source: 'rules',
       origin: 'request',
       suggestedQuestion,

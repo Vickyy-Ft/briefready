@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import {
+  BARE_APP_PLATFORM_MISSING_TEXT,
+  BARE_APP_PLATFORM_QUESTION,
+} from '../decisions';
 import { resolveDecisions } from '../resolve';
 import type { DecisionKey, Item, Label } from '../types';
 
@@ -128,6 +132,42 @@ describe('resolveDecisions', () => {
     );
     expect(design?.suggestedQuestion).toBe(
       'You ruled out a logo. What brand colours, fonts or visual references should be used, and is design included?',
+    );
+  });
+
+  it('tailors the platform question when the deliverable is a bare app', () => {
+    const result = resolveDecisions([
+      base('confirmed', {
+        category: 'deliverable',
+        title: 'App',
+        quote: { text: 'app', start: 0, end: 3 },
+      }),
+    ]);
+    const platform = result.find(
+      (item) =>
+        item.label === 'missing' && item.decisionKey === 'platform_tech',
+    );
+    expect(platform?.suggestedQuestion).toBe(BARE_APP_PLATFORM_QUESTION);
+    expect(platform?.reason).toBe(BARE_APP_PLATFORM_MISSING_TEXT);
+  });
+
+  it('keeps the default platform question for a qualified app', () => {
+    const result = resolveDecisions([
+      base('confirmed', {
+        category: 'deliverable',
+        title: 'Mobile app',
+        quote: { text: 'mobile app', start: 0, end: 10 },
+      }),
+    ]);
+    const platform = result.find(
+      (item) =>
+        item.label === 'missing' && item.decisionKey === 'platform_tech',
+    );
+    expect(platform?.suggestedQuestion).toBe(
+      'Is there a required platform, framework or hosting environment?',
+    );
+    expect(platform?.reason).toBe(
+      'Not stated: the platform or technology to use.',
     );
   });
 
