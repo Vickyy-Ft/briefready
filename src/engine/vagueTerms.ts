@@ -14,17 +14,15 @@ export interface VagueTerm {
 }
 
 const styleReason =
-  'The request uses a taste word that different people read differently.';
-const scopeReason =
-  'The request uses a scope word without saying what is included.';
-const timeReason =
-  'The request gives a speed word rather than a date or duration.';
+  "is a style word; it doesn't say what the design should look like.";
+const scopeReason = "is a scope word; it doesn't say what is included.";
+const timeReason = "is a speed word; it isn't a date or duration.";
 const timeQuestion =
   'What is the exact deadline (date), and are there milestones?';
-const budgetReason =
-  'The request describes a budget in relative terms, not a figure.';
+const budgetReason = "is relative; it isn't a figure.";
 const budgetQuestion = 'What is the budget or price range for this work?';
-const qualityReason = 'The request uses a quality word without a test for it.';
+const qualityReason =
+  "is a quality word; it doesn't say how it will be measured.";
 
 /**
  * Common references the extractor can recognise after "like" or "similar to".

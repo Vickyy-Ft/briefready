@@ -303,13 +303,52 @@ describe('vague words', () => {
     ).toBe(false);
     const vague = items.find((item) => item.label === 'unclear');
     expect(vague?.quote?.text).toBe('like Shopify');
-    expect(vague?.reason).toContain('platform');
+    expect(vague?.reason).toBe(
+      '"like Shopify" is a style word; it doesn\'t say what the design should look like.',
+    );
   });
 
   it('collapses similar-to wording into the brand reference', () => {
     const items = quotes('Build a store similar to Shopify');
     expect(items).toContain('similar to Shopify');
     expect(items).not.toContain('similar to');
+  });
+
+  it('writes one short reason that follows the quoted word', () => {
+    const cases: Array<[string, string, string]> = [
+      [
+        'Build a modern website',
+        'modern',
+        '"modern" is a style word; it doesn\'t say what the design should look like.',
+      ],
+      [
+        'Build a simple website',
+        'simple',
+        '"simple" is a scope word; it doesn\'t say what is included.',
+      ],
+      [
+        'Build a website quickly',
+        'quickly',
+        '"quickly" is a speed word; it isn\'t a date or duration.',
+      ],
+      [
+        'Build a website with a low budget',
+        'low budget',
+        '"low budget" is relative; it isn\'t a figure.',
+      ],
+      [
+        'Build a robust website',
+        'robust',
+        '"robust" is a quality word; it doesn\'t say how it will be measured.',
+      ],
+    ];
+
+    for (const [input, quote, reason] of cases) {
+      const vague = analyze(input).items.find(
+        (item) => item.quote?.text === quote,
+      );
+      expect(vague?.reason, quote).toBe(reason);
+    }
   });
 
   it('handles "as soon as possible" without also quoting "soon"', () => {

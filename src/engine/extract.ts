@@ -805,7 +805,7 @@ function buildVagueItems(input: string): Item[] {
                 ? 'Budget wording'
                 : 'Quality wording',
       quote,
-      reason: `The request uses the vague term "${match.text}". ${match.term.reason}`,
+      reason: `"${match.text}" ${match.term.reason}`,
       source: 'rules',
       origin: 'request',
       suggestedQuestion: match.term.question,
@@ -926,12 +926,12 @@ export function extractVagueItems(input: string): Item[] {
 
 /**
  * When a Confirmed match and an Unclear match cover the same text, the more
- * cautious label wins and the reasons are merged. "Like Shopify" is the main
- * real case: it is a comparison, not a platform choice.
+ * cautious label wins. "Like Shopify" is the main real case: it is a
+ * comparison, not a platform choice. The Unclear card keeps its single
+ * dictionary reason so the wording stays short and predictable.
  */
 function mergeCautiousItems(confirmed: Item[], unclear: Item[]): Item[] {
   const dropped = new Set<string>();
-  const extraReasons = new Map<string, string[]>();
 
   for (const vague of unclear) {
     if (!vague.quote) continue;
@@ -939,19 +939,12 @@ function mergeCautiousItems(confirmed: Item[], unclear: Item[]): Item[] {
       if (!item.quote) continue;
       if (!rangesOverlap(item.quote, vague.quote)) continue;
       dropped.add(item.id);
-      const reasons = extraReasons.get(vague.id) ?? [];
-      if (!reasons.includes(item.reason)) reasons.push(item.reason);
-      extraReasons.set(vague.id, reasons);
     }
   }
 
   return [
     ...confirmed.filter((item) => !dropped.has(item.id)),
-    ...unclear.map((item) => {
-      const reasons = extraReasons.get(item.id);
-      if (!reasons || reasons.length === 0) return item;
-      return { ...item, reason: `${item.reason} ${reasons.join(' ')}`.trim() };
-    }),
+    ...unclear,
   ];
 }
 
