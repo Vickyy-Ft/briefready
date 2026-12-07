@@ -1,6 +1,6 @@
 # BriefReady — Round 2 Submission Pack
 
-Prepared for **Team BriefReady (F12)** · CodeAstra India 2026 · 6 December 2026.
+Prepared for **Team BriefReady (F12)** · CodeAstra India 2026 · 7 December 2026.
 
 Only the team leader, **Vignesh K**, submits. The links below are the final public links unless marked `TODO`.
 
@@ -105,11 +105,11 @@ Round 1 described a local prototype with deployment still to do. Round 2 is publ
 - 4 Playwright tests pass: full paste-to-copy flow, example gallery and decision coverage, keyboard-only flow, and axe WCAG 2.2 A/AA accessibility scan.
 - Engine coverage: 97.45% statements, 92.16% branches, 100% functions, 97.45% lines.
 - Lint, strict typecheck and production build pass.
-- GitHub Actions CI passed on commit ae2354d.
+- GitHub Actions CI passed on commit ae8e770.
 - Live production deployment checked in a private window; rules-only flow works without sign-in.
 - Deployed /api/analyze returns 405 for GET; POST returns 200 with the production Groq key and a controlled error without it. The UI keeps the full rules result on any AI failure.
 - Manual light/dark and narrow-mobile screenshots, print-media spot check and Lighthouse 100 accessibility / best practices / SEO spot checks.
-- The deployed Groq path was verified on 5–6 December 2026: /api/analyze returned 200 with schema-valid suggestions, and the browser AI toggle completed without console errors while preserving the rules result. The key is stored only as a sensitive Vercel variable.
+- The deployed Groq path was verified on 6–7 December 2026: /api/analyze returned 200 with schema-valid suggestions, and the browser AI toggle completed without console errors while preserving the rules result. On the final build, the rules-confirmed "login" stayed authoritative and the AI quote "login and SMS alerts" contributed only "SMS alerts"; a generic "Build a" prefix was discarded. The key is stored only as a sensitive Vercel variable.
 ```
 
 ### Known limitations

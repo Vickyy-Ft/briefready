@@ -17,7 +17,7 @@ npm run build
 
 ## Current results
 
-Last verified: 6 December 2026.
+Last verified: 7 December 2026.
 
 | Check                   | Result                                                                               |
 | ----------------------- | ------------------------------------------------------------------------------------ |
@@ -95,7 +95,7 @@ The API function is tested separately for POST-only handling, same-origin checks
 
 A live Groq call was also run manually on 4 December 2026 through the real handler using the OpenAI-compatible adapter (`LLM_PROVIDER=openai`, `LLM_BASE_URL=https://api.groq.com/openai/v1`, `LLM_MODEL=openai/gpt-oss-120b`). It returned HTTP 200 with exact quotes. A second request produced one AI-suggested constraint in the UI while the rules result stayed authoritative; the key was supplied only through the process environment and was not written to the repository.
 
-On 5 December 2026 the same Groq adapter was configured in Production as a sensitive `LLM_API_KEY` and the project was redeployed. The deployed `POST /api/analyze` returned HTTP 200 with three schema-valid suggestions. In the browser, those suggestions overlapped existing rules evidence; the then-current merge dropped whole overlapping suggestions, so the UI showed “AI assist found no extra details. The rules-only result is shown.” with no console errors. The merge was subsequently refined to keep the uncovered remainder of a partially overlapping quote, with regression tests for both the exact-overlap and partial-overlap cases. The final production build was re-checked after that change. The key is stored only in Vercel and is not in the repository or PDF.
+On 5 December 2026 the same Groq adapter was configured in Production as a sensitive `LLM_API_KEY` and the project was redeployed. The deployed `POST /api/analyze` returned HTTP 200 with three schema-valid suggestions. In the browser, those suggestions overlapped existing rules evidence; the then-current merge dropped whole overlapping suggestions, so the UI showed “AI assist found no extra details. The rules-only result is shown.” with no console errors. The merge was subsequently refined to keep the uncovered remainder of a partially overlapping quote, with regression tests for both the exact-overlap and partial-overlap cases. On 7 December 2026 the final production build was re-checked with the request “Build a website with login and SMS alerts.”: the rules-confirmed “login” stayed authoritative, the AI quote contributed only “SMS alerts”, the generic “Build a” prefix was discarded, and the browser reported no console errors. The key is stored only in Vercel and is not in the repository or PDF.
 
 Before the production key was configured, the deployed handler returned a controlled `503` for a same-origin `POST`. That missing-configuration path remains covered by tests and degrades gracefully without breaking the rules flow.
 
@@ -121,7 +121,7 @@ An additional manual Lighthouse audit on 4 December 2026 scored 100 for Accessib
 
 ## Manual review checklist
 
-Completed spot checks on 4–5 December 2026:
+Completed spot checks on 4–7 December 2026:
 
 - [x] Chromium print-media emulation: app shell hidden, print sheet visible, and the brief, checklist and questions all present.
 - [x] Light and dark desktop screenshots plus a narrow mobile screenshot captured from the current build (see the README).
@@ -132,6 +132,7 @@ Completed spot checks on 4–5 December 2026:
 - [x] The final `master` commit passed the GitHub Actions CI workflow and was deployed to production; the public bundle hash matched the verified build.
 - [x] Deployed API method gate and missing-key fallback verified before the production key was configured.
 - [x] Production Groq call verified through the deployed endpoint and browser UI on 5 December 2026; the key is a sensitive Vercel variable.
+- [x] Final production AI merge re-checked on 7 December 2026: exact rules evidence was preserved, only the meaningful non-overlapping remainder was added, and the generic prefix was dropped.
 - [x] Review, brief, questions, mobile, coverage and example screenshots refreshed from the deployed production build; the AI assist screenshot remains from the local live-provider test.
 
 TODO (team): complete and record evidence for:
