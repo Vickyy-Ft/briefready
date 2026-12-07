@@ -779,7 +779,13 @@ function buildVagueItems(input: string): Item[] {
   }
 
   const items: Item[] = accepted.map((match) => {
-    const quote = makeQuote(input, match.start, match.end);
+    const inner = match.term.quotePattern
+      ? findAll(match.text, match.term.quotePattern)[0]
+      : undefined;
+    const start = inner ? match.start + inner.start : match.start;
+    const end = inner ? match.start + inner.end : match.end;
+    const text = inner ? inner.text : match.text;
+    const quote = makeQuote(input, start, end);
     const category: Category =
       match.term.group === 'budget'
         ? 'budget'
@@ -790,7 +796,7 @@ function buildVagueItems(input: string): Item[] {
             : 'constraint';
 
     return {
-      id: `vague-${match.term.id}-${match.start}-${match.end}`,
+      id: `vague-${match.term.id}-${start}-${end}`,
       label: 'unclear',
       category,
       decisionKey: match.term.linksTo,
@@ -805,7 +811,7 @@ function buildVagueItems(input: string): Item[] {
                 ? 'Budget wording'
                 : 'Quality wording',
       quote,
-      reason: `"${match.text}" ${match.term.reason}`,
+      reason: `"${text}" ${match.term.reason}`,
       source: 'rules',
       origin: 'request',
       suggestedQuestion: match.term.question,

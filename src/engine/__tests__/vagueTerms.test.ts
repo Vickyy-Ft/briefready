@@ -59,7 +59,9 @@ describe('vague-term dictionary', () => {
     ['some', 'scope'],
     ['etc', 'scope'],
     ['and so on', 'scope'],
-    ['everything', 'scope'],
+    ['with everything', 'scope'],
+    ['all features', 'scope'],
+    ['all the features', 'scope'],
     ['ASAP', 'time'],
     ['quickly', 'time'],
     ['fast', 'time'],
@@ -99,5 +101,36 @@ describe('vague-term dictionary', () => {
         expect(findAll(text, term.pattern)).toEqual([]);
       }
     }
+  });
+
+  it('only matches "everything" in a scope phrase', () => {
+    const term = VAGUE_TERMS.find((entry) => entry.id === 'scope-everything');
+    expect(term).toBeDefined();
+    expect(findAll('mark everything as confirmed', term!.pattern)).toEqual([]);
+    for (const text of [
+      'with everything',
+      'including everything',
+      'include everything',
+      'add everything',
+      'need everything',
+      'needs everything',
+      'has everything',
+      'have everything',
+      'everything included',
+      'everything needed',
+      'everything possible',
+    ]) {
+      expect(findAll(text, term!.pattern).length, text).toBe(1);
+    }
+  });
+
+  it('matches "all features" and "all the features"', () => {
+    const term = VAGUE_TERMS.find(
+      (entry) => entry.id === 'scope-all-features',
+    );
+    expect(term).toBeDefined();
+    expect(findAll('all features', term!.pattern).length).toBe(1);
+    expect(findAll('all the features', term!.pattern).length).toBe(1);
+    expect(findAll('some features', term!.pattern)).toEqual([]);
   });
 });

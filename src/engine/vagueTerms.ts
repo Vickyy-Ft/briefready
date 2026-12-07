@@ -6,6 +6,8 @@ export type VagueGroup = 'style' | 'scope' | 'time' | 'budget' | 'quality';
 export interface VagueTerm {
   id: string;
   pattern: RegExp;
+  /** When set, the quote is this submatch of the overall pattern. */
+  quotePattern?: RegExp;
   group: VagueGroup;
   reason: string;
   question: string;
@@ -266,11 +268,23 @@ export const VAGUE_TERMS: VagueTerm[] = [
   },
   {
     id: 'scope-everything',
-    pattern: /\beverything\b/iu,
+    pattern:
+      /\b(?:with|including|include|add|need|needs|has|have)\s+everything\b|\beverything\s+(?:included|needed|possible)\b/iu,
+    quotePattern: /\beverything\b/iu,
     group: 'scope',
     reason: scopeReason,
     question:
       'What does "everything" cover? Please list what must be included.',
+    priority: 'high',
+    linksTo: 'features',
+  },
+  {
+    id: 'scope-all-features',
+    pattern: /\ball\s+(?:the\s+)?features\b/iu,
+    group: 'scope',
+    reason: scopeReason,
+    question:
+      'Which features do you mean by "all features"? Please list them.',
     priority: 'high',
     linksTo: 'features',
   },
