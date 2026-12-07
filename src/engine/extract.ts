@@ -39,6 +39,54 @@ const DELIVERABLE_RULES: ExtractRule[] = [
   reason: 'The request names this deliverable.',
 }));
 
+const DELIVERABLE_MODIFIERS = new Set([
+  'online',
+  'mobile',
+  'web',
+  'personal',
+  'business',
+  'company',
+  'custom',
+  'ecommerce',
+  'e-commerce',
+  'static',
+  'single-page',
+  'one-page',
+  'multi-page',
+]);
+
+/**
+ * Include up to two modifier words immediately before a deliverable, so
+ * "online shop" is quoted as "online shop" rather than "shop". Offsets still
+ * address the original input.
+ */
+function extendDeliverableStart(input: string, start: number): number {
+  let nextStart = start;
+  let added = 0;
+
+  while (added < 2) {
+    let cursor = nextStart;
+    while (cursor > 0 && /\s/.test(input[cursor - 1] ?? '')) cursor -= 1;
+    if (cursor === nextStart) break;
+
+    let wordStart = cursor;
+    while (
+      wordStart > 0 &&
+      /[A-Za-z-]/.test(input[wordStart - 1] ?? '')
+    ) {
+      wordStart -= 1;
+    }
+
+    const word = input.slice(wordStart, cursor).toLowerCase();
+    if (!DELIVERABLE_MODIFIERS.has(word)) break;
+
+    nextStart = wordStart;
+    added += 1;
+  }
+
+  return nextStart;
+}
+
 const FEATURE_RULES: ExtractRule[] = [
   ['Login', /\blog(?:\s|-)?in\b/iu],
   ['Sign-up', /\bsign(?:\s|-)?up\b/iu],
@@ -603,9 +651,13 @@ function buildRuleItems(input: string): Item[] {
       match.rule === DESIGN_RULE ||
       match.negated ||
       match.hedged;
+    const quoteStart =
+      match.rule.category === 'deliverable'
+        ? extendDeliverableStart(input, match.start)
+        : match.start;
     const quote = makeQuote(
       input,
-      match.start,
+      quoteStart,
       match.end,
       120,
       needsClause ? 'clause' : 'phrase',

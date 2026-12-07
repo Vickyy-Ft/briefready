@@ -55,6 +55,28 @@ describe('deliverable extraction', () => {
     expect(result).toContain('Web app');
     expect(result).not.toContain('App');
   });
+
+  it('includes up to two modifiers immediately before a deliverable', () => {
+    const cases: Array<[string, string]> = [
+      ['Build an online shop', 'online shop'],
+      ['Build a custom online shop', 'custom online shop'],
+      ['Build a personal portfolio', 'personal portfolio'],
+      ['Build a static website', 'static website'],
+      ['Build a multi-page website', 'multi-page website'],
+      ['Build an e-commerce store', 'e-commerce store'],
+    ];
+
+    for (const [input, expected] of cases) {
+      const item = analyze(input).items.find(
+        (entry) =>
+          entry.label === 'confirmed' && entry.quote?.text === expected,
+      );
+      expect(item, input).toBeDefined();
+      if (item?.quote) {
+        expect(input.slice(item.quote.start, item.quote.end)).toBe(expected);
+      }
+    }
+  });
 });
 
 describe('feature extraction', () => {
