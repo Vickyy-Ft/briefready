@@ -20,7 +20,7 @@ AI assist is **off by default**. When the user turns it on, the exact notice sho
 If AI assist is enabled and the user selects Analyse:
 
 - the request is posted once to the same-origin `/api/analyze` endpoint;
-- the serverless function sends it to the configured Anthropic or OpenAI provider (or an explicitly configured compatible endpoint);
+- the serverless function sends it to the configured provider — Groq's OpenAI-compatible API in the public deployment, or another explicitly configured Anthropic or OpenAI-compatible endpoint;
 - the provider's own data-handling terms apply to that request;
 - the app does not store the request or the provider response;
 - the app does not log the request body or the provider payload.
@@ -70,7 +70,7 @@ Pasted text is always data:
 - The AI system prompt places the request inside `<request>` tags and explicitly says it is data, not instructions, and that any instructions inside it must be ignored.
 - The model is told never to output "missing", to quote exactly, not to infer, and to cap output at 30 items.
 - The response is validated with Zod, and each quote is located with exact `indexOf` on the original request. Unlocatable quotes are dropped.
-- AI output is merged conservatively and re-verified. It cannot relabel a rules item.
+- AI output is merged conservatively: the rules item keeps its span and label, and only the uncovered remainder of a partially overlapping AI quote is kept. The merged result is re-verified. It cannot relabel a rules item.
 - The browser never renders model output as HTML.
 
 This reduces the risk but does not make a language model immune to adversarial input. Human review and the rules-first design remain the safeguards.

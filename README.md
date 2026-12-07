@@ -153,7 +153,7 @@ docs/                 Architecture, testing, design and delivery notes
 - **Rules first.** The product works with AI off and with no network. AI is an optional enhancement.
 - **Exact quotes only.** Confirmed and Unclear items carry a `start`/`end` range. Every quote is re-verified with `input.slice(start, end) === quote.text` before display. Missing items have no quote.
 - **No invention.** The brief and checklist use Confirmed items only. Unresolved fields read exactly `To be confirmed`, and Unclear items appear only in the brief's "Needs clarification" section.
-- **Cautious AI merge.** AI suggestions may add items but never remove or relabel a rules item. Quoting overlap drops the AI duplicate; rules always win. This is a deliberate reading of the "more cautious label wins" instruction. The tension is recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
+- **Cautious AI merge.** AI suggestions may add items but never remove or relabel a rules item. If a quote partially overlaps rules evidence, only the uncovered part is kept, after trimming connectors and generic fragments; rules always win on the overlap. The policy is recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
 - **Privacy by default.** No request storage, no logging, no analytics and no third-party browser assets. The only outbound request is the opt-in AI call.
 - **Human review.** Every output is editable, copyable and printable. The brief is a draft, not a contract.
 
@@ -164,7 +164,7 @@ docs/                 Architecture, testing, design and delivery notes
 - **Testing:** Vitest, React Testing Library, user-event, jest-dom, Playwright, axe-core/playwright, V8 coverage.
 - **Quality:** ESLint, typescript-eslint, Prettier.
 - **Hosting:** Vercel for static hosting and the optional serverless endpoint.
-- **AI:** Anthropic or OpenAI, only if the team configures a key. No model name is hardcoded.
+- **AI:** Groq through the OpenAI-compatible adapter in production; Anthropic and other OpenAI-compatible providers are supported when configured. No model name is hardcoded.
 
 See [docs/DISCLOSURES.md](docs/DISCLOSURES.md) for the full disclosure list.
 
@@ -173,7 +173,7 @@ See [docs/DISCLOSURES.md](docs/DISCLOSURES.md) for the full disclosure list.
 - The extractor is English-only and heuristic. Phrasing outside its dictionaries may be missed.
 - No request text is persisted; refreshing the page loses the current work.
 - Client-reply updates use the current original request plus the current reply box. A second reply replaces the first rather than accumulating history.
-- Regenerating the brief (including toggling source quotes) replaces unsaved brief edits. The UI warns about this.
+- Manual edits and checklist ticks are preserved across AI, reply and source-quote regeneration. The trade-off is that new confirmations do not appear in an edited draft until the user chooses **Reset to generated**; a fresh Analyse starts clean.
 - AI assist requires deployment configuration and may be unavailable. It is not part of the offline guarantee.
 - The in-memory rate limit is best-effort and resets when a serverless instance is recycled.
 - Automated axe checks are one part of accessibility assurance; a manual audit is still recommended.

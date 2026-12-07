@@ -15,7 +15,7 @@ Today the freelancer copies a message and waits for an answer. Round 3 would add
 
 ### 2. Versioned brief workspace and change tracking
 
-Today a client reply updates the current brief and replaces the previous draft. Round 3 would keep explicit, local-first versions with a short diff: what became Confirmed, what is still Unclear, and which unanswered questions remain.
+Today a client reply updates the current brief in place, and there is no history of earlier versions. Round 3 would keep explicit, local-first versions with a short diff: what became Confirmed, what is still Unclear, and which unanswered questions remain.
 
 - **Why:** Freelancers need to know what changed between the first call, the reply and the final scope, especially before revising a quote.
 - **Guardrails:** No silent storage; versions are created only by an explicit save; request text never leaves the browser unless the user opts in to AI; every version preserves the original quotes.

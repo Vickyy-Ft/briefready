@@ -34,15 +34,15 @@ This file records ambiguous product and engineering choices, including trade-off
 
 **Trade-off:** Related quotes can overlap primary quotes from other items. The source panel draws them only when they do not collide with a primary highlight; the card still lists them.
 
-## 5. AI overlap: rules win; drop the overlapping AI item
+## 5. AI overlap: rules stay authoritative; keep the uncovered remainder
 
-**Decision:** AI items may be added when they do not overlap a rules range. If an AI item overlaps a rules item, the AI item is dropped. The rules item is never removed or relabelled. After merge, `finalizeAnalysis` re-verifies and re-resolves decisions.
+**Decision:** AI items may be added when they do not overlap a rules range. When an AI quote partially overlaps a rules quote, subtract the rules ranges and keep the longest meaningful remainder after trimming edge punctuation and connectors and dropping generic fragments such as "Build a". If the whole quote is covered, drop the AI item. The rules item is never removed or relabelled. After merge, `finalizeAnalysis` re-verifies and re-resolves decisions.
 
-**Why:** The brief says both "AI items may be added but never remove or relabel rules-engine items" and "On overlap the more cautious label wins." Read literally together, those can conflict: replacing a Confirmed rules item with an Unclear AI item would be a relabel. The "never relabel" guarantee is stronger and is listed as a hard requirement, so the safer implementation keeps the rules item and discards the overlapping AI suggestion.
+**Why:** The hard guarantee is "never relabel a rules item". Discarding a whole AI clause because one word overlaps loses useful detail: for "login and SMS alerts", the rules engine already confirms "login", but "SMS alerts" is a new feature. Keeping only the uncovered part preserves the guarantee and the detail.
 
-**Trade-off:** A genuinely more cautious AI reading of exactly the same span is not surfaced. The rules engine already emits Unclear items for vague wording it detects, so most cautious readings should already exist. If the team later prefers "cautious label wins", the change must preserve the rules item's identity/quote and be covered by merge tests; merely replacing it would violate the "never relabel" rule.
+**Trade-off:** The AI item may quote a narrower span than the provider returned, and a generic remnant can look trivial. The merge trims connectors and rejects quotes made only of generic verbs or articles; the UI still marks the item AI-suggested so the user can reject it. Tests cover exact overlap, partial overlap and generic-prefix removal.
 
-**Alternative considered:** Attach the AI reason to the rules item without changing its label. Rejected for now because it mixes provenance and complicates the AI badge.
+**Alternative considered:** Drop the whole overlapping item. Rejected because it discards distinct details that the rules engine did not cover.
 
 ## 6. AI categories are mapped, not trusted
 
@@ -60,13 +60,13 @@ This file records ambiguous product and engineering choices, including trade-off
 
 **Trade-off:** A second update starts from the current original request and the current reply box, not from the previous combined conversation. Accumulating replies would require a conversation model and more complex offset tracking. The limitation is documented in the UI copy and the README.
 
-## 8. Source-quote toggle regenerates and discards unsaved edits
+## 8. Manual edits survive regeneration; Reset to generated is explicit
 
-**Decision:** Toggling "Show source quotes" regenerates the brief from the analysis and replaces the current draft. The UI warns about this next to the toggle. "Reset to generated" restores the current generated version.
+**Decision:** Brief, checklist and question edits and checklist tick states are kept when source quotes are toggled, AI assist completes or a client reply updates the review. The UI marks the output as edited and offers Reset to generated. A fresh Analyse or loading another example starts clean.
 
-**Why:** The brief is generated Markdown, and the toggle changes every filled line that has a source. Trying to patch user-edited text would be unreliable and could break the rule that filled lines contain verbatim quotes.
+**Why:** Silently replacing typed work is a data-loss bug, especially after a client reply. The generated output is still recoverable in one action, so the user chooses when to accept the new analysis.
 
-**Trade-off:** Unsaved edits can be lost. The warning is deliberate; a future version could keep separate generated/edited buffers.
+**Trade-off:** New confirmations do not appear in an edited draft until the user resets it. The UI says this explicitly; preserving work is the safer default.
 
 ## 9. The brief has no quantity section
 

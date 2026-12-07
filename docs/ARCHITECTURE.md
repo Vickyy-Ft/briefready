@@ -121,7 +121,7 @@ Status: Draft. Built only from details stated in the client's request. Items mar
 
 The Overview uses deliverable quotes. Deliverables, features, platform/constraints, timeline, responsibilities, budget and definition-of-done sections use Confirmed quotes. If a section has no Confirmed item, it reads exactly `To be confirmed`. Unclear and Missing items appear only under Needs clarification, with their reason and question.
 
-`showSourceQuotes` adds `(from request: "…")` inline references. Toggling it regenerates the brief and therefore replaces unsaved edits; the UI warns before the action and the generated version remains recoverable through Reset to generated.
+`showSourceQuotes` adds `(from request: "…")` inline references. Toggling it regenerates the brief; manual brief, checklist and question edits and checklist tick states are preserved, the output is marked as edited, and **Reset to generated** restores the regenerated version. A fresh Analyse or loading another example starts clean.
 
 ## Client-reply update
 
@@ -178,18 +178,20 @@ Provider model names are never hardcoded. Missing configuration returns a 503, w
 
 `src/ai/merge.ts` keeps the rules result authoritative:
 
-1. If an AI item's range exactly matches a rules range, drop the AI item.
-2. If an AI item's range overlaps any rules range, drop the AI item.
-3. Otherwise, deduplicate by label/category/quote and add it.
-4. Re-run `finalizeAnalysis`, which re-verifies quotes and re-resolves decisions.
+1. Locate every returned quote exactly; drop any quote that is not found.
+2. If an AI item is wholly covered by rules ranges, drop the AI item.
+3. If an AI item partially overlaps rules ranges, subtract the rules ranges and keep the longest meaningful remainder after trimming edge punctuation and connectors and rejecting generic fragments such as "Build a". If no meaningful remainder survives, drop the item.
+4. Deduplicate by label/category/quote and add the item.
+5. Re-run `finalizeAnalysis`, which re-verifies quotes and re-resolves decisions.
 
-This means AI can add a detail the rules missed, or settle a Missing decision if the confirmed quote satisfies the decision predicate. It cannot remove, relabel or overwrite a rules item. The build brief also says "the more cautious label wins" on overlap. The implementation chooses "rules item is never relabelled" and drops the overlapping AI item instead; the ambiguity and rationale are documented in [DECISIONS.md](DECISIONS.md).
+This means AI can add a detail the rules missed, or settle a Missing decision if the confirmed quote satisfies the decision predicate. It cannot remove, relabel or overwrite a rules item; the rules item keeps its span and label. The build brief also says "the more cautious label wins" on overlap. The implementation chooses "rules item is never relabelled" and retains only the uncovered AI detail; the ambiguity and rationale are documented in [DECISIONS.md](DECISIONS.md).
 
 ## UI state
 
 `App.tsx` owns:
 
 - `input`, `analysis`, `brief`, `checklist`, `questions`;
+- manual-edit flags for the brief, checklist and questions, plus checklist tick states;
 - the active tab, review filter and selected item;
 - the selected example and derived decision coverage;
 - AI toggle/status and request token;
