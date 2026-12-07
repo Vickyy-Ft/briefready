@@ -45,16 +45,18 @@ export function ItemCard({ item, selected, onSelect }: ItemCardProps) {
       <h3 className="mt-2 text-base font-semibold text-ink">{item.title}</h3>
 
       {item.quote ? (
-        <blockquote className="mt-2 border-l-4 border-line pl-3 text-sm leading-6 text-ink">
-          “{item.quote.text}”
-        </blockquote>
+        <>
+          <blockquote className="mt-2 border-l-4 border-line pl-3 text-sm leading-6 text-ink">
+            “{item.quote.text}”
+          </blockquote>
+          <p className="mt-2 text-sm leading-6 text-muted">{item.reason}</p>
+        </>
       ) : (
-        <p className="mt-2 text-sm leading-6 text-muted">
-          No quote. The request does not answer this point.
-        </p>
+        <div className="mt-2 flex flex-wrap items-start gap-2 text-sm leading-6 text-muted">
+          <span className="badge badge-neutral">No quote</span>
+          <p className="min-w-0 flex-1">{item.reason}</p>
+        </div>
       )}
-
-      <p className="mt-2 text-sm leading-6 text-muted">{item.reason}</p>
 
       {item.relatedQuotes && item.relatedQuotes.length > 0 ? (
         <div className="mt-3">

@@ -57,7 +57,7 @@ export function resolveDecisions(items: Item[]): Item[] {
       decisionKey: decision.key,
       title: decision.label,
       quote: null,
-      reason: 'The request does not say this.',
+      reason: decision.missingText,
       source: 'rules',
       origin: 'request',
       suggestedQuestion,

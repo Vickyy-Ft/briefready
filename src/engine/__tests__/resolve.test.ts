@@ -140,5 +140,6 @@ describe('resolveDecisions', () => {
     expect(budget?.id).toBe('missing-budget');
     expect(budget?.source).toBe('rules');
     expect(budget?.origin).toBe('request');
+    expect(budget?.reason).toBe('Not stated: a budget or price range.');
   });
 });

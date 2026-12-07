@@ -6,6 +6,8 @@ export interface DecisionDefinition {
   settledBy: Category[];
   question: string;
   priority: Priority;
+  /** Shown when the request does not answer this decision. */
+  missingText: string;
   /** A custom check for decisions that need more than a bare category. */
   settles: (item: Item) => boolean;
 }
@@ -20,6 +22,7 @@ export const DECISIONS: DecisionDefinition[] = [
     settledBy: ['quantity', 'deliverable'],
     question: 'Which pages or screens are needed, and roughly how many?',
     priority: 'high',
+    missingText: 'Not stated: which pages or screens are needed.',
     settles: (item) =>
       confirmed(item) &&
       (item.decisionKey === 'pages_screens' ||
@@ -33,6 +36,7 @@ export const DECISIONS: DecisionDefinition[] = [
     settledBy: ['feature'],
     question: 'What must it do? Please list the must-have features.',
     priority: 'high',
+    missingText: 'Not stated: what the product must do.',
     settles: (item) => confirmed(item) && item.category === 'feature',
   },
   {
@@ -41,6 +45,7 @@ export const DECISIONS: DecisionDefinition[] = [
     settledBy: ['responsibility'],
     question: 'Who will provide the text, images and other content?',
     priority: 'medium',
+    missingText: 'Not stated: who provides the text, images and other content.',
     settles: (item) =>
       confirmed(item) &&
       (item.decisionKey === 'content_provider' ||
@@ -56,6 +61,7 @@ export const DECISIONS: DecisionDefinition[] = [
     question:
       'Do you have a logo, brand colours or design references, or is design included?',
     priority: 'medium',
+    missingText: 'Not stated: logo, brand colours or design references.',
     settles: (item) =>
       confirmed(item) && item.decisionKey === 'design_branding',
   },
@@ -65,6 +71,7 @@ export const DECISIONS: DecisionDefinition[] = [
     settledBy: ['platform'],
     question: 'Is there a required platform, framework or hosting environment?',
     priority: 'medium',
+    missingText: 'Not stated: the platform or technology to use.',
     settles: (item) => confirmed(item) && item.category === 'platform',
   },
   {
@@ -73,6 +80,7 @@ export const DECISIONS: DecisionDefinition[] = [
     settledBy: ['date'],
     question: 'What is the exact deadline, and are there milestones?',
     priority: 'high',
+    missingText: 'Not stated: a deadline or milestones.',
     settles: (item) => confirmed(item) && item.category === 'date',
   },
   {
@@ -81,6 +89,7 @@ export const DECISIONS: DecisionDefinition[] = [
     settledBy: ['budget'],
     question: 'What is the budget or price range?',
     priority: 'high',
+    missingText: 'Not stated: a budget or price range.',
     settles: (item) => confirmed(item) && item.category === 'budget',
   },
   {
@@ -89,6 +98,7 @@ export const DECISIONS: DecisionDefinition[] = [
     settledBy: ['quantity', 'constraint'],
     question: 'How many rounds of revisions are included?',
     priority: 'low',
+    missingText: 'Not stated: how many rounds of revisions are included.',
     settles: (item) => confirmed(item) && item.decisionKey === 'revisions',
   },
   {
@@ -98,6 +108,8 @@ export const DECISIONS: DecisionDefinition[] = [
     question:
       'How will we both know the project is finished, and who signs off?',
     priority: 'high',
+    missingText:
+      'Not stated: how the project is judged finished and who signs off.',
     settles: (item) =>
       confirmed(item) && item.decisionKey === 'definition_of_done',
   },
@@ -107,6 +119,8 @@ export const DECISIONS: DecisionDefinition[] = [
     settledBy: ['constraint'],
     question: 'Who handles hosting, the domain and support after launch?',
     priority: 'low',
+    missingText:
+      'Not stated: who handles hosting, the domain and support after launch.',
     settles: (item) =>
       confirmed(item) && item.decisionKey === 'hosting_maintenance',
   },

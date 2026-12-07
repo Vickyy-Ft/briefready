@@ -43,6 +43,7 @@ describe('decision definitions', () => {
     for (const decision of DECISIONS) {
       expect(decision.question.trim().length).toBeGreaterThan(0);
       expect(['high', 'medium', 'low']).toContain(decision.priority);
+      expect(decision.missingText.startsWith('Not stated:')).toBe(true);
       expect(DECISION_BY_KEY[decision.key]).toBe(decision);
       expect(DECISION_ORDER[decision.key]).toBe(
         DECISIONS.findIndex((entry) => entry.key === decision.key),

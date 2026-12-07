@@ -75,6 +75,25 @@ describe('BriefReady app', () => {
     expect(screen.getAllByText('Show in request').length).toBeGreaterThan(0);
   });
 
+  it('shows decision-specific missing text with a No quote tag', () => {
+    render(<App />);
+    analyseExample();
+
+    expect(
+      screen.getByText('Not stated: which pages or screens are needed.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Not stated: what the product must do.'),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('No quote').length).toBeGreaterThan(0);
+    expect(
+      screen.queryByText('No quote. The request does not answer this point.'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('The request does not say this.'),
+    ).not.toBeInTheDocument();
+  });
+
   it('loads another example and shows changing decision coverage', async () => {
     const { user } = setupUser();
     render(<App />);
