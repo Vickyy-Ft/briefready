@@ -191,7 +191,7 @@ See [docs/DISCLOSURES.md](docs/DISCLOSURES.md) for the full disclosure list.
 
 ## Status
 
-All five build phases and the Round 2 additions are implemented. As of the final verification run:
+All five build phases and the Round 2 additions are implemented. As of the final verification run on 8 December 2026:
 
 - `npm run lint` passes.
 - `npm run typecheck` passes.
