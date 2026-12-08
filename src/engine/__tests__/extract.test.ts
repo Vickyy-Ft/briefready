@@ -77,6 +77,15 @@ describe('deliverable extraction', () => {
       }
     }
   });
+
+  it('keeps one deliverable when a modifier nests a shorter one inside it', () => {
+    const items = confirmed(
+      'We want a custom e-commerce store with all features',
+    ).filter((item) => item.category === 'deliverable');
+    expect(items.map((item) => item.quote?.text)).toEqual([
+      'custom e-commerce store',
+    ]);
+  });
 });
 
 describe('feature extraction', () => {

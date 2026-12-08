@@ -170,7 +170,7 @@ See [docs/DISCLOSURES.md](docs/DISCLOSURES.md) for the full disclosure list.
 
 ## Limitations
 
-- The extractor is English-only and heuristic. Phrasing outside its dictionaries may be missed.
+- English is the only supported language. The extractor is heuristic, so rules extraction can misread words out of context; phrasing outside its dictionaries may be missed or labelled incorrectly.
 - No request text is persisted; refreshing the page loses the current work.
 - Client-reply updates use the current original request plus the current reply box. A second reply replaces the first rather than accumulating history.
 - Manual edits and checklist ticks are preserved across AI, reply and source-quote regeneration. The trade-off is that new confirmations do not appear in an edited draft until the user chooses **Reset to generated**; a fresh Analyse starts clean.
@@ -195,10 +195,10 @@ All five build phases and the Round 2 additions are implemented. As of the final
 
 - `npm run lint` passes.
 - `npm run typecheck` passes.
-- `npm test` reports **426 passing tests** across 22 files.
+- `npm test` reports **512 passing tests** across 22 files.
 - `npm run test:e2e` reports **4 passing Playwright tests** (full flow, example gallery and coverage, keyboard-only flow, and axe WCAG 2.2 A/AA checks).
 - `npm run build` succeeds.
-- Engine coverage is **97.45% statements / 92.16% branches / 100% functions / 97.45% lines** (`npm run test:coverage`).
+- Engine coverage is **97.91% statements / 91.61% branches / 100% functions / 97.91% lines** (`npm run test:coverage`).
 
 See [docs/TESTING.md](docs/TESTING.md) for the fixture list and test scope.
 

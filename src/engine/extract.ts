@@ -797,7 +797,7 @@ function buildRuleItems(input: string): Item[] {
     }
   }
 
-  return dedupeItems(dedupeDecisionOverlaps(items));
+  return dedupeItems(dedupeDeliverableOverlaps(dedupeDecisionOverlaps(items)));
 }
 
 interface VagueMatch {
@@ -899,8 +899,7 @@ function dedupeItems(items: Item[]): Item[] {
  * same decision through a responsibility rule and several constraint rules.
  * Keep the longest quote so the brief shows the clause once.
  */
-function dedupeDecisionOverlaps(items: Item[]): Item[] {
-  const candidates = items.filter(
+function dedupeDecisionOverlaps(items: Item[]): Item[] {  const candidates = items.filter(
     (item) =>
       item.label === 'confirmed' &&
       item.decisionKey !== undefined &&
@@ -920,6 +919,43 @@ function dedupeDecisionOverlaps(items: Item[]): Item[] {
       const aLength = a.quote.end - a.quote.start;
       const bLength = b.quote.end - b.quote.start;
       dropped.add(aLength >= bLength ? b.id : a.id);
+    }
+  }
+
+  return dropped.size === 0
+    ? items
+    : items.filter((item) => !dropped.has(item.id));
+}
+
+/**
+ * Extending a deliverable quote with its modifiers can make a shorter
+ * deliverable nest inside a longer one, for example "custom e-commerce" inside
+ * "custom e-commerce store". Keep the longer quote and drop the nested item.
+ */
+function dedupeDeliverableOverlaps(items: Item[]): Item[] {
+  const deliverables = items.filter(
+    (item) =>
+      item.label === 'confirmed' &&
+      item.category === 'deliverable' &&
+      item.quote !== null,
+  );
+  const dropped = new Set<string>();
+
+  for (let left = 0; left < deliverables.length; left += 1) {
+    const a = deliverables[left];
+    if (!a?.quote) continue;
+    for (let right = left + 1; right < deliverables.length; right += 1) {
+      const b = deliverables[right];
+      if (!b?.quote) continue;
+      if (!rangesOverlap(a.quote, b.quote)) continue;
+
+      const aContainsB =
+        a.quote.start <= b.quote.start && a.quote.end >= b.quote.end;
+      const bContainsA =
+        b.quote.start <= a.quote.start && b.quote.end >= a.quote.end;
+
+      if (aContainsB && !bContainsA) dropped.add(b.id);
+      if (bContainsA && !aContainsB) dropped.add(a.id);
     }
   }
 
