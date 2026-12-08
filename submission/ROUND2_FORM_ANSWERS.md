@@ -109,7 +109,7 @@ Round 1 described a local prototype with deployment still to do. Round 2 is publ
 - Live production deployment checked in a clean private context; rules-only flow works without sign-in, and the final bundle was re-checked on 8 December 2026 with zero console errors.
 - Deployed /api/analyze returns 405 for GET; POST returns 200 with the production Groq key and a controlled error without it. The UI keeps the full rules result on any AI failure.
 - Manual light/dark and narrow-mobile screenshots, print-media spot check and Lighthouse 100 accessibility / best practices / SEO spot checks.
-- The deployed Groq path was verified on 6–7 December 2026: /api/analyze returned 200 with schema-valid suggestions, and the browser AI toggle completed without console errors while preserving the rules result. On that build, the rules-confirmed "login" stayed authoritative and the AI quote "login and SMS alerts" contributed only "SMS alerts"; a generic "Build a" prefix was discarded. The key is stored only as a sensitive Vercel variable.
+- The deployed Groq path was verified on 6–7 December 2026: /api/analyze returned 200 with schema-valid suggestions, and the browser AI toggle completed without console errors while preserving the rules result. On that build, the rules-confirmed "login" stayed authoritative and the AI quote "login and SMS alerts" contributed only "SMS alerts"; a generic "Build a" prefix was discarded. On 8 December 2026 the final production endpoint returned HTTP 200 with five schema-valid, exact-quote suggestions for a fresh request. The key is stored only as a sensitive Vercel variable.
 ```
 
 ### Known limitations
