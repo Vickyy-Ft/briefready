@@ -1,6 +1,6 @@
 # BriefReady — Round 2 Submission Pack
 
-Prepared for **Team BriefReady (F12)** · CodeAstra India 2026 · 7 December 2026.
+Prepared for **Team BriefReady (F12)** · CodeAstra India 2026 · 8 December 2026.
 
 Only the team leader, **Vignesh K**, submits. The links below are the final public links unless marked `TODO`.
 
@@ -79,7 +79,7 @@ The deployed product now covers the full flow: paste a request or load one of fo
 ### Technology and implementation details
 
 ```text
-React 18, TypeScript (strict), Vite 5 and Tailwind CSS for the UI. The core is a pure, synchronous TypeScript rules engine with deterministic extractors, a 30+ term vague-word dictionary, ten tracked decisions, conflict detection, decision resolution and exact quote offsets. A final verification gate checks input.slice(start, end) === quote.text before display; Missing items never carry a quote; the brief and checklist use Confirmed items only; unresolved fields read exactly "To be confirmed". Decision coverage reuses the same settlement predicate as the checklist and questions, so the readiness panel cannot disagree with the evidence. Optional AI uses a Vercel serverless function with a same-origin check, JSON validation, a 6,000-character cap, a best-effort 10-requests-per-minute IP limit, a 20-second provider timeout and Zod response validation; the browser drops unlocatable quotes, keeps only the part of an AI quote not already covered by rules evidence, and re-runs finalisation. Tested with Vitest, React Testing Library, Playwright, axe-core and V8 coverage; 426 unit/component/API tests across 22 files and 4 Playwright tests pass, with 100% engine function coverage. Deployed on Vercel with a strict CSP, HSTS and security headers. The repository is MIT-licensed.
+React 18, TypeScript (strict), Vite 5 and Tailwind CSS for the UI. The core is a pure, synchronous TypeScript rules engine with deterministic extractors, a 30+ term vague-word dictionary, ten tracked decisions, conflict detection, decision resolution and exact quote offsets. A final verification gate checks input.slice(start, end) === quote.text before display; Missing items never carry a quote; the brief and checklist use Confirmed items only; unresolved fields read exactly "To be confirmed". Decision coverage reuses the same settlement predicate as the checklist and questions, so the readiness panel cannot disagree with the evidence. Optional AI uses a Vercel serverless function with a same-origin check, JSON validation, a 6,000-character cap, a best-effort 10-requests-per-minute IP limit, a 20-second provider timeout and Zod response validation; the browser drops unlocatable quotes, keeps only the part of an AI quote not already covered by rules evidence, and re-runs finalisation. Tested with Vitest, React Testing Library, Playwright, axe-core and V8 coverage; 512 unit/component/API tests across 22 files and 4 Playwright tests pass, with 100% engine function coverage. Deployed on Vercel with a strict CSP, HSTS and security headers. The repository is MIT-licensed.
 ```
 
 ### Changes from the original Round 1 plan
@@ -101,11 +101,11 @@ Round 1 described a local prototype with deployment still to do. Round 2 is publ
 ### Evidence and testing
 
 ```text
-- 426 Vitest unit, component and API tests pass across 22 files.
+- 512 Vitest unit, component and API tests pass across 22 files.
 - 4 Playwright tests pass: full paste-to-copy flow, example gallery and decision coverage, keyboard-only flow, and axe WCAG 2.2 A/AA accessibility scan.
-- Engine coverage: 97.45% statements, 92.16% branches, 100% functions, 97.45% lines.
+- Engine coverage: 97.91% statements, 91.61% branches, 100% functions, 97.91% lines.
 - Lint, strict typecheck and production build pass.
-- GitHub Actions CI passed on commit ae8e770.
+- GitHub Actions CI passed on the previously pushed commit; the final commit is verified locally and is pushed before submission.
 - Live production deployment checked in a private window; rules-only flow works without sign-in.
 - Deployed /api/analyze returns 405 for GET; POST returns 200 with the production Groq key and a controlled error without it. The UI keeps the full rules result on any AI failure.
 - Manual light/dark and narrow-mobile screenshots, print-media spot check and Lighthouse 100 accessibility / best practices / SEO spot checks.
@@ -115,7 +115,7 @@ Round 1 described a local prototype with deployment still to do. Round 2 is publ
 ### Known limitations
 
 ```text
-The extractor is English-only and heuristic; phrasing outside its dictionaries can be missed. The product does not store requests, so refreshing loses the current draft. A second client reply replaces the current reply box rather than accumulating history. AI assist is optional, requires deployment configuration and is not part of the offline guarantee; AI suggestions can be narrower than the model's original quote because rules-covered text is removed. Automated accessibility checks are not a substitute for a full screen-reader, zoom and cross-browser audit. The brief is a drafting aid, not legal or commercial advice. No structured external user testing was completed before the Round 2 deadline, and no feedback has been invented.
+The extractor is English-only and heuristic; English is the only supported language, and rules extraction can misread words out of context or miss phrasing outside its dictionaries. The product does not store requests, so refreshing loses the current draft. A second client reply replaces the current reply box rather than accumulating history. AI assist is optional, requires deployment configuration and is not part of the offline guarantee; AI suggestions can be narrower than the model's original quote because rules-covered text is removed. Automated accessibility checks are not a substitute for a full screen-reader, zoom and cross-browser audit. The brief is a drafting aid, not legal or commercial advice. No structured external user testing was completed before the Round 2 deadline, and no feedback has been invented.
 ```
 
 ### AI tools and models used
@@ -159,4 +159,4 @@ No structured external user testing was completed before the Round 2 deadline. T
 - [ ] Replace every `TODO` above with the final Drive link.
 - [ ] Confirm the deployed site is the latest build and AI fallback is non-blocking.
 - [ ] Submit once as Vignesh K; do not submit duplicate forms.
-- [ ] Submit by **Monday 7 December 2026, 10:00 PM IST**, the earlier of the two published deadlines. The official notice also lists **Tuesday 8 December 2026, 10:00 AM IST**; submitting on 7 December keeps a safety margin either way.
+- [ ] Submit by **Wednesday 9 December 2026, 10:00 AM IST**.
