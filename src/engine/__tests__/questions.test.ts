@@ -160,6 +160,7 @@ describe('buildQuestions', () => {
       'everything',
       'Everything',
       'etc',
+      'etc.',
       'and so on',
       'some',
       'A few',

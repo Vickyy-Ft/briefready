@@ -21,9 +21,10 @@ const NO_INJECTION_QUOTES = new Set([
 const MAX_INJECTED_QUOTE_LENGTH = 40;
 
 function shouldInjectQuote(text: string): boolean {
-  const normalized = text.trim().toLowerCase();
+  const trimmed = text.trim();
+  const normalized = trimmed.toLowerCase().replace(/[.,;:!?]+$/u, '');
   if (NO_INJECTION_QUOTES.has(normalized)) return false;
-  return normalized.length <= MAX_INJECTED_QUOTE_LENGTH;
+  return trimmed.length <= MAX_INJECTED_QUOTE_LENGTH;
 }
 
 export function baseQuestionForItem(item: Item): string {
