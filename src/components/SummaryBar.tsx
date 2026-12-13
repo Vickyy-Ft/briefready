@@ -33,12 +33,18 @@ export function SummaryBar({
       aria-labelledby="summary-heading"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="summary-heading" className="text-lg font-semibold text-ink">
-          Results
-        </h2>
+        <div>
+          <p className="eyebrow">02 / Review</p>
+          <h2
+            id="summary-heading"
+            className="mt-0.5 text-xl font-semibold text-ink"
+          >
+            The split
+          </h2>
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <p
-            className="text-sm font-semibold text-ink"
+            className="rounded-[6px] border border-hairline bg-paper-2 px-2.5 py-1.5 font-mono text-[11px] font-medium tracking-[0.02em] text-ink"
             role="status"
             aria-live="polite"
           >
@@ -62,7 +68,7 @@ export function SummaryBar({
             onClick={() => onFilter(entry.key)}
           >
             {entry.label}
-            <span className="text-xs tabular-nums text-muted">
+            <span className="font-mono text-[11px] tabular-nums text-ink-2">
               {countFor(entry.key)}
             </span>
           </button>

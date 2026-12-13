@@ -19,8 +19,9 @@ export function ClientReplyBox({
     <section className="panel p-4 sm:p-5" aria-labelledby="reply-heading">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 id="reply-heading" className="text-lg font-semibold text-ink">
-            Client reply
+          <p className="eyebrow">Client reply</p>
+          <h2 id="reply-heading" className="mt-0.5 text-lg font-semibold text-ink">
+            Add the client&apos;s answer
           </h2>
           <p className="mt-1 text-sm text-muted">
             Paste the client&apos;s answer to update the brief. New quotes are

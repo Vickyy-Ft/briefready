@@ -26,7 +26,10 @@ function walk(directory: string, extensions: string[]): string[] {
 
 function sourceFiles(extensions: string[]): string[] {
   return walk(join(ROOT, 'src'), extensions).filter(
-    (path) => !path.includes('__tests__') && !path.endsWith('.test.ts'),
+    (path) =>
+      !path.includes('__tests__') &&
+      !path.includes(join(ROOT, 'src', 'test')) &&
+      !path.endsWith('.test.ts'),
   );
 }
 
@@ -240,12 +243,20 @@ describe('R5: no numbers, dates or technologies are invented', () => {
 describe('R6: privacy and no third-party browser assets', () => {
   const sources = sourceFiles(['.ts', '.tsx', '.css']);
   const indexHtml = read(join(ROOT, 'index.html'));
+  const localFirstModules = new Set([
+    join(ROOT, 'src/workspace/storage.ts'),
+    join(ROOT, 'src/share/client.ts'),
+  ]);
 
-  it('uses no browser storage or cookies for request content', () => {
+  it('keeps request content out of cookies, IndexedDB and non-local storage', () => {
     for (const path of sources) {
       const text = read(path);
       expect(text, relative(ROOT, path)).not.toMatch(
-        /\b(?:localStorage|sessionStorage|indexedDB|document\.cookie)\b/,
+        /\b(?:indexedDB|document\.cookie)\b/,
+      );
+      if (localFirstModules.has(path)) continue;
+      expect(text, relative(ROOT, path)).not.toMatch(
+        /\b(?:localStorage|sessionStorage)\b/,
       );
     }
   });

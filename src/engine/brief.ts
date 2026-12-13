@@ -14,8 +14,14 @@ function quote(item: Item): string {
 }
 
 function sourceSuffix(item: Item, options: BriefOptions): string {
-  if (!options.showSourceQuotes) return '';
-  return ` (from request: "${quote(item)}")`;
+  const label = item.sourceLabel ?? 'request';
+  if (options.showSourceQuotes) {
+    return ` (from ${label}: "${quote(item)}")`;
+  }
+  if (item.sourceId && item.sourceLabel) {
+    return ` (source: ${item.sourceLabel})`;
+  }
+  return '';
 }
 
 function bullets(items: Item[], options: BriefOptions): string {
@@ -86,6 +92,28 @@ export function generateBrief(
       : unresolved
           .map((item) => {
             const question = baseQuestionForItem(item);
+            if (item.category === 'conflict' && item.quote) {
+              const sides = [
+                {
+                  label: item.sourceLabel ?? 'request',
+                  text: item.quote.text,
+                },
+                ...(item.relatedSourceQuotes ?? []).map((entry) => ({
+                  label: entry.sourceLabel,
+                  text: entry.quote.text,
+                })),
+                ...(item.relatedSourceQuotes === undefined
+                  ? (item.relatedQuotes ?? []).map((related) => ({
+                      label: item.sourceLabel ?? 'request',
+                      text: related.text,
+                    }))
+                  : []),
+              ];
+              const quoted = sides
+                .map((side) => `"${side.text}" (${side.label})`)
+                .join(' vs ');
+              return `- ${item.title}: ${quoted}. ${item.reason} (question: ${question})`;
+            }
             if (item.label === 'unclear' && item.quote) {
               return `- "${quote(item)}": ${item.reason} (question: ${question})`;
             }

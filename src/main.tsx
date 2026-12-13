@@ -1,16 +1,14 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { ClientPortal } from './components/ClientPortal';
+import { readPortalToken } from './share/client';
 import './index.css';
 
-const root = document.getElementById('root');
+const portalToken = readPortalToken(window.location.hash);
 
-if (!root) {
-  throw new Error('Root element not found.');
-}
-
-createRoot(root).render(
+createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
-    <App />
+    {portalToken ? <ClientPortal token={portalToken} /> : <App />}
   </StrictMode>,
 );

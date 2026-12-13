@@ -43,10 +43,11 @@ export function DecisionCoverage({
     <section className="panel p-4 sm:p-5" aria-labelledby="coverage-heading">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 id="coverage-heading" className="text-lg font-semibold text-ink">
-            Decision coverage
+          <p className="eyebrow">Decision coverage</p>
+          <h2 id="coverage-heading" className="mt-0.5 text-lg font-semibold text-ink">
+            What still needs an answer
           </h2>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-sm text-ink-2">
             Which decisions are settled, need detail, or are still missing.
           </p>
         </div>

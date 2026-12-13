@@ -24,29 +24,42 @@ interface ItemCardProps {
 }
 
 export function ItemCard({ item, selected, onSelect }: ItemCardProps) {
+  const related = item.relatedSourceQuotes ?? [];
+  const hasRelated = related.length > 0;
+
   return (
     <li
       id={`item-${item.id}`}
-      className={`source-anchor panel cursor-pointer p-4 transition-shadow hover:border-brand/60 ${
-        selected ? 'ring-2 ring-focus ring-offset-2 ring-offset-paper' : ''
+      className={`source-anchor item-card panel cursor-pointer p-4 transition-colors ${
+        selected ? 'item-card-selected' : ''
       }`}
       data-selected={selected ? 'true' : 'false'}
       onClick={() => onSelect(item.id)}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className={LABEL_CLASS[item.label]}>
-          {LABEL_TEXT[item.label]}
-        </span>
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={LABEL_CLASS[item.label]}>
+            {LABEL_TEXT[item.label]}
+          </span>
+          {item.sourceLabel ? (
+            <span className="source-tag">
+              <span className="source-dot" aria-hidden="true" />
+              {item.sourceLabel}
+            </span>
+          ) : null}
+        </div>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
           {labelForCategory(item.category)}
         </span>
       </div>
 
-      <h3 className="mt-2 text-base font-semibold text-ink">{item.title}</h3>
+      <h3 className="mt-2 text-base font-semibold leading-6 text-ink">
+        {item.title}
+      </h3>
 
       {item.quote ? (
         <>
-          <blockquote className="mt-2 border-l-4 border-line pl-3 text-sm leading-6 text-ink">
+          <blockquote className="item-quote mt-2 pl-3 text-sm leading-6 text-ink">
             “{item.quote.text}”
           </blockquote>
           <p className="mt-2 text-sm leading-6 text-muted">{item.reason}</p>
@@ -58,9 +71,28 @@ export function ItemCard({ item, selected, onSelect }: ItemCardProps) {
         </div>
       )}
 
-      {item.relatedQuotes && item.relatedQuotes.length > 0 ? (
+      {hasRelated ? (
+        <div className="mt-3 border-l-2 border-mark pl-3">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-mark-text">
+            {item.label === 'unclear' ? 'The other side' : 'Also cited'}
+          </p>
+          <ul className="mt-1 space-y-2 text-sm leading-6 text-ink">
+            {related.map((entry) => (
+              <li key={`${entry.sourceId}-${entry.quote.start}-${entry.quote.end}`}>
+                <span className="source-tag mb-1">
+                  <span className="source-dot" aria-hidden="true" />
+                  {entry.sourceLabel}
+                </span>
+                <span className="block italic">“{entry.quote.text}”</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : item.relatedQuotes && item.relatedQuotes.length > 0 ? (
         <div className="mt-3">
-          <p className="text-xs font-semibold text-muted">Also cited</p>
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+            Also cited
+          </p>
           <ul className="mt-1 space-y-1 text-sm leading-6 text-ink">
             {item.relatedQuotes.map((quote) => (
               <li key={`${quote.start}-${quote.end}`}>“{quote.text}”</li>
@@ -74,12 +106,10 @@ export function ItemCard({ item, selected, onSelect }: ItemCardProps) {
           <span className="badge badge-ai">AI-suggested</span>
         ) : null}
         {item.resolvedByReply ? (
-          <span className="badge badge-confirmed">
-            Updated from client reply
-          </span>
+          <span className="badge badge-confirmed">Updated from client reply</span>
         ) : null}
         {item.category === 'conflict' ? (
-          <span className="badge badge-neutral">Conflict</span>
+          <span className="badge badge-conflict">Contradiction</span>
         ) : null}
         {item.quote ? (
           <button
@@ -90,7 +120,7 @@ export function ItemCard({ item, selected, onSelect }: ItemCardProps) {
               onSelect(item.id);
             }}
           >
-            Show in request
+            Show quote in source
           </button>
         ) : null}
       </div>

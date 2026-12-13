@@ -6,10 +6,11 @@ BriefReady is a drafting aid for the moment before a freelancer or small team qu
 
 ### What happens to pasted text
 
-- The request and client reply are held in React state in the current browser tab.
-- There is no database, account system, local storage, session storage, cookie, analytics or request history.
-- Refreshing or closing the tab discards the work.
+- Sources and the client reply are held in React state in the current browser tab.
+- Workspace versions are saved to `localStorage` only after an analysis, edit, AI merge, client reply or manual save. The workspace bar shows the version count and save time; **Erase everything** clears workspaces and saved link keys after confirmation.
+- There are no accounts, cookies, analytics or server-side request history.
 - The rules engine runs locally. It makes no network calls.
+- A client link stores only the selected questions, optional message, answers and link metadata in a private Vercel Blob record. It never stores the internal brief or source text.
 
 ### Optional AI assist
 
@@ -25,7 +26,18 @@ If AI assist is enabled and the user selects Analyse:
 - the app does not store the request or the provider response;
 - the app does not log the request body or the provider payload.
 
-The UI shows AI suggestions with an "AI-suggested" badge. Turning AI off at any time cancels the app's acceptance of an in-flight result and no further AI request is made until the user analyses again.
+AI assist is limited to one non-empty source so the request/response stays attributable. The UI shows AI suggestions with an "AI-suggested" badge. Turning AI off at any time cancels the app's acceptance of an in-flight result and no further AI request is made until the user analyses again.
+
+### Client clarification links
+
+Client links are opt-in per share and contain only ticked questions:
+
+- the portal shows the project title, optional message, selected questions and answers;
+- it never shows source text, review items or the internal brief;
+- the management key stays in the creator's browser and is not in the URL;
+- links expire after 1, 3 or 7 days, can be withdrawn, and records are capped at 15,000 bytes;
+- the public API returns only browser-safe fields;
+- the share store is the project's private Vercel Blob store (or an optional KVdb bucket); the provider's availability and data-handling terms apply.
 
 ### Logging and metrics
 
@@ -40,11 +52,13 @@ The tool is not intended for secrets, credentials, health data, financial accoun
 - **Content Security Policy:** `vercel.json` sets `default-src 'self'`, `script-src 'self'`, `style-src 'self'`, `img-src 'self' data:`, `font-src 'self'`, `connect-src 'self'`, `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'` and `object-src 'none'`.
 - **Headers:** HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a restrictive Permissions Policy.
 - **No HTML injection:** Request text is rendered as React text nodes. There is no `dangerouslySetInnerHTML`, no inline script and no inline style. Export files are plain text/Blob downloads.
-- **Input caps:** Browser textareas and the API both enforce 6,000 characters.
-- **API method and origin:** The handler accepts POST only, requires a JSON content type, and accepts only requests whose `Origin` host matches the request `Host`.
-- **Rate limit:** Best-effort in-memory limit of 10 requests per minute per IP. It is not a durable quota and resets when the serverless instance is recycled.
-- **Timeout:** The provider call is aborted after 20 seconds.
-- **Secrets:** Provider keys live only in environment variables. `.env` files are git-ignored; `.env.example` contains placeholders. No model name or key is hardcoded.
+- **Input caps:** Browser controls and the APIs enforce 5 sources, 6,000 characters per source, 18,000 in total, 12 shared questions, 600 characters per answer and 15,000 bytes per share record.
+- **API method and origin:** Both serverless handlers accept only their documented methods, require JSON where relevant, and accept only POST requests whose `Origin` host matches the request `Host`.
+- **Rate limit:** Best-effort in-memory limit of 10 requests per minute per IP for AI and 30 for share requests. These are not durable quotas and reset when a serverless instance is recycled.
+- **Timeouts:** Provider calls abort after 20 seconds; Blob and KVdb calls abort after 8 seconds.
+- **Share authorization:** A one-time 32-character management key is returned to the creator and stored as a SHA-256 hash server-side. Managed reads and revokes require that key; public reads never expose it.
+- **Storage limits:** Share records expire after at most 7 days, carry a matching Blob TTL and are capped at 15,000 bytes. Client links can be revoked immediately.
+- **Secrets:** Provider keys and optional KVdb credentials live only in environment variables. The Blob connection uses Vercel OIDC by default, so no static share secret is required. `.env` files are git-ignored; `.env.example` contains placeholders. No model name or key is hardcoded.
 - **Dependency surface:** The runtime dependency set is small (React, React DOM, Zod). Development and test dependencies are listed in [DISCLOSURES.md](DISCLOSURES.md).
 
 ## Human oversight
@@ -52,13 +66,15 @@ The tool is not intended for secrets, credentials, health data, financial accoun
 BriefReady is designed to support a human decision, not replace it.
 
 - The brief is labelled **draft** and repeats that it is built only from details stated in the request.
-- Every Confirmed and Unclear card shows the exact quote. Every quote is verified against the source offsets before display. Missing items have no quote.
+- Every Confirmed and Unclear card shows the exact quote with its source label. Every quote is verified against that source's offsets before display. Missing items have no quote.
+- Cross-source contradictions show both sides and never pick a winner automatically.
 - The brief and checklist use Confirmed items only. Every unresolved field reads exactly `To be confirmed`.
 - Unclear items appear only in the brief's Needs clarification section.
-- Questions are editable. The user chooses which ones to include and manually copies the ready-to-send message.
+- Questions are editable. The user chooses which ones to include and manually copies the ready-to-send message or creates a client link.
 - Conflicts are surfaced as questions ("which matters more?") rather than resolved by guessing.
 - AI items are visibly marked and cannot remove, relabel or overwrite a rules item. Any AI failure leaves the rules result in place.
-- Nothing is auto-sent to a client, and no output is presented as a contract or quotation.
+- Client answers are imported as reply text and pass through the same rules pipeline; they are never trusted as settled facts by themselves.
+- Nothing is auto-sent to a client. Creating a link requires an explicit action, and no output is presented as a contract or quotation.
 
 The team should treat generated text as a first draft, check the source request, and decide what to send.
 

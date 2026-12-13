@@ -85,11 +85,13 @@ describe('BriefReady app', () => {
       'true',
     );
     expect(
-      screen.getByRole('region', { name: 'Original request' }),
+      screen.getByRole('region', { name: 'Client request' }),
     ).toBeInTheDocument();
     expect(screen.getAllByText(/modern/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/quickly/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Show in request').length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText('Show quote in source').length,
+    ).toBeGreaterThan(0);
   });
 
   it('shows decision-specific missing text with a No quote tag', () => {
@@ -161,7 +163,9 @@ describe('BriefReady app', () => {
     expect(screen.getByText(/2 items shown/)).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole('button', { name: /Confirmed quote: website/i }),
+      screen.getByRole('button', {
+        name: /Confirmed quote in Client request: website/i,
+      }),
     );
 
     const card = screen.getByText('Website').closest('li');
@@ -656,7 +660,7 @@ describe('BriefReady app', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Analyse' }));
 
     const sourcePanel = screen.getByRole('region', {
-      name: 'Original request',
+      name: 'Client request',
     });
     expect(sourcePanel.querySelector('img')).toBeNull();
     expect(sourcePanel.textContent).toContain(markup);
@@ -665,5 +669,166 @@ describe('BriefReady app', () => {
     const card = screen.getByText('Website').closest('li');
     expect(card).not.toBeNull();
     expect(within(card as HTMLElement).queryByRole('img')).toBeNull();
+  });
+
+  it('analyses labelled sources and shows both sides of a contradiction', async () => {
+    const { user } = setupUser();
+    render(<App />);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Conflicting sources' }),
+    );
+
+    expect(
+      (screen.getByLabelText('Client email text') as HTMLTextAreaElement).value,
+    ).toContain('5-page website');
+    expect(
+      (screen.getByLabelText('Discovery call text') as HTMLTextAreaElement)
+        .value,
+    ).toContain('8-page site');
+
+    await user.click(screen.getByRole('button', { name: 'Analyse' }));
+
+    expect(screen.getByText('Budget conflict')).toBeInTheDocument();
+    expect(
+      screen.getByRole('article', { name: 'Source: Client email' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('article', { name: 'Source: Discovery call' }),
+    ).toBeInTheDocument();
+
+    const card = screen.getByText('Budget conflict').closest('li');
+    expect(card).not.toBeNull();
+    expect(within(card as HTMLElement).getByText('The other side')).toBeInTheDocument();
+    expect(
+      within(card as HTMLElement).getByText('Client email'),
+    ).toBeInTheDocument();
+    expect(
+      within(card as HTMLElement).getByText('Discovery call'),
+    ).toBeInTheDocument();
+    expect(
+      within(card as HTMLElement).getByText('Contradiction'),
+    ).toBeInTheDocument();
+  });
+
+  it('warns that source text changed and re-analyses on request', async () => {
+    const { user } = setupUser();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'Try example' }));
+    await user.click(screen.getByRole('button', { name: 'Analyse' }));
+
+    fireEvent.change(
+      screen.getByRole('textbox', { name: 'Client request' }),
+      {
+        target: {
+          value: 'Build a modern website quickly. Budget is ₹50,000.',
+        },
+      },
+    );
+
+    expect(
+      screen.getByText(/Source text has changed\. Analyse again/),
+    ).toBeInTheDocument();
+    const notice = screen
+      .getByText(/Source text has changed\. Analyse again/)
+      .closest('[role="status"]');
+    expect(notice).not.toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Analyse again' }));
+
+    expect(
+      screen.queryByText(/Source text has changed\. Analyse again/),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/Confirmed, \d+ Unclear/)).toBeInTheDocument();
+  });
+
+  it('restores the brief and workspace history after a refresh', async () => {
+    const first = render(<App />);
+    fireEvent.change(screen.getByLabelText('Client request'), {
+      target: { value: EXAMPLE },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Analyse' }));
+    expect(
+      screen.getByText('1 Confirmed, 2 Unclear, 8 Missing'),
+    ).toBeInTheDocument();
+
+    first.unmount();
+    render(<App />);
+
+    expect(
+      screen.getByText('1 Confirmed, 2 Unclear, 8 Missing'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'History' })).toBeInTheDocument();
+    expect(screen.getByText(/1 version · saved/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('textbox', { name: 'Client request' }),
+    ).toHaveValue(EXAMPLE);
+  });
+
+  it('restores an earlier version from workspace history', async () => {
+    const { user } = setupUser();
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText('Client request'), {
+      target: { value: EXAMPLE },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Analyse' }));
+
+    await user.click(screen.getByRole('tab', { name: 'Brief' }));
+    const brief = screen.getByLabelText('Brief (editable Markdown)');
+    fireEvent.change(brief, {
+      target: { value: '# Edited brief\n\nBudget: To be confirmed' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Save version' }));
+    expect(screen.getByText(/Version saved locally/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'History' }));
+    const original = screen.getByText('Workspace created').closest('li');
+    expect(original).not.toBeNull();
+    await user.click(
+      within(original as HTMLElement).getByRole('button', {
+        name: 'Restore',
+      }),
+    );
+
+    expect(screen.getByText(/Version restored\./)).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Brief' }));
+    expect(
+      (screen.getByLabelText('Brief (editable Markdown)') as HTMLTextAreaElement)
+        .value,
+    ).toMatch(/# Project brief \(draft\)/);
+  });
+
+  it('erases every local workspace only after confirmation', async () => {
+    const { user } = setupUser();
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText('Client request'), {
+      target: { value: EXAMPLE },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Analyse' }));
+
+    await user.click(screen.getByRole('button', { name: 'History' }));
+    await user.click(screen.getByRole('button', { name: /Erase everything/ }));
+
+    const dialog = screen.getByRole('alertdialog', { name: 'Confirm erase' });
+    expect(
+      within(dialog).getByText(/Erase every local workspace/),
+    ).toBeInTheDocument();
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Yes, erase permanently' }),
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'History' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('1 Confirmed, 2 Unclear, 8 Missing'),
+    ).not.toBeInTheDocument();
+    expect(window.localStorage.length).toBe(0);
+    expect(
+      screen.getByText(/All local workspaces and saved link keys erased/),
+    ).toBeInTheDocument();
   });
 });

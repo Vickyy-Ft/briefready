@@ -46,10 +46,10 @@ describe('SourceText', () => {
     );
 
     const outer = screen.getByRole('button', {
-      name: /Confirmed quote: modern/i,
+      name: /Confirmed quote in Original request: modern/i,
     });
     const nested = screen.getByRole('button', {
-      name: /Unclear quote: website/i,
+      name: /Unclear quote in Original request: website/i,
     });
 
     await user.click(nested);
@@ -57,7 +57,7 @@ describe('SourceText', () => {
 
     await user.click(outer);
     expect(onSelect).toHaveBeenCalledWith('long');
-    expect(screen.getByText(/2 highlighted quotes/)).toBeInTheDocument();
+    expect(screen.getByText(/2 quotes/)).toBeInTheDocument();
   });
 
   it('shows only the legend entries that apply to the current result', () => {
@@ -91,8 +91,7 @@ describe('SourceText', () => {
     expect(within(legend).getByText('Unclear')).toBeInTheDocument();
   });
 
-  it('shows the conflict legend only when a conflict item exists', () => {
-    const conflictInput = 'Build a website. No login.';
+  it('shows the conflict legend only when a conflict item exists', () => {    const conflictInput = 'Build a website. No login.';
     const websiteStart = conflictInput.indexOf('website');
     const noLoginStart = conflictInput.indexOf('No login');
     const conflictItem: Item = {
@@ -145,5 +144,122 @@ describe('SourceText', () => {
     expect(
       screen.queryByRole('group', { name: 'Highlight legend' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('labels quotes by their own source and keeps both sides visible', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    const email = 'Budget is ₹80,000 for the bakery site.';
+    const call = 'Budget is ₹1,20,000 for the bakery site.';
+    const emailBudgetStart = email.indexOf('₹80,000');
+    const callBudgetStart = call.indexOf('₹1,20,000');
+
+    const conflict: Item = {
+      id: 'cross-conflict-budget-email',
+      label: 'unclear',
+      category: 'conflict',
+      decisionKey: 'budget',
+      title: 'Budget conflict',
+      quote: {
+        text: '₹1,20,000',
+        start: callBudgetStart,
+        end: callBudgetStart + '₹1,20,000'.length,
+      },
+      sourceId: 'call',
+      sourceLabel: 'Discovery call',
+      relatedSourceQuotes: [
+        {
+          quote: {
+            text: '₹80,000',
+            start: emailBudgetStart,
+            end: emailBudgetStart + '₹80,000'.length,
+          },
+          sourceId: 'email',
+          sourceLabel: 'Client email',
+        },
+      ],
+      reason: 'The two sources disagree.',
+      source: 'rules',
+      origin: 'request',
+    };
+
+    render(
+      <SourceText
+        sources={[
+          {
+            id: 'email',
+            label: 'Client email',
+            kind: 'email',
+            text: email,
+          },
+          {
+            id: 'call',
+            label: 'Discovery call',
+            kind: 'call',
+            text: call,
+          },
+        ]}
+        items={[conflict]}
+        selectedId={null}
+        onSelect={onSelect}
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Sources and quotes' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/2 sources/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('article', { name: 'Source: Client email' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('article', { name: 'Source: Discovery call' }),
+    ).toBeInTheDocument();
+
+    const emailQuote = screen.getByRole('button', {
+      name: /Unclear quote \(also cited\) in Client email: ₹80,000/,
+    });
+    const callQuote = screen.getByRole('button', {
+      name: /Unclear quote in Discovery call: ₹1,20,000/,
+    });
+    expect(emailQuote).toHaveAttribute('data-related', 'true');
+    expect(callQuote).toHaveAttribute('data-related', 'false');
+
+    await user.click(emailQuote);
+    expect(onSelect).toHaveBeenCalledWith(conflict.id);
+  });
+
+  it('uses the request-and-reply heading for a reply source pair', () => {
+    const requestText = 'Build a website.';
+    const replyText = 'Budget is ₹40,000.';
+    render(
+      <SourceText
+        sources={[
+          {
+            id: 'request',
+            label: 'Client request',
+            kind: 'email',
+            text: requestText,
+          },
+          {
+            id: 'reply',
+            label: 'Client reply',
+            kind: 'reply',
+            text: replyText,
+          },
+        ]}
+        items={[]}
+        selectedId={null}
+        onSelect={() => undefined}
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Request and client reply' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('2 sources · 0 quotes')).toBeInTheDocument();
+    expect(
+      screen.getByRole('article', { name: 'Source: Client reply' }),
+    ).toBeInTheDocument();
   });
 });

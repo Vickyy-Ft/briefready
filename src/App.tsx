@@ -1,11 +1,16 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  analyze,
   analyzeWithReply,
+  analyzeSources,
   generateBrief,
+  normalizeSources,
+  MAX_SOURCE_LENGTH,
+  MAX_SOURCES,
+  MAX_TOTAL_SOURCE_LENGTH,
   type Analysis,
   type ChecklistRow,
   type Question,
+  type SourceInput,
 } from './engine';
 import { fetchAiItems } from './ai/client';
 import { mergeWithAi } from './ai/merge';
@@ -13,16 +18,42 @@ import { BriefEditor } from './components/BriefEditor';
 import { ChecklistEditor } from './components/ChecklistEditor';
 import { ClientReplyBox } from './components/ClientReplyBox';
 import { DecisionCoverage } from './components/DecisionCoverage';
-import { InputPanel } from './components/InputPanel';
 import { ExportMenu } from './components/ExportMenu';
+import { InputPanel } from './components/InputPanel';
 import { PrivacyNote } from './components/PrivacyNote';
 import { PrintSheet } from './components/PrintSheet';
 import { QuestionsEditor } from './components/QuestionsEditor';
 import { ReviewList } from './components/ReviewList';
+import { ShareManager } from './components/ShareManager';
 import { SourceText } from './components/SourceText';
 import { SummaryBar, type ReviewFilter } from './components/SummaryBar';
 import { Tabs, type TabKey } from './components/Tabs';
+import { WorkspaceBar } from './components/WorkspaceBar';
+import type { ExampleRequest } from './components/examples';
 import { MAX_REQUEST_LENGTH } from './lib/limits';
+import {
+  clearManagedLinks,
+  forgetLinksForWorkspace,
+  loadManagedLinks,
+  revokeManagedLink,
+} from './share/client';
+import {
+  activeWorkspace,
+  appendVersion,
+  createWorkspace,
+  emptyState,
+  emptyStore,
+  eraseAllWorkspaces,
+  eraseWorkspace,
+  latestVersion,
+  loadWorkspaceStore,
+  renameWorkspace,
+  saveWorkspaceStore,
+  setActiveWorkspace,
+  type WorkspaceState,
+  type WorkspaceStore,
+} from './workspace/storage';
+import { formatRelativeTime } from './workspace/diff';
 
 function prefersReducedMotion(): boolean {
   return (
@@ -40,19 +71,66 @@ function scrollToElement(id: string): void {
   }, 0);
 }
 
+function blankSource(): SourceInput {
+  return {
+    id: 'source-request',
+    label: 'Client request',
+    kind: 'email',
+    text: '',
+  };
+}
+
+function nameFromSources(sources: SourceInput[]): string {
+  const text =
+    sources
+      .map((source) => source.text.trim())
+      .find((value) => value.length > 0) ?? '';
+  const line =
+    text
+      .split(/\r?\n/)
+      .find((value) => value.trim().length > 0)
+      ?.replace(/\s+/g, ' ')
+      .trim() ?? '';
+  if (!line) return 'Untitled project';
+  return line.length > 52 ? `${line.slice(0, 49).trimEnd()}…` : line;
+}
+
+type LatestState = WorkspaceState;
+
 export default function App() {
-  const [input, setInput] = useState('');
-  const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  const [brief, setBrief] = useState('');
-  const [checklist, setChecklist] = useState<ChecklistRow[]>([]);
-  const [questions, setQuestions] = useState<Question[]>([]);
-  const [showSourceQuotes, setShowSourceQuotes] = useState(false);
+  const [boot] = useState(() => {
+    const loaded = loadWorkspaceStore();
+    const active = activeWorkspace(loaded.store);
+    const version = latestVersion(active);
+    return {
+      loaded,
+      state: version?.state ?? emptyState(),
+    };
+  });
+
+  const [workspaceStore, setWorkspaceStore] = useState<WorkspaceStore>(
+    boot.loaded.store,
+  );
+  const [workspaceNotice, setWorkspaceNotice] = useState(boot.loaded.notice);
+  const [saveNotice, setSaveNotice] = useState('');
+
+  const [sources, setSources] = useState<SourceInput[]>(() =>
+    boot.state.sources.length > 0 ? boot.state.sources : [blankSource()],
+  );
+  const [analysis, setAnalysis] = useState<Analysis | null>(boot.state.analysis);
+  const [brief, setBrief] = useState(boot.state.brief);
+  const [checklist, setChecklist] = useState<ChecklistRow[]>(boot.state.checklist);
+  const [questions, setQuestions] = useState<Question[]>(boot.state.questions);
+  const [showSourceQuotes, setShowSourceQuotes] = useState(
+    boot.state.showSourceQuotes,
+  );
+  const [reply, setReply] = useState(boot.state.reply);
   const [filter, setFilter] = useState<ReviewFilter>('all');
   const [activeTab, setActiveTab] = useState<TabKey>('review');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [inputError, setInputError] = useState('');
+  const [sourcesDirty, setSourcesDirty] = useState(false);
   const [analysisVersion, setAnalysisVersion] = useState(0);
-  const [reply, setReply] = useState('');
   const [replyError, setReplyError] = useState('');
   const [replyStatus, setReplyStatus] = useState('');
   const [aiEnabled, setAiEnabled] = useState(false);
@@ -61,11 +139,34 @@ export default function App() {
   const [briefEdited, setBriefEdited] = useState(false);
   const [checklistEdited, setChecklistEdited] = useState(false);
   const [questionsEdited, setQuestionsEdited] = useState(false);
+
   const aiTokenRef = useRef(0);
   const briefEditedRef = useRef(false);
   const checklistEditedRef = useRef(false);
   const questionsEditedRef = useRef(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const proposedNameRef = useRef('');
+  const workspaceStoreRef = useRef(workspaceStore);
+  const latestRef = useRef<LatestState>({
+    sources,
+    analysis,
+    brief,
+    checklist,
+    questions,
+    showSourceQuotes,
+    reply,
+  });
+  latestRef.current = {
+    sources,
+    analysis,
+    brief,
+    checklist,
+    questions,
+    showSourceQuotes,
+    reply,
+  };
+
+  const active = activeWorkspace(workspaceStore);
 
   const generatedBrief = analysis
     ? generateBrief(analysis.items, { showSourceQuotes })
@@ -86,7 +187,96 @@ export default function App() {
     setQuestionsEdited(value);
   }
 
-  function clearResults(): void {
+  const persistStore = useCallback((next: WorkspaceStore): void => {
+    workspaceStoreRef.current = next;
+    setWorkspaceStore(next);
+    if (!saveWorkspaceStore(next)) {
+      setWorkspaceNotice(
+        'This browser could not save the latest version. Your current work is still on screen.',
+      );
+    }
+  }, []);
+
+  const recordSnapshot = useCallback(
+    (state: WorkspaceState, reason: string): boolean => {
+      const currentStore = workspaceStoreRef.current;
+      const current = activeWorkspace(currentStore);
+
+      if (!current) {
+        const created = createWorkspace(
+          currentStore,
+          proposedNameRef.current || nameFromSources(state.sources),
+          state,
+          reason,
+        );
+        proposedNameRef.current = '';
+        persistStore(created.store);
+        return true;
+      }
+
+      proposedNameRef.current = '';
+      const result = appendVersion(currentStore, current.id, state, reason);
+      if (!result.version) return false;
+      persistStore(result.store);
+      return true;
+    },
+    [persistStore],
+  );
+
+  const applyWorkspaceState = useCallback((state: WorkspaceState): void => {
+    aiTokenRef.current += 1;
+    const nextSources =
+      state.sources.length > 0 ? state.sources : [blankSource()];
+    setAiBusy(false);
+    setAiMessage('');
+    setSources(nextSources);
+    setAnalysis(state.analysis);
+    setBrief(state.brief);
+    setChecklist(state.checklist);
+    setQuestions(state.questions);
+    setShowSourceQuotes(state.showSourceQuotes);
+    setReply(state.reply);
+    setFilter('all');
+    setSelectedId(null);
+    setActiveTab('review');
+    setInputError('');
+    setSourcesDirty(false);
+    setReplyError('');
+    setReplyStatus('');
+    setAnalysisVersion((version) => version + 1);
+
+    const generated =
+      state.analysis !== null
+        ? generateBrief(state.analysis.items, {
+            showSourceQuotes: state.showSourceQuotes,
+          })
+        : '';
+    briefEditedRef.current =
+      state.analysis !== null && state.brief !== generated;
+    setBriefEdited(briefEditedRef.current);
+    checklistEditedRef.current =
+      state.analysis !== null &&
+      JSON.stringify(state.checklist) !==
+        JSON.stringify(state.analysis.checklist);
+    setChecklistEdited(checklistEditedRef.current);
+    questionsEditedRef.current =
+      state.analysis !== null &&
+      JSON.stringify(state.questions) !==
+        JSON.stringify(state.analysis.questions);
+    setQuestionsEdited(questionsEditedRef.current);
+
+    latestRef.current = {
+      sources: nextSources,
+      analysis: state.analysis,
+      brief: state.brief,
+      checklist: state.checklist,
+      questions: state.questions,
+      showSourceQuotes: state.showSourceQuotes,
+      reply: state.reply,
+    };
+  }, []);
+
+  function resetOutputs(): void {
     aiTokenRef.current += 1;
     setAnalysis(null);
     setBrief('');
@@ -120,19 +310,30 @@ export default function App() {
       if (aiTokenRef.current !== token) return;
 
       const merged = mergeWithAi(rules, aiItems, source);
+      const withSources: Analysis = { ...merged, sources: rules.sources };
+      const live = latestRef.current;
       const keptBriefEdits = briefEditedRef.current;
       const keptChecklistEdits = checklistEditedRef.current;
       const keptQuestionEdits = questionsEditedRef.current;
 
-      setAnalysis(merged);
-      if (!keptBriefEdits) {
-        setBrief(
-          generateBrief(merged.items, { showSourceQuotes: sourceQuotes }),
-        );
-      }
-      if (!keptChecklistEdits) setChecklist(merged.checklist);
-      if (!keptQuestionEdits) setQuestions(merged.questions);
-      const addedSuggestions = merged.items.some(
+      const nextBrief = keptBriefEdits
+        ? live.brief
+        : generateBrief(withSources.items, {
+            showSourceQuotes: sourceQuotes,
+          });
+      const nextChecklist = keptChecklistEdits
+        ? live.checklist
+        : withSources.checklist;
+      const nextQuestions = keptQuestionEdits
+        ? live.questions
+        : withSources.questions;
+
+      setAnalysis(withSources);
+      setBrief(nextBrief);
+      setChecklist(nextChecklist);
+      setQuestions(nextQuestions);
+
+      const addedSuggestions = withSources.items.some(
         (item) => item.source === 'ai',
       );
       const keptEdits =
@@ -145,6 +346,19 @@ export default function App() {
                 : ''
             }`
           : 'AI assist found no extra details. The rules-only result is shown.',
+      );
+
+      recordSnapshot(
+        {
+          sources: live.sources,
+          analysis: withSources,
+          brief: nextBrief,
+          checklist: nextChecklist,
+          questions: nextQuestions,
+          showSourceQuotes: live.showSourceQuotes,
+          reply: live.reply,
+        },
+        'AI suggestions added',
       );
     } catch {
       if (aiTokenRef.current !== token) return;
@@ -162,15 +376,18 @@ export default function App() {
   }
 
   function handleAnalyse(): void {
-    if (input.trim().length === 0) {
+    if (sources.every((source) => source.text.trim().length === 0)) {
       setInputError('Paste a client request before analysing.');
       textareaRef.current?.focus();
       return;
     }
 
-    if (input.length > MAX_REQUEST_LENGTH) {
+    const overLimit = sources.find(
+      (source) => source.text.length > MAX_SOURCE_LENGTH,
+    );
+    if (overLimit) {
       setInputError(
-        `The request is too long. Keep it to ${MAX_REQUEST_LENGTH.toLocaleString(
+        `The request is too long. Keep each source to ${MAX_SOURCE_LENGTH.toLocaleString(
           'en-GB',
         )} characters or fewer.`,
       );
@@ -178,9 +395,30 @@ export default function App() {
       return;
     }
 
-    const result = analyze(input);
+    const total = sources.reduce((sum, source) => sum + source.text.length, 0);
+    if (total > MAX_TOTAL_SOURCE_LENGTH) {
+      setInputError(
+        `All sources together are too long. Keep them under ${MAX_TOTAL_SOURCE_LENGTH.toLocaleString(
+          'en-GB',
+        )} characters.`,
+      );
+      textareaRef.current?.focus();
+      return;
+    }
+
+    const normalized = normalizeSources(sources);
+    if (normalized.length === 0) {
+      setInputError('Paste a client request before analysing.');
+      textareaRef.current?.focus();
+      return;
+    }
+
+    const result = analyzeSources(normalized, { showSourceQuotes });
+    const generated = generateBrief(result.items, { showSourceQuotes });
+    setSources(normalized);
+    setSourcesDirty(false);
     setAnalysis(result);
-    setBrief(generateBrief(result.items, { showSourceQuotes }));
+    setBrief(generated);
     setChecklist(result.checklist);
     setQuestions(result.questions);
     markBriefEdited(false);
@@ -194,33 +432,103 @@ export default function App() {
     setReply('');
     setReplyError('');
     setReplyStatus('');
+    setSaveNotice('');
 
     const token = aiTokenRef.current + 1;
     aiTokenRef.current = token;
-    if (aiEnabled) {
-      void runAiAssist(result, input, token, showSourceQuotes);
+    if (aiEnabled && normalized.length === 1) {
+      void runAiAssist(
+        result,
+        normalized[0]?.text ?? '',
+        token,
+        showSourceQuotes,
+      );
+    } else if (aiEnabled) {
+      setAiBusy(false);
+      setAiMessage(
+        'AI assist works on one source at a time. The rules engine read every source; contradictions remain visible.',
+      );
     } else {
       setAiBusy(false);
       setAiMessage('');
     }
+
+    recordSnapshot(
+      {
+        sources: normalized,
+        analysis: result,
+        brief: generated,
+        checklist: result.checklist,
+        questions: result.questions,
+        showSourceQuotes,
+        reply: '',
+      },
+      active ? 'Analysis updated' : 'Workspace created',
+    );
   }
 
-  function handleTryExample(request: string): void {
-    setInput(request);
+  function handleTryExample(example: ExampleRequest): void {
+    proposedNameRef.current = example.label;
+    const nextSources: SourceInput[] = example.sources
+      ? example.sources.map((source) => ({ ...source }))
+      : [
+          {
+            ...blankSource(),
+            text: example.request ?? '',
+          },
+        ];
+    setSources(nextSources);
     setInputError('');
-    clearResults();
+    setSourcesDirty(false);
+    resetOutputs();
+    latestRef.current = {
+      sources: nextSources,
+      analysis: null,
+      brief: '',
+      checklist: [],
+      questions: [],
+      showSourceQuotes: false,
+      reply: '',
+    };
     window.setTimeout(() => textareaRef.current?.focus(), 0);
   }
 
   function handleClear(): void {
-    setInput('');
+    proposedNameRef.current = '';
+    const nextSources = [blankSource()];
+    setSources(nextSources);
     setInputError('');
-    clearResults();
+    setSourcesDirty(false);
+    resetOutputs();
+    latestRef.current = {
+      sources: nextSources,
+      analysis: null,
+      brief: '',
+      checklist: [],
+      questions: [],
+      showSourceQuotes: false,
+      reply: '',
+    };
+    if (activeWorkspace(workspaceStoreRef.current)) {
+      recordSnapshot(
+        {
+          sources: nextSources,
+          analysis: null,
+          brief: '',
+          checklist: [],
+          questions: [],
+          showSourceQuotes: false,
+          reply: '',
+        },
+        'Workspace cleared',
+      );
+    }
     window.setTimeout(() => textareaRef.current?.focus(), 0);
   }
 
-  function handleInputChange(value: string): void {
-    setInput(value);
+  function handleSourcesChange(next: SourceInput[]): void {
+    setSources(next);
+    setSourcesDirty(Boolean(analysis));
     if (inputError) setInputError('');
   }
 
@@ -289,39 +597,80 @@ export default function App() {
     markQuestionsEdited(false);
   }
 
-  function handleUpdateFromReply(): void {
-    if (!analysis) return;
+  function applyClientReply(replyText: string): string {
+    if (!analysis) {
+      return 'Analyse a request before applying a client reply.';
+    }
 
     aiTokenRef.current += 1;
     setAiBusy(false);
     setAiMessage('');
 
-    if (reply.trim().length === 0) {
+    if (replyText.trim().length === 0) {
       setReplyError('Paste the client reply before updating.');
-      return;
+      return 'Paste the client reply before updating.';
     }
 
-    if (reply.length > MAX_REQUEST_LENGTH) {
-      setReplyError(
-        `The reply is too long. Keep it to ${MAX_REQUEST_LENGTH.toLocaleString(
-          'en-GB',
-        )} characters or fewer.`,
+    if (replyText.length > MAX_REQUEST_LENGTH) {
+      const message = `The reply is too long. Keep it to ${MAX_REQUEST_LENGTH.toLocaleString(
+        'en-GB',
+      )} characters or fewer.`;
+      setReplyError(message);
+      return message;
+    }
+
+    let updated: Analysis;
+    let nextSources = sources;
+
+    if (sources.length === 1) {
+      updated = analyzeWithReply(
+        sources[0]?.text ?? analysis.input,
+        replyText,
+        { showSourceQuotes },
       );
-      return;
+    } else {
+      const withoutReply = sources.filter(
+        (source) => source.id !== 'client-reply',
+      );
+      const alreadyHasReply = withoutReply.length !== sources.length;
+      if (!alreadyHasReply && sources.length >= MAX_SOURCES) {
+        const message =
+          'You already have 5 sources. Remove one before adding a client reply.';
+        setReplyError(message);
+        return message;
+      }
+      const replySource: SourceInput = {
+        id: 'client-reply',
+        label: 'Client reply',
+        kind: 'reply',
+        text: replyText,
+      };
+      nextSources = [...withoutReply, replySource];
+      updated = analyzeSources(nextSources, { showSourceQuotes });
+      nextSources = updated.sources ?? nextSources;
     }
 
-    const updated = analyzeWithReply(input, reply);
     const keptEdits =
       briefEditedRef.current ||
       checklistEditedRef.current ||
       questionsEditedRef.current;
+    const nextBrief = briefEditedRef.current
+      ? brief
+      : generateBrief(updated.items, { showSourceQuotes });
+    const nextChecklist = checklistEditedRef.current
+      ? checklist
+      : updated.checklist;
+    const nextQuestions = questionsEditedRef.current
+      ? questions
+      : updated.questions;
 
+    setSources(nextSources);
+    setSourcesDirty(false);
     setAnalysis(updated);
-    if (!briefEditedRef.current) {
-      setBrief(generateBrief(updated.items, { showSourceQuotes }));
-    }
-    if (!checklistEditedRef.current) setChecklist(updated.checklist);
-    if (!questionsEditedRef.current) setQuestions(updated.questions);
+    setBrief(nextBrief);
+    setChecklist(nextChecklist);
+    setQuestions(nextQuestions);
+    setReply(replyText);
     setFilter('all');
     setSelectedId(null);
     setActiveTab('brief');
@@ -332,7 +681,142 @@ export default function App() {
         ? 'Review updated from the client reply. Your edited outputs were kept; use Reset to generated to apply the new details.'
         : 'Brief updated from the client reply.',
     );
+
+    recordSnapshot(
+      {
+        sources: nextSources,
+        analysis: updated,
+        brief: nextBrief,
+        checklist: nextChecklist,
+        questions: nextQuestions,
+        showSourceQuotes,
+        reply: replyText,
+      },
+      'Client reply applied',
+    );
+    return '';
   }
+
+  function handleUpdateFromReply(): void {
+    applyClientReply(reply);
+  }
+
+  function handleManualSave(): void {
+    const live = latestRef.current;
+    const saved = recordSnapshot({ ...live }, 'Manual save');
+    setSaveNotice(
+      saved
+        ? `Version saved locally · ${formatRelativeTime(new Date().toISOString())}.`
+        : 'No changes since the last saved version.',
+    );
+  }
+
+  function handleRestore(versionId: string): void {
+    const current = activeWorkspace(workspaceStoreRef.current);
+    const version = current?.versions.find((entry) => entry.id === versionId);
+    if (!version) return;
+    applyWorkspaceState(version.state);
+    recordSnapshot(
+      version.state,
+      `Restored version from ${formatRelativeTime(version.createdAt)}`,
+    );
+    setSaveNotice('Version restored. A restore point was saved in history.');
+  }
+
+  function handleOpenWorkspace(workspaceId: string): void {
+    const next = setActiveWorkspace(workspaceStoreRef.current, workspaceId);
+    persistStore(next);
+    const workspace = next.workspaces.find(
+      (entry) => entry.id === workspaceId,
+    );
+    const version = latestVersion(workspace ?? null);
+    applyWorkspaceState(version?.state ?? emptyState());
+    setSaveNotice('Workspace opened from this browser.');
+    setWorkspaceNotice('');
+  }
+
+  function handleRename(name: string): void {
+    const current = activeWorkspace(workspaceStoreRef.current);
+    if (!current) return;
+    const next = renameWorkspace(workspaceStoreRef.current, current.id, name);
+    persistStore(next);
+    setSaveNotice('Workspace renamed.');
+  }
+
+  function handleNewWorkspace(): void {
+    const state: WorkspaceState = {
+      ...emptyState(),
+      sources: [blankSource()],
+    };
+    const created = createWorkspace(
+      workspaceStoreRef.current,
+      'Untitled project',
+      state,
+      'Workspace created',
+    );
+    persistStore(created.store);
+    applyWorkspaceState(state);
+    setSaveNotice('New workspace created in this browser.');
+    setWorkspaceNotice('');
+  }
+
+  function handleErase(): void {
+    const current = activeWorkspace(workspaceStoreRef.current);
+    if (!current) return;
+    for (const link of forgetLinksForWorkspace(current.id)) {
+      void revokeManagedLink(link).catch(() => undefined);
+    }
+    const next = eraseWorkspace(workspaceStoreRef.current, current.id);
+    persistStore(next);
+    const nextActive = activeWorkspace(next);
+    applyWorkspaceState(latestVersion(nextActive)?.state ?? emptyState());
+    setSaveNotice('Workspace erased from this browser.');
+    setWorkspaceNotice('');
+  }
+
+  function handleEraseAll(): void {
+    for (const link of loadManagedLinks()) {
+      void revokeManagedLink(link).catch(() => undefined);
+    }
+    clearManagedLinks();
+    eraseAllWorkspaces();
+    workspaceStoreRef.current = emptyStore();
+    setWorkspaceStore(emptyStore());
+    applyWorkspaceState(emptyState());
+    setSaveNotice('All local workspaces and saved link keys erased.');
+    setWorkspaceNotice('');
+  }
+
+  useEffect(() => {
+    if (
+      !latestRef.current.analysis &&
+      latestRef.current.sources.every((source) => source.text.trim().length === 0)
+    ) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      const live = latestRef.current;
+      if (
+        !live.analysis &&
+        live.sources.every((source) => source.text.trim().length === 0)
+      ) {
+        return;
+      }
+      recordSnapshot({ ...live }, 'Draft edited');
+    }, 1_500);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    sources,
+    analysis,
+    brief,
+    checklist,
+    questions,
+    showSourceQuotes,
+    reply,
+    recordSnapshot,
+  ]);
 
   return (
     <>
@@ -341,25 +825,64 @@ export default function App() {
           Skip to content
         </a>
 
-        <header className="border-b border-line bg-surface">
-          <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <p className="font-display text-2xl font-semibold tracking-tight text-ink">
-                BriefReady
-              </p>
-              <p className="mt-1 text-sm text-muted">
-                A draft brief before you quote.
-              </p>
+        <header className="sticky top-0 z-30 border-b-[1.5px] border-ink bg-paper/95 backdrop-blur">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="grid h-11 w-11 place-items-center rounded-[6px] border-[1.5px] border-ink bg-ink font-mono text-[11px] font-semibold tracking-[0.12em] text-paper"
+              >
+                BR
+              </span>
+              <div>
+                <p className="font-sans text-xl font-semibold leading-none tracking-[-0.03em] text-ink">
+                  BriefReady
+                </p>
+                <p className="eyebrow mt-1.5">A draft brief before you quote</p>
+              </div>
             </div>
-            <PrivacyNote />
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="badge badge-neutral">Local-first · no account</span>
+              <PrivacyNote />
+            </div>
           </div>
         </header>
 
-        <main id="main" className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6">
+        {active ? (
+          <WorkspaceBar
+            store={workspaceStore}
+            active={active}
+            notice={workspaceNotice}
+            saveNotice={saveNotice}
+            onOpen={handleOpenWorkspace}
+            onNew={handleNewWorkspace}
+            onSave={handleManualSave}
+            onRestore={handleRestore}
+            onRename={handleRename}
+            onErase={handleErase}
+            onEraseAll={handleEraseAll}
+            onDismissNotice={() => setWorkspaceNotice('')}
+          />
+        ) : null}
+
+        {!active && saveNotice ? (
+          <p
+            className="mx-auto max-w-7xl px-4 pt-3 font-mono text-[10px] uppercase tracking-[0.1em] text-pass sm:px-6"
+            role="status"
+            aria-live="polite"
+          >
+            {saveNotice}
+          </p>
+        ) : null}
+
+        <main
+          id="main"
+          className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6"
+        >
           <div className="grid gap-6">
             <InputPanel
-              value={input}
-              onChange={handleInputChange}
+              sources={sources}
+              onChange={handleSourcesChange}
               onAnalyse={handleAnalyse}
               onTryExample={handleTryExample}
               onClear={handleClear}
@@ -370,6 +893,25 @@ export default function App() {
               aiMessage={aiMessage}
               aiBusy={aiBusy}
             />
+
+            {analysis && sourcesDirty ? (
+              <div
+                role="status"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-panel border-[1.5px] border-warn bg-highlight-tint px-4 py-3"
+              >
+                <p className="text-sm leading-6 text-warn">
+                  Source text has changed. Analyse again to refresh the brief,
+                  checklist and questions. Your current edits stay on screen.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-secondary min-h-9 px-3 py-1.5 text-xs"
+                  onClick={handleAnalyse}
+                >
+                  Analyse again
+                </button>
+              </div>
+            ) : null}
 
             {analysis ? (
               <div id="results" className="grid gap-5">
@@ -395,6 +937,7 @@ export default function App() {
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
                   <SourceText
                     input={analysis.input}
+                    sources={analysis.sources}
                     items={analysis.items}
                     selectedId={selectedId}
                     onSelect={selectFromSource}
@@ -442,14 +985,22 @@ export default function App() {
                       ) : null}
 
                       {activeTab === 'questions' ? (
-                        <QuestionsEditor
-                          questions={questions}
-                          generatedQuestions={analysis.questions}
-                          edited={questionsEdited}
-                          onChange={handleQuestionsChange}
-                          onReset={resetQuestions}
-                          resetKey={analysisVersion}
-                        />
+                        <>
+                          <QuestionsEditor
+                            questions={questions}
+                            generatedQuestions={analysis.questions}
+                            edited={questionsEdited}
+                            onChange={handleQuestionsChange}
+                            onReset={resetQuestions}
+                            resetKey={analysisVersion}
+                          />
+                          <ShareManager
+                            questions={questions}
+                            projectTitle={active?.name ?? 'Client project'}
+                            workspaceId={active?.id ?? null}
+                            onApplyReply={applyClientReply}
+                          />
+                        </>
                       ) : null}
                     </div>
                   </div>
@@ -465,28 +1016,37 @@ export default function App() {
               </div>
             ) : (
               <section
-                className="grid gap-3 text-sm text-muted sm:grid-cols-3"
+                className="grid gap-3 sm:grid-cols-3"
                 aria-label="How BriefReady works"
               >
                 <div className="panel p-4">
-                  <p className="font-semibold text-ink">1. Paste the request</p>
-                  <p className="mt-1">
-                    Use the client&apos;s own words, including the vague ones.
+                  <p className="eyebrow">01 / Capture</p>
+                  <p className="mt-2 font-semibold text-ink">
+                    Add every source
+                  </p>
+                  <p className="mt-1 text-sm leading-6 text-ink-2">
+                    Paste the email, call notes or WhatsApp message in the
+                    client&apos;s own words. Add more than one if they disagree.
                   </p>
                 </div>
                 <div className="panel p-4">
-                  <p className="font-semibold text-ink">2. Review the split</p>
-                  <p className="mt-1">
-                    See what is Confirmed, what is Unclear and what is Missing.
+                  <p className="eyebrow">02 / Split</p>
+                  <p className="mt-2 font-semibold text-ink">
+                    See what is known
+                  </p>
+                  <p className="mt-1 text-sm leading-6 text-ink-2">
+                    Confirmed, Unclear and Missing stay separate. Contradictions
+                    show both sides, with sources.
                   </p>
                 </div>
                 <div className="panel p-4">
-                  <p className="font-semibold text-ink">
-                    3. Send better questions
+                  <p className="eyebrow">03 / Send</p>
+                  <p className="mt-2 font-semibold text-ink">
+                    Ask better questions
                   </p>
-                  <p className="mt-1">
-                    Edit the brief, checklist and questions before you copy
-                    them.
+                  <p className="mt-1 text-sm leading-6 text-ink-2">
+                    Edit the brief and checklist, then share only the questions
+                    through an expiring client link.
                   </p>
                 </div>
               </section>

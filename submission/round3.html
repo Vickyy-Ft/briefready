@@ -1,0 +1,1372 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>BriefReady — Round 3 Final Submission</title>
+    <style>
+      :root {
+        --ink: #1d1c18;
+        --muted: #6b655a;
+        --line: #d8ceb9;
+        --paper: #f7f2e7;
+        --paper-deep: #efe6d3;
+        --green: #2f6b4f;
+        --green-soft: #e4efe7;
+        --yellow: #f4cf57;
+        --yellow-soft: #fbf3d5;
+        --red: #b14a36;
+        --red-soft: #f7e5df;
+        --dark: #171a17;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        color: var(--ink);
+        font-size: 9.6pt;
+        line-height: 1.42;
+        background: #fff;
+      }
+      .page {
+        position: relative;
+        width: 210mm;
+        min-height: 297mm;
+        padding: 13mm 15mm 16mm;
+        overflow: hidden;
+        break-after: page;
+      }
+      .page:last-child {
+        break-after: auto;
+      }
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        font-family: Georgia, 'Times New Roman', serif;
+      }
+      h1 {
+        font-size: 36pt;
+        letter-spacing: -0.045em;
+        line-height: 0.94;
+      }
+      h2 {
+        font-size: 15pt;
+        color: var(--ink);
+        border-bottom: 2px solid var(--yellow);
+        padding-bottom: 4px;
+        margin: 13px 0 8px;
+        break-after: avoid;
+      }
+      h3 {
+        font-size: 10.6pt;
+        margin: 9px 0 3px;
+      }
+      p {
+        margin: 0 0 6px;
+      }
+      ul,
+      ol {
+        margin: 4px 0 7px;
+        padding-left: 16px;
+      }
+      li {
+        margin-bottom: 2.5px;
+      }
+      a {
+        color: var(--green);
+        text-decoration: none;
+      }
+      mark {
+        background: var(--yellow);
+        color: var(--ink);
+        padding: 0 2px;
+      }
+      .cover {
+        position: relative;
+        background-color: var(--paper);
+        background-image:
+          linear-gradient(to right, rgba(29, 28, 24, 0.055) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(29, 28, 24, 0.055) 1px, transparent 1px);
+        background-size: 7mm 7mm;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px 24px 16px 32px;
+        margin-bottom: 10px;
+      }
+      .cover::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 6mm;
+        height: 52mm;
+        background: var(--yellow);
+        border-radius: 12px 0 0 0;
+      }
+      .eyebrow {
+        font-size: 8pt;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--green);
+        margin-bottom: 4px;
+      }
+      .f12 {
+        display: inline-block;
+        margin-left: 8px;
+        background: var(--ink);
+        color: #fff;
+        border-radius: 999px;
+        padding: 1px 8px;
+        font-size: 7.4pt;
+        letter-spacing: 0.08em;
+        vertical-align: 1px;
+      }
+      .tagline {
+        font-size: 11.6pt;
+        color: var(--muted);
+        margin-top: 6px;
+        max-width: 158mm;
+      }
+      .meta {
+        display: flex;
+        gap: 18px;
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid var(--line);
+        font-size: 8.8pt;
+      }
+      .meta > div {
+        flex: 1;
+      }
+      .meta strong {
+        display: block;
+        font-size: 7.2pt;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 2px;
+      }
+      .links {
+        margin-top: 8px;
+        padding: 7px 10px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        font-size: 9pt;
+      }
+      .links strong {
+        display: block;
+        font-size: 7.2pt;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 2px;
+      }
+      .links span {
+        display: block;
+        margin-bottom: 2px;
+      }
+      .three-col {
+        display: flex;
+        gap: 9px;
+        margin: 6px 0 7px;
+        break-inside: avoid;
+      }
+      .three-col > div {
+        flex: 1;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 10px;
+      }
+      .three-col h3 {
+        margin: 0 0 3px;
+        color: var(--green);
+        font-size: 10pt;
+      }
+      .three-col p {
+        margin: 0;
+        font-size: 8.4pt;
+        color: var(--muted);
+      }
+      .callout {
+        background: var(--green-soft);
+        border-left: 4px solid var(--green);
+        padding: 8px 11px;
+        margin: 8px 0;
+        border-radius: 4px;
+        break-inside: avoid;
+      }
+      .warn {
+        background: var(--yellow-soft);
+        border-left-color: #b48a19;
+      }
+      .danger {
+        background: var(--red-soft);
+        border-left-color: var(--red);
+      }
+      .small {
+        font-size: 8.2pt;
+        color: var(--muted);
+      }
+      .pill {
+        display: inline-block;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 1px 7px;
+        font-size: 7.8pt;
+        color: var(--green);
+        font-weight: 600;
+        margin: 0 4px 4px 0;
+      }
+      .pill.red {
+        color: var(--red);
+        background: var(--red-soft);
+        border-color: #e4b7aa;
+      }
+      .pill.dark {
+        color: #fff;
+        background: var(--ink);
+        border-color: var(--ink);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 5px 0 9px;
+        break-inside: avoid;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 5.5px 7px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        font-size: 7.4pt;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: var(--paper-deep);
+      }
+      td:first-child {
+        width: 24%;
+        font-weight: 600;
+      }
+      code {
+        font-family: 'Cascadia Code', Consolas, monospace;
+        font-size: 8.4pt;
+        background: var(--paper);
+        padding: 1px 3px;
+        border-radius: 3px;
+      }
+      .shot-wrap {
+        text-align: center;
+        break-inside: avoid;
+        margin: 7px 0 9px;
+      }
+      .shot {
+        width: auto;
+        max-width: 100%;
+        max-height: 92mm;
+        object-fit: contain;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        display: inline-block;
+      }
+      .shot.wide {
+        width: 100%;
+        max-height: 92mm;
+      }
+      .shot.short {
+        width: 100%;
+        max-height: 66mm;
+      }
+      .caption {
+        font-size: 7.9pt;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+      .shot-grid {
+        display: flex;
+        gap: 9px;
+        align-items: flex-start;
+        break-inside: avoid;
+      }
+      .shot-grid > div {
+        flex: 1;
+        text-align: center;
+      }
+      .shot-grid .shot {
+        max-height: 68mm;
+      }
+      .two-col {
+        display: flex;
+        gap: 12px;
+        break-inside: avoid;
+      }
+      .two-col > div {
+        flex: 1;
+      }
+      .step {
+        display: flex;
+        gap: 8px;
+        margin: 4px 0;
+        break-inside: avoid;
+      }
+      .step-num {
+        flex: 0 0 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--ink);
+        color: #fff;
+        font-weight: 700;
+        font-size: 9pt;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .step h3 {
+        margin: 0 0 1px;
+        font-size: 9.6pt;
+      }
+      .step p {
+        margin: 0;
+        font-size: 8.5pt;
+      }
+      .footer {
+        position: absolute;
+        left: 15mm;
+        right: 15mm;
+        bottom: 7mm;
+        border-top: 1px solid var(--line);
+        padding-top: 4px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 7.3pt;
+        color: var(--muted);
+      }
+      .flow {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin: 8px 0 10px;
+        break-inside: avoid;
+      }
+      .flow-box {
+        flex: 1;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        padding: 7px 8px;
+        text-align: center;
+        font-size: 8pt;
+        line-height: 1.25;
+      }
+      .flow-box strong {
+        display: block;
+        color: var(--green);
+        font-size: 8.4pt;
+        margin-bottom: 1px;
+      }
+      .flow-arrow {
+        color: var(--muted);
+        font-size: 13pt;
+        flex: 0 0 auto;
+      }
+      .dark-strip {
+        background: var(--dark);
+        color: #edf1ea;
+        border-radius: 8px;
+        padding: 9px 12px;
+        margin: 7px 0;
+        break-inside: avoid;
+      }
+      .dark-strip strong {
+        color: #f4cf57;
+      }
+      .no-break {
+        break-inside: avoid;
+      }
+      .tight {
+        margin-top: 3px;
+      }
+      .crop {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        height: 96mm;
+        break-inside: avoid;
+      }
+      .crop img {
+        display: block;
+        width: 100%;
+      }
+      .crop-top img {
+        margin-top: 0;
+      }
+      .crop-bottom img {
+        margin-top: -118mm;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="page">
+      <div class="cover">
+        <p class="eyebrow">
+          CodeAstra India 2026 · Round 3 Final Submission
+          <span class="f12">TEAM F12</span>
+        </p>
+        <h1>BriefReady</h1>
+        <p class="tagline">
+          Messy multi-source client intake becomes an
+          <mark>evidence-backed draft brief</mark>, a delivery checklist and the
+          questions that must be answered before a freelancer quotes.
+        </p>
+        <div class="meta">
+          <div><strong>Team</strong>F12</div>
+          <div>
+            <strong>Members</strong>Vignesh K · Sivadharshan M · Vishnu Priya R ·
+            Harish S
+          </div>
+          <div><strong>Submitted by</strong>Vignesh K, Team Leader</div>
+        </div>
+        <div class="links">
+          <strong>Public product and source</strong>
+          <span
+            ><strong>Live:</strong>
+            <a href="https://briefready-self.vercel.app"
+              >https://briefready-self.vercel.app</a
+            ></span
+          >
+          <span
+            ><strong>Source:</strong>
+            <a href="https://github.com/Vickyy-Ft/briefready"
+              >https://github.com/Vickyy-Ft/briefready</a
+            ></span
+          >
+          <span><strong>PDF:</strong> this document</span>
+        </div>
+      </div>
+
+      <div class="three-col">
+        <div>
+          <h3>Multi-source evidence</h3>
+          <p>
+            Up to five labelled sources, exact quotes in each source's own
+            offset space, and contradictions with both sides visible.
+          </p>
+        </div>
+        <div>
+          <h3>Local-first history</h3>
+          <p>
+            Five workspaces, 30 versions each, line diffs, restore and a visible
+            erase — all in the browser.
+          </p>
+        </div>
+        <div>
+          <h3>Client portal</h3>
+          <p>
+            Share only selected questions through an expiring link. The client
+            never sees the brief or source text.
+          </p>
+        </div>
+      </div>
+
+      <h2>Round 3 in one paragraph</h2>
+      <p>
+        Round 2 proved a rules-first single-request review. Round 3 turns it into
+        a complete pre-quote workspace: intake can combine a client email, call
+        notes and a requirements document; every conclusion stays tied to the
+        correct source; disagreements remain Unclear with both sides visible;
+        work is saved as local-first versions with diffs and restore; and the
+        freelancer can ask only the outstanding questions through a public,
+        expiring client portal. The product still works with AI off, never
+        invents a missing fact, and never sends the internal brief or source text
+        to the share store.
+      </p>
+
+      <div class="callout warn">
+        <strong>Round 3 commitments delivered.</strong> Client clarification
+        portal · local-first versioned workspace with diffs · multi-source intake
+        with cross-source conflict detection. All three are implemented, tested
+        and deployed.
+      </div>
+
+      <h2>The journey</h2>
+      <div class="step">
+        <div class="step-num">1</div>
+        <div>
+          <h3>Collect the evidence</h3>
+          <p>
+            Start with one source or add up to five. Label each email, call,
+            message or document; the UI enforces 6,000 characters per source and
+            18,000 in total without silent truncation.
+          </p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div>
+          <h3>Analyse and review</h3>
+          <p>
+            Confirmed, Unclear and Missing items come from deterministic rules.
+            Every quote is re-checked against its own source; missing fields stay
+            missing and conflicts keep both quotes and source labels.
+          </p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div>
+          <h3>See what is settled</h3>
+          <p>
+            Ten tracked decisions show settled, needs detail or missing, with the
+            next question. Decision coverage uses the same settlement predicate
+            as the checklist and questions.
+          </p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div>
+          <h3>Ask, compare and take it away</h3>
+          <p>
+            Create an expiring link containing selected questions only; the
+            client answers without an account. Compare local versions, restore an
+            earlier state, then copy, download or print the editable brief,
+            checklist and questions.
+          </p>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span>BriefReady · Round 3 · Team F12</span>
+        <span>Live: briefready-self.vercel.app</span>
+      </div>
+    </section>
+
+    <section class="page">
+      <h2>What shipped in Round 3</h2>
+      <table>
+        <tr>
+          <th>Area</th>
+          <th>Shipped behaviour</th>
+        </tr>
+        <tr>
+          <td>Multi-source intake</td>
+          <td>
+            Up to five labelled sources with independent offset spaces. Source
+            panel, source filters, source-labelled cards and optional source
+            references in the brief and checklist.
+          </td>
+        </tr>
+        <tr>
+          <td>Cross-source conflicts</td>
+          <td>
+            Value and polarity disagreements become Unclear items. The card shows
+            <strong>The other side</strong> with the second source label and
+            quote; selecting either highlight opens the same conflict.
+          </td>
+        </tr>
+        <tr>
+          <td>Local-first workspace</td>
+          <td>
+            Five workspaces, 30 versions each, saved after analysis, AI merge,
+            client reply, manual save and debounced edits. Line diff, change
+            summary, restore, rename, erase-one and erase-everything.
+          </td>
+        </tr>
+        <tr>
+          <td>Client portal</td>
+          <td>
+            Opt-in expiring link with selected questions and project title only.
+            Public page, answer submission, manager refresh, apply-to-brief and
+            immediate revoke. Expired and withdrawn links show terminal states.
+          </td>
+        </tr>
+        <tr>
+          <td>Share infrastructure</td>
+          <td>
+            Same-origin serverless API, Zod validation, bounded payloads,
+            management-key hashing, per-IP rate limit, private Vercel Blob records
+            with a 1–7 day TTL and application-level expiry on every read.
+          </td>
+        </tr>
+        <tr>
+          <td>Sentinel UI</td>
+          <td>
+            Warm paper/ink light theme, matching dark theme, yellow highlights,
+            red unresolved marks, green confirmed states, self-hosted
+            typography, responsive layouts and keyboard navigation.
+          </td>
+        </tr>
+        <tr>
+          <td>Reliability</td>
+          <td>
+            Empty, whitespace-only, over-limit, malformed, expired, revoked,
+            repeated and failed actions have visible states. In-flight controls
+            disable; failures never show a false success; refresh restores the
+            local workspace.
+          </td>
+        </tr>
+        <tr>
+          <td>Quality</td>
+          <td>
+            636 Vitest tests across 30 files, 7 Playwright journeys, axe WCAG 2.2
+            A/AA scans, strict TypeScript, ESLint, production build, CI and
+            security headers.
+          </td>
+        </tr>
+      </table>
+
+      <h2>Hard rules, still enforced</h2>
+      <div class="two-col">
+        <div>
+          <p>
+            <span class="pill dark">Exact quotes</span>
+            Every Confirmed or Unclear quote carries a source ID and offsets. The
+            final gate checks
+            <code>source.text.slice(start, end) === quote.text</code> before
+            display.
+          </p>
+          <p>
+            <span class="pill dark">No invention</span>
+            The brief and checklist use Confirmed items only. Missing items never
+            carry a quote. Unresolved fields read exactly
+            <code>To be confirmed</code>.
+          </p>
+        </div>
+        <div>
+          <p>
+            <span class="pill dark">Both sides</span>
+            A cross-source contradiction stays Unclear. BriefReady never
+            auto-picks a winner; the user decides which side matters and asks the
+            client.
+          </p>
+          <p>
+            <span class="pill dark">Rules first</span>
+            AI can add detail but cannot remove, relabel or overwrite a rules
+            item. Any AI failure leaves the rules-only result intact.
+          </p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>One derivation point.</strong> <code>finalizeAnalysis</code>
+        builds questions, brief, checklist and counts after rules analysis, AI
+        merge, multi-source merge and client replies. Those views cannot drift
+        from the verified item set.
+      </div>
+      <div class="footer">
+        <span>BriefReady · Round 3</span>
+        <span>Page 2</span>
+      </div>
+    </section>
+
+    <section class="page">
+      <h2>Multi-source evidence, one offset space per source</h2>
+      <p>
+        The client email and discovery call below disagree on page count, budget,
+        deadline, platform and payments. BriefReady analyses each source
+        independently, then merges the results. A quote's offsets always refer to
+        its own source, never to a concatenated transcript.
+      </p>
+      <div class="shot-wrap">
+        <img
+          class="shot wide"
+          src="../docs/screenshots/round3-intake-light.png"
+          alt="BriefReady multi-source intake showing a labelled client email and discovery call in the Sentinel light theme"
+        />
+        <p class="caption">
+          Two labelled sources in the light theme. Each source has its own
+          character count and exact offset space; the total is bounded.
+        </p>
+      </div>
+
+      <div class="three-col">
+        <div>
+          <h3>1. Label</h3>
+          <p>
+            Every source has a kind and a visible label. Cards, highlights and
+            exported sections keep that label.
+          </p>
+        </div>
+        <div>
+          <h3>2. Verify</h3>
+          <p>
+            The final gate checks each primary and related quote against its own
+            source before anything reaches the UI.
+          </p>
+        </div>
+        <div>
+          <h3>3. Merge</h3>
+          <p>
+            Independent results are merged, decisions are re-resolved and one
+            final item set drives every output.
+          </p>
+        </div>
+      </div>
+
+      <div class="dark-strip">
+        <strong>The invariant:</strong>
+        <code style="background: #2a2d29; color: #f7f2e7"
+          >source.text.slice(quote.start, quote.end) === quote.text</code
+        >
+        for every primary and related quote. Missing items carry no quote at all.
+      </div>
+
+      <h2>Why this is harder than concatenating text</h2>
+      <ul>
+        <li>
+          A quote from the call notes cannot accidentally match identical words
+          in the email and point at the wrong document.
+        </li>
+        <li>
+          A client reply becomes a separate reply source, or replaces the
+          existing reply source, instead of corrupting the original offsets.
+        </li>
+        <li>
+          Source labels survive into the brief and checklist, so a reviewer can
+          see where each confirmed fact came from.
+        </li>
+        <li>
+          Over-limit input is blocked with exact counts, not silently truncated
+          into a misleading analysis.
+        </li>
+      </ul>
+      <div class="footer">
+        <span>BriefReady · Round 3</span>
+        <span>Page 3</span>
+      </div>
+    </section>
+
+    <section class="page">
+      <h2>Both sides of a contradiction</h2>
+      <p>
+        When two sources disagree on a tracked value or on polarity, the result
+        is an Unclear item. The card keeps the primary quote and source label,
+        plus the related quote and its source label. The question asks which side
+        matters more; nothing is auto-resolved.
+      </p>
+      <div class="shot-wrap">
+        <img
+          class="shot wide"
+          src="../docs/screenshots/round3-conflict-light.png"
+          alt="Review card showing both the client email and discovery call sides of a budget contradiction"
+        />
+        <p class="caption">
+          The budget conflict keeps both sides visible: a client email range and
+          a discovery call range, each attributed to its source. The item stays
+          Unclear.
+        </p>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <h3>What is detected</h3>
+          <ul class="tight">
+            <li>Page count and scope disagreements.</li>
+            <li>Budget and currency differences.</li>
+            <li>Deadline differences.</li>
+            <li>Platform or technology differences.</li>
+            <li>Payment polarity, such as online payments vs none.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>What never happens</h3>
+          <ul class="tight">
+            <li>No automatic winner or majority vote.</li>
+            <li>No merging of two different values into one fact.</li>
+            <li>No silent deletion of the inconvenient side.</li>
+            <li>No Confirmed label for a contradiction.</li>
+            <li>No invented resolution in the brief.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout danger">
+        <strong>Resolved only by new evidence.</strong> If a later client reply
+        settles the disagreement, reply supersession removes the stale conflict
+        and marks the settling item as resolved by the reply. The original
+        conflict is not rewritten into a fake agreement.
+      </div>
+
+      <h2>The review stays readable</h2>
+      <p>
+        Confirmed items use green evidence states, Unclear items use the red
+        unresolved mark and Missing items stay quote-free. Selecting a source
+        highlight opens the matching card; the card can also jump back to the
+        source range. The source panel never searches for quote text a second
+        time — it renders the same verified offsets.
+      </p>
+      <div class="footer">
+        <span>BriefReady · Round 3</span>
+        <span>Page 4</span>
+      </div>
+    </section>
+
+    <section class="page">
+      <h2>Local-first history, with a visible diff</h2>
+      <p>
+        Work is saved to <code>localStorage</code> as versioned workspace
+        snapshots. There is no account and no server sync. The drawer shows when
+        the version was saved, what changed and which source or decision moved.
+      </p>
+      <div class="shot-wrap">
+        <img
+          class="shot short"
+          src="../docs/screenshots/round3-history-dark.png"
+          alt="Workspace history drawer in the dark theme showing a saved version and a line diff"
+        />
+        <p class="caption">
+          The dark-theme history drawer: version count, save time, a short change
+          summary and a readable line diff. The workspace is explicitly local to
+          this browser.
+        </p>
+      </div>
+
+      <table>
+        <tr>
+          <th>Rule</th>
+          <th>Behaviour</th>
+        </tr>
+        <tr>
+          <td>Workspaces</td>
+          <td>Up to five, most recently updated first.</td>
+        </tr>
+        <tr>
+          <td>Versions</td>
+          <td>
+            Up to 30 per workspace. Oldest versions are pruned. Identical states
+            do not create a duplicate.
+          </td>
+        </tr>
+        <tr>
+          <td>Snapshots</td>
+          <td>
+            Analysis, AI merge, client reply, manual save and debounced edits
+            after 1.5 seconds.
+          </td>
+        </tr>
+        <tr>
+          <td>Coalescing</td>
+          <td>
+            Consecutive versions with the same reason within 30 seconds replace
+            rather than duplicate.
+          </td>
+        </tr>
+        <tr>
+          <td>Restore</td>
+          <td>
+            Applies the full state and creates a new version. History is not
+            rewritten in place.
+          </td>
+        </tr>
+        <tr>
+          <td>Failure</td>
+          <td>
+            Blocked or full storage shows a notice and leaves the current work on
+            screen. Retries are bounded.
+          </td>
+        </tr>
+        <tr>
+          <td>Erase</td>
+          <td>
+            Erase-one or erase-everything requires a confirmation dialog. Erasing
+            everything also clears saved client-link management keys.
+          </td>
+        </tr>
+      </table>
+
+      <div class="callout">
+        <strong>No silent save.</strong> The workspace bar shows the active
+        workspace, version count and save time. The user can rename, restore,
+        save now or erase. Refreshing the page restores the latest version.
+      </div>
+      <div class="footer">
+        <span>BriefReady · Round 3</span>
+        <span>Page 5</span>
+      </div>
+    </section>
+
+    <section class="page">
+      <h2>Ask the client without sharing the brief</h2>
+      <p>
+        The portal is a separate public route: <code>#/portal/&lt;token&gt;</code>.
+        It receives only the project title, optional message, selected question
+        text and link status. It never receives the internal brief, source text,
+        review items or AI suggestions.
+      </p>
+      <div class="crop crop-top">
+        <img
+          src="../docs/screenshots/round3-portal.png"
+          alt="Top of the public client clarification portal showing only the project title, message and selected questions"
+        />
+      </div>
+      <p class="caption">
+        Top of the public portal. The page shows the shared project name and
+        selected questions, with no navigation back to the internal workspace.
+      </p>
+
+      <div class="flow">
+        <div class="flow-box"><strong>Create</strong>Selected questions</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>Share</strong>Private Blob record</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>Answer</strong>No account</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>Apply</strong>Rules pipeline</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>Withdraw</strong>Immediate</div>
+      </div>
+
+      <table>
+        <tr>
+          <th>Boundary</th>
+          <th>Enforced behaviour</th>
+        </tr>
+        <tr>
+          <td>Link</td>
+          <td>
+            Random 32-character base64url token in the URL fragment. Expiry
+            exactly 1, 3 or 7 days. The management key stays in the creator's
+            browser and is stored server-side only as a SHA-256 hash.
+          </td>
+        </tr>
+        <tr>
+          <td>Store</td>
+          <td>
+            One private JSON record per link in the connected Vercel Blob store,
+            capped at 15,000 bytes. The record holds only project title, optional
+            message, selected questions, answers, timestamps and status.
+          </td>
+        </tr>
+        <tr>
+          <td>Expiry</td>
+          <td>
+            <code>expiresAt</code> is checked on every read, so a link stops
+            immediately. Blob also deletes the record after its TTL. Revoking
+            clears the response and returns a terminal state.
+          </td>
+        </tr>
+        <tr>
+          <td>Requests</td>
+          <td>
+            Same-origin POSTs, Zod validation, bounded payloads, best-effort 30
+            requests per minute per IP, <code>no-store</code> and
+            <code>nosniff</code> responses.
+          </td>
+        </tr>
+        <tr>
+          <td>Client answers</td>
+          <td>
+            Untrusted text. Imported answers are treated as a client reply and
+            re-analysed; they can remain Unclear or Missing. The product does not
+            force them into the brief.
+          </td>
+        </tr>
+      </table>
+
+      <div class="callout warn">
+        <strong>What the client cannot see:</strong> the brief, source text,
+        review cards, question priorities, other links, the management key or any
+        workspace history.
+      </div>
+      <div class="footer">
+        <span>BriefReady · Round 3</span>
+        <span>Page 6</span>
+      </div>
+    </section>
+
+    <section class="page">
+      <h2>Architecture</h2>
+      <div class="flow">
+        <div class="flow-box"><strong>Sources</strong>1–5 labelled</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>Rules engine</strong>Pure TypeScript</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>Evidence</strong>Quotes + conflicts</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>Outputs</strong>Brief / checklist / questions</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>Local</strong>Workspace versions</div>
+      </div>
+      <div class="flow">
+        <div class="flow-box"><strong>Create link</strong>Same-origin API</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>Store</strong>Private Blob + TTL</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>Portal</strong>Questions only</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>Answers</strong>Re-analyse</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>Brief</strong>Editable draft</div>
+      </div>
+
+      <h2>Implementation choices</h2>
+      <table>
+        <tr>
+          <th>Layer</th>
+          <th>Choice and reason</th>
+        </tr>
+        <tr>
+          <td>Engine</td>
+          <td>
+            Pure, synchronous TypeScript with no React, storage or network
+            imports. Extractors, decisions, conflicts and verification are
+            testable without a browser.
+          </td>
+        </tr>
+        <tr>
+          <td>Derivation</td>
+          <td>
+            <code>finalizeAnalysis</code> is the only place that derives
+            questions, brief, checklist and stats, so every later merge uses the
+            same pipeline.
+          </td>
+        </tr>
+        <tr>
+          <td>Local state</td>
+          <td>
+            <code>localStorage</code> under a versioned key. Storage failures are
+            caught; the user sees a notice rather than losing the visible state.
+          </td>
+        </tr>
+        <tr>
+          <td>Share API</td>
+          <td>
+            Vercel serverless functions plus explicit nested route files. The
+            same handler runs in the Vite development middleware for local
+            portal tests.
+          </td>
+        </tr>
+        <tr>
+          <td>Share store</td>
+          <td>
+            Private Vercel Blob with <code>ttlDays</code> 1–7, overwrite in place,
+            no CDN cache and an 8-second abort. A missing store fails closed on
+            Vercel; local development uses memory.
+          </td>
+        </tr>
+        <tr>
+          <td>AI</td>
+          <td>
+            Optional same-origin Vercel function with an Anthropic or
+            OpenAI-compatible adapter, Zod validation, a 20-second timeout and a
+            conservative merge. The browser drops unlocatable quotes.
+          </td>
+        </tr>
+      </table>
+
+      <h2>Privacy and security boundaries</h2>
+      <div class="two-col">
+        <div>
+          <ul class="tight">
+            <li>No accounts, analytics, cookies or third-party browser assets.</li>
+            <li>Source text stays in the browser unless AI assist is enabled.</li>
+            <li>Workspace data is local, visible and erasable.</li>
+            <li>Client links store no brief, source text or review items.</li>
+          </ul>
+        </div>
+        <div>
+          <ul class="tight">
+            <li>Strict CSP, HSTS and security headers from <code>vercel.json</code>.</li>
+            <li>Same-origin POST checks on AI and share mutations.</li>
+            <li>Share token in the URL fragment; no referrer leakage.</li>
+            <li>No API key or share secret is shipped to the browser.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout">
+        <strong>Failure is visible, not silent.</strong> Missing AI configuration,
+        provider errors, unavailable storage, expired links and revoked links all
+        produce explicit states while the rules-only product keeps working.
+      </div>
+      <div class="footer">
+        <span>BriefReady · Round 3</span>
+        <span>Page 7</span>
+      </div>
+    </section>
+
+    <section class="page">
+      <h2>The Sentinel interface, in both themes</h2>
+      <p>
+        The supplied palette was applied across intake, review, brief, checklist,
+        questions, workspace history, share management and the public portal:
+        warm paper, ink, yellow highlights, red unresolved marks and green
+        confirmed states. Inter, IBM Plex Mono and Source Serif 4 are
+        self-hosted.
+      </p>
+      <div class="shot-grid">
+        <div>
+          <img
+            class="shot"
+            src="../docs/screenshots/round3-brief-light.png"
+            alt="Editable brief in the Sentinel light theme with unresolved fields reading To be confirmed"
+          />
+          <p class="caption">
+            Light theme: editable brief with the draft serif body and unresolved
+            fields.
+          </p>
+        </div>
+        <div>
+          <img
+            class="shot"
+            src="../docs/screenshots/round3-questions-dark.png"
+            alt="Prioritised clarification questions in the Sentinel dark theme"
+          />
+          <p class="caption">
+            Dark theme: prioritised questions with selected-question controls.
+          </p>
+        </div>
+      </div>
+
+      <div class="two-col" style="margin-top: 7px">
+        <div style="flex: 0 0 48mm">
+          <img
+            class="shot"
+            style="max-height: 96mm"
+            src="../docs/screenshots/round3-mobile.png"
+            alt="Narrow mobile layout with the source panel above the review"
+          />
+          <p class="caption">Mobile layout: source panel above the review.</p>
+        </div>
+        <div>
+          <h3>Designed for first-time use</h3>
+          <ul class="tight">
+            <li>One clear primary action: Analyse.</li>
+            <li>Examples label what they demonstrate, not just a topic.</li>
+            <li>Empty, error and in-flight states are written in plain language.</li>
+            <li>Review, Brief, Checklist and Questions remain one tab stop apart.</li>
+            <li>Skip link and arrow/Home/End tab navigation are supported.</li>
+            <li>Every label and control is keyboard reachable.</li>
+          </ul>
+          <div class="callout warn" style="margin-top: 6px">
+            <strong>Automated accessibility:</strong> axe checks the initial
+            screen, analysed review and expanded questions view with WCAG 2.2
+            A/AA tags. A manual screen-reader and cross-browser pass remains on
+            the roadmap.
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <span>BriefReady · Round 3</span>
+        <span>Page 8</span>
+      </div>
+    </section>
+
+    <section class="page">
+      <h2>Verification on 13 December 2026</h2>
+      <table>
+        <tr>
+          <th>Check</th>
+          <th>Result</th>
+        </tr>
+        <tr>
+          <td><code>npm test</code></td>
+          <td><strong>636 tests passed</strong> across 30 files.</td>
+        </tr>
+        <tr>
+          <td><code>npm run test:e2e</code></td>
+          <td><strong>7 Playwright journeys passed</strong> in Chromium.</td>
+        </tr>
+        <tr>
+          <td>Engine coverage</td>
+          <td>
+            97.4% statements · 86.34% branches · 98.96% functions · 97.4% lines.
+          </td>
+        </tr>
+        <tr>
+          <td>Static checks</td>
+          <td>ESLint, strict TypeScript and production build pass.</td>
+        </tr>
+        <tr>
+          <td>Production API</td>
+          <td>
+            Create 201, public read 200, answer 200, managed read 200, revoke 200,
+            public read after revoke 410 with the terminal state — all against the
+            deployed private Blob store.
+          </td>
+        </tr>
+        <tr>
+          <td>CI</td>
+          <td>
+            GitHub Actions runs lint, typecheck, tests, build and Playwright on
+            the public repository.
+          </td>
+        </tr>
+        <tr>
+          <td>Manual UI</td>
+          <td>
+            Light/dark themes, narrow mobile, workspace history, conflict review
+            and portal states checked in Chromium.
+          </td>
+        </tr>
+      </table>
+
+      <h2>What the seven journeys cover</h2>
+      <ol class="tight">
+        <li>Full paste-to-copy flow, including quote selection, brief edit, checklist add, reply update and download.</li>
+        <li>Example gallery and decision coverage, from 2 of 10 to 10 of 10 settled.</li>
+        <li>Cross-source evidence: both source panels and both sides of a budget conflict.</li>
+        <li>Workspace persistence across refresh and confirmed erase.</li>
+        <li>Complete client link: create, portal answer, manager refresh, apply, revoke and terminal state.</li>
+        <li>Keyboard-only analyse and tab flow with no pointer input.</li>
+        <li>Axe WCAG 2.2 A/AA scan on the initial, review and questions screens.</li>
+      </ol>
+
+      <h2>Reliability and limitations</h2>
+      <div class="two-col">
+        <div>
+          <h3>Tested failure paths</h3>
+          <ul class="tight">
+            <li>Empty, whitespace-only and over-limit input are rejected inline.</li>
+            <li>Repeated actions disable controls and never show false success.</li>
+            <li>Failed share requests keep the form usable.</li>
+            <li>Blocked or full local storage leaves the screen intact.</li>
+            <li>Expired, revoked and unknown tokens each get a clear state.</li>
+            <li>A second reply replaces the reply box rather than accumulating.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Honest limits</h3>
+          <ul class="tight">
+            <li>English-only heuristic extraction; unusual phrasing can be missed.</li>
+            <li>Conflict detection covers common values and polarity, not everything.</li>
+            <li>History is browser-local and not synced across devices.</li>
+            <li>Client links depend on the configured Blob store.</li>
+            <li>Share rate limits are best-effort per serverless instance.</li>
+            <li>No structured external user testing was collected in Round 3.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer">
+        <span>BriefReady · Round 3</span>
+        <span>Page 9</span>
+      </div>
+    </section>
+
+    <section class="page">
+      <h2>Changes since Round 2</h2>
+      <table>
+        <tr>
+          <th>Round 2</th>
+          <th>Round 3</th>
+        </tr>
+        <tr>
+          <td>One request, one source</td>
+          <td>
+            Up to five labelled sources with independent offset spaces, source
+            filters and source-aware briefs.
+          </td>
+        </tr>
+        <tr>
+          <td>Within-source conflicts</td>
+          <td>
+            Cross-source value and polarity conflicts with both quotes and both
+            labels, never auto-resolved.
+          </td>
+        </tr>
+        <tr>
+          <td>Current session only</td>
+          <td>
+            Local-first workspaces with 30 versions, line diffs, restore and
+            visible erase.
+          </td>
+        </tr>
+        <tr>
+          <td>Paste a client reply</td>
+          <td>
+            Public question-only portal with expiring links, answer import, apply
+            and revoke.
+          </td>
+        </tr>
+        <tr>
+          <td>Round 2 visual system</td>
+          <td>
+            Sentinel palette, self-hosted typography and matching light/dark
+            themes across every screen.
+          </td>
+        </tr>
+        <tr>
+          <td>512 tests / 22 files</td>
+          <td>
+            636 tests / 30 files, 7 Playwright journeys and a production share API
+            smoke check.
+          </td>
+        </tr>
+      </table>
+
+      <h2>Roadmap</h2>
+      <p class="small">
+        These are realistic next steps, not commitments. Every item preserves the
+        core guardrails: exact quotes, no invented facts, no silent storage, no
+        analytics, AI off by default and explicit control over sharing.
+      </p>
+      <div class="two-col">
+        <div>
+          <h3>Near term</h3>
+          <ul class="tight">
+            <li>Manual screen-reader and cross-browser accessibility pass.</li>
+            <li>Durable, store-backed rate limiting for share and AI.</li>
+            <li>Non-sensitive share-store health monitoring.</li>
+            <li>Accumulating client replies with per-segment source IDs.</li>
+            <li>Top-level error boundary with a brief-export escape hatch.</li>
+            <li>Print/PDF layout audit in Chrome and Firefox.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Medium term</h3>
+          <ul class="tight">
+            <li>More languages with reviewed dictionaries and fixtures.</li>
+            <li>Custom team dictionaries and decision lists.</li>
+            <li>Optional end-to-end encrypted sync, never on by default.</li>
+            <li>More conflict types, each with fixtures and a question.</li>
+            <li>Provider contract tests and a clearer AI-unavailable path.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>External services and submission notes</h2>
+      <p>
+        The public flow needs only GitHub for the repository and Vercel for
+        hosting, serverless functions and the private Blob share store. Groq is
+        optional for AI assist and is configured with a server-side key. No
+        database, account system, email service, analytics service or paid design
+        tool is required for the judged flow.
+      </p>
+      <p>
+        No structured external user testing was collected in Round 3. The team
+        tested the deployed journeys internally; no feedback or metrics have been
+        invented.
+      </p>
+
+      <div class="callout warn">
+        <strong>Submission reminder:</strong> upload
+        <code>BriefReady-Round3-Project.pdf</code> to Google Drive, set the link
+        to <em>Anyone with the link → Viewer</em>, open it in a private window,
+        and replace the placeholder in
+        <code>submission/ROUND3_FORM_ANSWERS.md</code> before submitting once as
+        Vignesh K.
+      </div>
+
+      <div class="footer">
+        <span>BriefReady · Team F12 · Round 3</span>
+        <span>Live: briefready-self.vercel.app</span>
+      </div>
+    </section>
+  </body>
+</html>

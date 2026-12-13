@@ -84,21 +84,21 @@ This file records ambiguous product and engineering choices, including trade-off
 
 **Trade-off:** A confirmed constraint such as hosting is not a checklist row by itself unless it settles a decision, in which case no missing row is added. The signed brief remains the fuller record.
 
-## 11. No persistence, by design
+## 11. Local-first persistence with visible control
 
-**Decision:** Do not use localStorage, sessionStorage, IndexedDB, cookies, a database or URL parameters for request history.
+**Decision:** Persist workspaces and versions in `localStorage` under `briefready.workspaces.v2`. Keep up to 5 workspaces and 30 versions per workspace. Show the version count and save time, coalesce repeated edits, and require confirmation before erasing. No request content is sent to a server for storage.
 
-**Why:** The brief explicitly forbids request storage and analytics. In-memory React state is the simplest way to honour that.
+**Why:** Round 3 asks for local-first versioned workspaces with diffs, restore and visible erase. Keeping the data in the browser avoids accounts, a database and silent server-side retention while still surviving refresh.
 
-**Trade-off:** Refreshing loses work. Saved briefs are a roadmap item and would require explicit opt-in storage and a privacy review.
+**Trade-off:** Work does not follow the user across browsers or devices. Clearing site data removes it. Blocked or full storage shows a notice and falls back to in-memory use for the session. A future sync feature would need explicit opt-in and a new privacy review.
 
 ## 12. Same-origin and rate limiting are best-effort
 
-**Decision:** The API checks `Origin` against `Host`, accepts POST + JSON only, caps at 6,000 characters, uses an in-memory 10-per-minute IP window and a 20-second provider timeout.
+**Decision:** The AI endpoint checks `Origin` against `Host`, accepts POST + JSON only, caps at 6,000 characters, uses an in-memory 10-per-minute IP window and a 20-second provider timeout. The share API also requires same-origin POSTs, bounds every field, caps records at 15,000 bytes and applies a 30-per-minute IP window.
 
-**Why:** These are the specified protections and are proportionate for a small, stateless tool. No database is allowed, so the rate limit cannot be durable.
+**Why:** These are proportionate protections for a small tool. The durable share records live in Vercel Blob (or the optional KVdb fallback), but the rate-limit counter does not.
 
-**Trade-off:** A cold serverless instance resets the window, and an attacker able to forge host/origin headers outside a browser may bypass the same-origin check. The endpoint still requires the server-held AI key and never returns it. A production team with hostile traffic should add a durable edge rate limit.
+**Trade-off:** A cold serverless instance resets the window, and an attacker able to forge host/origin headers outside a browser may bypass the same-origin check. Production teams with hostile traffic should add a durable edge rate limit.
 
 ## 13. English-only, with a safe failure
 
@@ -110,7 +110,7 @@ This file records ambiguous product and engineering choices, including trade-off
 
 ## 14. Example buttons load but do not auto-analyse
 
-**Decision:** The primary **Try example** button fills the textarea with `Build a modern website quickly`. Three more buttons load a bakery store, fitness app and detailed brief. In every case the user still selects Analyse.
+**Decision:** The primary **Try example** button fills the textarea with `Build a modern website quickly`. Four more buttons load a bakery store, fitness app, conflicting email/call sources and a detailed brief. In every case the user still selects Analyse.
 
 **Why:** It keeps the primary action explicit and lets the user see the input before results appear. The brief says "Try example (loads: …)", not "analyse the example immediately". Loading always clears stale results, so the screen never mixes one request's review with another request's text.
 
@@ -136,9 +136,9 @@ This file records ambiguous product and engineering choices, including trade-off
 
 **Decision:** Use `prefers-color-scheme` and CSS custom properties. There is no theme toggle or stored preference.
 
-**Why:** The brief asks for a theme that follows the system. A manual switch would need persistence or would reset on reload, and storage is prohibited.
+**Why:** A theme that follows the system needs no persistence and cannot drift from the user's OS setting. The light theme remains the design source of truth; the dark theme is a full token override.
 
-**Trade-off:** Users cannot override their OS theme inside the app.
+**Trade-off:** Users cannot override their OS theme inside the app. A manual switch would be a small future addition once a preference store is acceptable.
 
 ## 18. Decision coverage is read-only and Confirmed-only
 
@@ -161,3 +161,51 @@ These nine corrections came from the final product review. They are targeted cha
 7. **Deliverable quotes include up to two modifiers.** Words such as `online`, `mobile`, `web`, `personal`, `business`, `company`, `custom`, `ecommerce`, `e-commerce`, `static`, `single-page`, `one-page` and `multi-page` are included when they sit immediately before the deliverable, so "online shop" is quoted whole. If extending a quote nests a shorter deliverable inside a longer one, the nested duplicate is dropped. **Why:** "shop" loses the channel that makes the deliverable specific, and the same clause should not appear twice. Offsets are still computed against the original input and re-verified.
 8. **Quote injection into questions is bounded.** Questions never quote back `everything`, `etc`/`etc.`, `and so on`, `some` or `a few`, and other Unclear quotes are injected only when 40 characters or fewer. **Why:** Quoting a word that carries no context adds length without helping the client, and a long clause turns a question into a wall of text.
 9. **Within a priority, Unclear questions come before Missing questions.** Decision order still breaks ties inside each group. **Why:** An Unclear item is grounded in something the client actually wrote, so it is usually the most efficient next question; Missing items remain ordered by decision importance.
+
+## 20. Each source keeps its own offset space
+
+**Decision:** Analyse each labelled source independently. An item stores `sourceId`, `sourceLabel` and offsets into that source's text. Never concatenate sources for analysis.
+
+**Why:** A single combined offset space makes it too easy to highlight the wrong document, especially when two sources contain similar values. Independent spaces make the invariant auditable: `source.text.slice(start, end) === quote.text`.
+
+**Trade-off:** Cross-source comparison needs an explicit pass over items grouped by decision key, and the brief needs source labels to stay understandable. That pass is implemented in `src/engine/sources.ts`.
+
+## 21. Cross-source conflicts show both sides and never auto-resolve
+
+**Decision:** When two sources disagree on a value or polarity, emit an Unclear item with the primary quote and `relatedSourceQuotes` for the other side. Keep both source labels, ask which is correct, and never let the conflict settle a decision.
+
+**Why:** Silently choosing a side would violate the no-invention rule and hide the most expensive kind of scope risk.
+
+**Trade-off:** The review is noisier when sources genuinely disagree. The card is explicit, and the conflict disappears only when later evidence resolves it.
+
+## 22. Share only selected questions, never the brief
+
+**Decision:** A client link contains the project title, optional short message and up to 12 ticked questions. It never contains source text, review items, checklist rows, the brief or the management key.
+
+**Why:** A public link is the highest-exposure surface in the product. Sending the minimum needed to collect answers keeps the commercial context private.
+
+**Trade-off:** The client cannot see the full draft or comment on it. The manager must apply answers back into the workspace, where the same rules and verification still apply.
+
+## 23. The management key stays in the creator's browser
+
+**Decision:** Return the management key once at creation, keep it in `localStorage` scoped to the workspace, and store only its SHA-256 hash in the share record. Never put it in the portal URL.
+
+**Why:** A link recipient must not be able to revoke or manage the link. Hashing means a read of the share store does not reveal the key.
+
+**Trade-off:** Clearing browser data or using another device loses the ability to manage that link, although the link continues until it expires or is withdrawn from the original browser. **Forget key** is explicit about this.
+
+## 24. A private Vercel Blob store is the production share store; production fails closed
+
+**Decision:** Store one private JSON record per client link in a Vercel Blob store connected to the project. Vercel injects `BLOB_STORE_ID` and the SDK authenticates with OIDC; `BLOB_READ_WRITE_TOKEN` is a static alternative. Use `access: 'private'`, overwrite in place and a `ttlDays` between 1 and 7. Check `expiresAt` on every read as the authoritative expiry. KVdb remains an optional fallback through `SHARE_KV_BUCKET`/`SHARE_KV_SECRET`. Local development uses an in-memory store, and a Vercel deployment without any store returns a visible error rather than silently using memory.
+
+**Why:** The portal needs durable, expiring records without adding accounts or a database to the core product. Blob is already part of the Vercel deployment, keeps records private, supports automatic TTL deletion and needs no additional service account. KVdb required separate account verification and a bucket secret.
+
+**Trade-off:** Client links depend on the configured store, and Blob TTL is measured in whole days, so the application-level expiry check is still required for immediate enforcement. Records are capped at 15,000 bytes. If the store is unavailable, link actions show an error while the local brief keeps working.
+
+## 25. Imported answers are untrusted reply text
+
+**Decision:** Turn portal answers into the same labelled reply text used by the manual reply box. Single-source projects re-run `analyzeWithReply`; multi-source projects add or replace a `kind: 'reply'` source and re-run `analyzeSources`.
+
+**Why:** Answers are client text, not verified facts. Importing them through the normal reply path keeps one extraction and verification pipeline, including exact quotes and Unclear/Missing behaviour.
+
+**Trade-off:** Applying answers can still leave fields Unclear or Missing. That is deliberate: the product never upgrades an answer to Confirmed without an exact, usable quote.

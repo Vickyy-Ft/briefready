@@ -1,6 +1,6 @@
 # Testing
 
-The project uses Vitest for engine, component, AI and API tests, and Playwright for three end-to-end flows plus an axe accessibility scan.
+BriefReady uses Vitest for engine, workspace, share, API and UI tests, Playwright for seven end-to-end journeys and axe for automated accessibility checks.
 
 ## Commands
 
@@ -13,26 +13,39 @@ npm run test:e2e
 npm run build
 ```
 
-`npm test` runs all `src/**/*.test.{ts,tsx}` files. `npm run test:e2e` starts the Vite development server on `127.0.0.1:4173` and runs Chromium. Install the browser once with `npx playwright install chromium` if needed.
+`npm test` runs every `src/**/*.test.{ts,tsx}` file. `npm run test:e2e` starts the Vite development server on `127.0.0.1:4173` and runs Chromium. Install the browser once with `npx playwright install chromium` if needed.
+
+The Vite dev server also serves the share API through middleware with an in-memory store, so the client-link journey runs without Blob, KVdb or Vercel.
 
 ## Current results
 
-Last verified: 8 December 2026.
+Last verified: **13 December 2026**.
 
-| Check                   | Result                                                                               |
-| ----------------------- | ------------------------------------------------------------------------------------ |
-| `npm run lint`          | Passed                                                                               |
-| `npm run typecheck`     | Passed                                                                               |
-| `npm test`              | **512 tests passed** across 22 files                                                 |
-| `npm run test:e2e`      | **4 tests passed** (full flow, examples/coverage, keyboard flow and axe)             |
-| `npm run build`         | Passed                                                                               |
-| `npm run test:coverage` | **97.91% statements, 91.61% branches, 100% functions, 97.91% lines** on `src/engine` |
+| Check                   | Result                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| `npm run lint`          | Passed                                                                                  |
+| `npm run typecheck`     | Passed                                                                                  |
+| `npm test`              | **636 tests passed** across 30 files                                                    |
+| `npm run test:e2e`      | **7 tests passed** in Chromium                                                          |
+| `npm run test:coverage` | **97.4% statements, 86.34% branches, 98.96% functions, 97.4% lines** on `src/engine`    |
+| `npm run build`         | Passed                                                                                  |
 
-These numbers come from the commands above; they are not estimates. Coverage includes `src/engine/**/*.ts` and `src/engine/fixtures/**/*.ts`. Type-only files such as `types.ts` report 0% because they have no executable statements.
+These numbers come from the commands above; they are not estimates. Coverage is configured for `src/engine/**/*.ts` and `src/engine/fixtures/**/*.ts`. Type-only files such as `types.ts` report 0% because they have no executable statements.
+
+## Test layout
+
+| Area                | Files                                                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Rules engine        | `src/engine/__tests__/*` — extractors, rules, decisions, conflicts, questions, brief, checklist, sources, fixtures, property and performance |
+| Workspace           | `src/workspace/__tests__/storage.test.ts`, `diff.test.ts`                                                                    |
+| Share client/API    | `src/share/__tests__/client.test.ts`, `src/__tests__/shareApi.test.ts`, `src/__tests__/shareBlobStore.test.ts`                 |
+| UI and app          | `src/__tests__/App.test.tsx`, `ClientPortal.test.tsx`, `ShareManager.test.tsx`, `SourceText.test.tsx`, component suites       |
+| AI                  | `src/ai/api.test.ts` plus client/merge suites                                                                                |
+| End-to-end          | `e2e/smoke.spec.ts`                                                                                                          |
 
 ## Fixture list
 
-`src/engine/fixtures/index.ts` contains 20 realistic requests. The first 12 cover the build brief's required cases; the rest add edge cases, including the portfolio symbols, a whitespace-only request and a request just over 6,000 characters.
+`src/engine/fixtures/index.ts` contains 20 realistic requests. The first 12 cover the build brief's required cases; the rest add edge cases.
 
 | #   | ID                       | Request summary                                                                   | Key expectation                                                    |
 | --- | ------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -57,30 +70,65 @@ These numbers come from the commands above; they are not estimates. Coverage inc
 | 19  | `whitespace-only`        | Spaces, a newline and a tab                                                       | No Confirmed or Unclear items; ten Missing decisions               |
 | 20  | `over-limit`             | 6,001 characters                                                                  | Engine handles it; the UI blocks analysis                          |
 
+The multi-source suite uses a client email and discovery call that disagree on page count, budget, deadline, platform and payments. The app's **Conflicting sources** example loads the same pair.
+
 ## What is covered
 
-### Engine
+### Rules engine
 
-- Quote verification: exact slice equality, range bounds, no quote on Missing items, invalid related quotes dropped.
+- Quote verification: exact slice equality against the correct source, range bounds, no quote on Missing items, invalid related quotes dropped.
 - R1–R9 hard rules where testable, including no invented facts, one label per item and no duplicate questions.
-- Vague-term dictionary detection and normalisation.
+- Vague-term detection and normalisation.
 - Confirmed extractors: deliverable, feature, platform, date, budget, quantity, responsibility, definition of done and content ownership.
 - Decision settlement and Missing-item suppression when an Unclear item links to the same decision.
 - Conflict detection: urgency vs. scope, single page vs. page list, login vs. no-login.
-- Question generation: bounded quote injection (no `everything`, `etc`, `and so on`, `some` or `a few`; other quotes at 40 characters or fewer), Unclear-before-Missing ordering, priority and decision ordering, deduplication.
+- Cross-source conflicts: value and polarity disagreements, both quotes retained, both source labels retained, no automatic winner.
+- Reply supersession: an existing reply source is replaced rather than duplicated, and resolved conflicts disappear.
+- Question generation, priority/decision ordering, bounded quote injection and deduplication.
 - Brief generation: every filled line contains a verbatim Confirmed quote; unresolved fields are exactly `To be confirmed`; Unclear items appear only under Needs clarification.
 - Checklist generation and client-reply resolution, including stale-item removal and `resolvedByReply` badges.
 - Performance: median under 50 ms for a 6,000-character request and a dense 6,000-character variant.
 
 ### Property test
 
-For random slices of every fixture, every item's `input.slice(start, end)` equals `quote.text`. The test also slices mid-word and mid-sentence to exercise quote-boundary handling.
+For random slices of every fixture, every item's source slice equals `quote.text`. The test also slices mid-word and mid-sentence to exercise quote-boundary handling.
+
+### Workspace
+
+- Empty, malformed and legacy stores fall back safely.
+- Round-trip of sources, analysis, brief, checklist, questions, quote toggle and reply.
+- Version pruning (30), workspace pruning (5), coalescing within 30 seconds and duplicate suppression.
+- Restore, rename, erase-one and erase-all.
+- Blocked reads/writes, quota exhaustion and three failed retries leave the UI state intact.
+- Line diffs, change summaries and relative timestamps.
+
+### Share client and API
+
+- Create, public read, submit/update answers, managed read and revoke.
+- Same-origin enforcement, body/type/size validation, record byte cap and 30-request-per-minute IP limit.
+- Management-key hashing, authorization and timing-safe comparison.
+- Expiry and revoked states withhold questions.
+- Only public fields are returned; internal brief and source text are never stored.
+- Vercel Blob request shape, private access, overwrite, TTL rounding to 1–7 days, 8-second abort and missing-record handling.
+- Store selection: Blob on Vercel when connected, KVdb when explicitly configured, memory in local development and fail-closed production when neither is configured.
+- KVdb fallback request shape, TTL cap and 8-second store timeout.
+- Browser client timeout, network failure, malformed JSON, server error messages and managed-link localStorage isolation.
 
 ### UI components
 
-React Testing Library covers paste, analyse, summary counts, filter chips, source-highlight/card linking, tabs and arrow-key navigation, example loading, decision coverage, brief edit/copy/reset, source-quote toggle, checklist edit/add/delete/copy, question expansion, selected-question message, client-reply update, export download, print invocation, empty-input and whitespace-only errors, over-limit blocking, markup-as-text safety, and AI off/success/failure states.
+React Testing Library covers paste, analyse, summary counts, filters, source-highlight/card linking, tabs and arrow-key navigation, example loading, decision coverage, brief edit/copy/reset, source-quote toggle, checklist edit/add/delete/copy, question expansion, selected-question message, client-reply update, export download, print invocation, empty-input and whitespace-only errors, over-limit blocking, markup-as-text safety, and AI off/success/failure states.
 
-Clipboard calls are mocked in component tests. The clipboard helper's legacy fallback is exercised separately through the copy failure path; the end-to-end test grants real clipboard permissions and reads the copied value back.
+Round 3 additions cover:
+
+- multi-source intake, per-source labels/limits and conflicting-source analysis;
+- both sides of a contradiction in the review card and source panel;
+- source-dirty notice and re-analysis;
+- workspace persistence after remount, history/diff/restore and confirmed erase;
+- ShareManager empty state, validation, creation, question selection, status refresh, apply success/failure, revoke/cancel, forget-key and workspace scoping;
+- ClientPortal loading, error, submit, update, expired/revoked states and scroll handling;
+- repeated and empty actions without hangs or false success.
+
+Clipboard calls are mocked in component tests. The clipboard helper's legacy fallback is exercised separately; the end-to-end test grants real clipboard permissions and reads the copied value back.
 
 ### AI layer
 
@@ -88,20 +136,14 @@ The mocked-fetch suite covers:
 
 - exact same-origin endpoint, POST method and JSON body;
 - mapping valid quotes and dropping a quote not present in the request;
-- invalid JSON;
-- schema violations;
-- non-OK responses;
+- invalid JSON, schema violations and non-OK responses;
 - client timeout;
 - merge addition, exact overlap removal, partial overlap that keeps only the uncovered remainder, and no relabelling of rules items;
 - UI fallback to the rules result with a non-blocking status message.
 
 The API function is tested separately for POST-only handling, same-origin checks, JSON content type, malformed/empty/oversized bodies, missing configuration, the 10-per-minute IP limit, Anthropic and OpenAI request shapes, custom base URL, provider failure without console logging, invalid provider JSON, and the 20-second abort.
 
-A live Groq call was also run manually on 4 December 2026 through the real handler using the OpenAI-compatible adapter (`LLM_PROVIDER=openai`, `LLM_BASE_URL=https://api.groq.com/openai/v1`, `LLM_MODEL=openai/gpt-oss-120b`). It returned HTTP 200 with exact quotes. A second request produced one AI-suggested constraint in the UI while the rules result stayed authoritative; the key was supplied only through the process environment and was not written to the repository.
-
-On 5 December 2026 the same Groq adapter was configured in Production as a sensitive `LLM_API_KEY` and the project was redeployed. The deployed `POST /api/analyze` returned HTTP 200 with three schema-valid suggestions. In the browser, those suggestions overlapped existing rules evidence; the then-current merge dropped whole overlapping suggestions, so the UI showed “AI assist found no extra details. The rules-only result is shown.” with no console errors. The merge was subsequently refined to keep the uncovered remainder of a partially overlapping quote, with regression tests for both the exact-overlap and partial-overlap cases. On 7 December 2026 the then-current production build was re-checked with the request “Build a website with login and SMS alerts.”: the rules-confirmed “login” stayed authoritative, the AI quote contributed only “SMS alerts”, the generic “Build a” prefix was discarded, and the browser reported no console errors. On 8 December 2026 the final production endpoint returned HTTP 200 with five schema-valid, exact-quote suggestions for a fresh request. The key is stored only in Vercel and is not in the repository or PDF.
-
-Before the production key was configured, the deployed handler returned a controlled `503` for a same-origin `POST`. That missing-configuration path remains covered by tests and degrades gracefully without breaking the rules flow.
+A live Groq call was run manually on 4 December 2026 through the real handler using the OpenAI-compatible adapter. It returned HTTP 200 with exact quotes. Later production checks confirmed the deployed path and the merge policy. Automated CI uses mocks only; no live key is stored in the repository or CI.
 
 ### End-to-end and accessibility
 
@@ -109,42 +151,55 @@ Before the production key was configured, the deployed handler returned a contro
 
 1. **Full flow:** load the example, analyse, verify counts and highlights, filter, select a quote/card, edit/copy/reset the brief, add a checklist row, expand questions, update from a client reply, verify the reply badge, and download a brief.
 2. **Examples and coverage:** load the bakery example, verify `2 of 10 settled`, open the questions tab from the coverage panel, then load the detailed brief and verify `10 of 10 settled` with no questions.
-3. **Keyboard-only flow:** reach the skip link and textarea by Tab, type the request, Tab to Analyse and submit with Enter, Tab to the review tabs, activate Brief with ArrowRight and Questions with End. No pointer input is used.
-4. **Accessibility:** run axe with `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags on the initial screen, the analysed review and the expanded questions view. The test fails on any violation.
+3. **Cross-source evidence:** load the conflicting email/call pair, verify both source panels, both sides of the budget conflict, source labels and selection.
+4. **Persistence and erase:** analyse, reload, confirm the workspace and request text restore, then erase everything and confirm the screen is empty.
+5. **Client portal:** create a link, open the portal in a new page, verify no brief or source text is present, submit an answer, refresh the manager, apply the answer to the brief, revoke the link and confirm the portal shows “This link was withdrawn.”
+6. **Keyboard-only flow:** reach the skip link, focus the request, type, Tab to Analyse, submit with Enter, Tab to the review tabs, activate Brief with ArrowRight and Questions with End. No pointer input is used.
+7. **Accessibility:** run axe with `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags on the initial screen, the analysed review and the expanded questions view. The test fails on any violation.
 
 The axe scan is an automated check, not a substitute for manual testing. Screen-reader behaviour, 200% zoom, high-contrast mode and real mobile devices still need a manual pass.
 
-An additional manual Lighthouse audit on 4 December 2026 scored 100 for Accessibility, 100 for Best Practices and 100 for SEO on both the initial screen and the analysed Questions view. Lighthouse is a spot check in one browser; it is not a CI gate and does not replace assistive-technology testing.
+## Reliability checks
+
+- Empty and whitespace-only submissions show inline errors; nothing analyses.
+- Over-limit sources are rejected with exact counts and are never silently truncated.
+- Repeated analysis, save, create, refresh, apply and revoke actions disable their controls while in flight.
+- A failed share request renders a dismissible error and leaves the form usable; it never shows a false success.
+- A blocked or full localStorage shows a notice, leaves current work on screen and stops retrying after bounded attempts.
+- Expired, revoked and unknown tokens each produce a clear portal state.
+- Leaving and returning to a workspace restores the latest version, sources and edits.
+- The share store never receives internal source text or the brief; tests assert the stored payload.
 
 ## Not covered automatically
 
-- Live AI provider calls in CI. Automated tests mock the provider; the manual Groq calls above are evidence, not a CI job. No live key is stored in the repository or CI.
-- Physical print/PDF rendering. The app invokes `window.print()` and a Chromium print-media spot check confirmed the print sheet replaces the app chrome, but printer and PDF output are not asserted.
+- Live Vercel Blob or KVdb calls in CI. The API suites mock the store; the E2E share journey uses the dev in-memory store. A production smoke check is performed manually after deployment.
+- Live AI provider calls in CI. Automated tests mock the provider; manual calls are evidence, not a CI job.
+- Physical print/PDF rendering. The app invokes `window.print()`; printer and PDF output are not asserted.
 - Browsers other than Chromium in Playwright.
+- Screen readers, 200% zoom, high-contrast mode and real mobile devices.
 - User research, interviews, analytics or production metrics. None were collected, and none should be invented.
 
 ## Manual review checklist
 
-Completed spot checks on 4–8 December 2026:
+Round 3 spot checks, 11–13 December 2026:
 
-- [x] Chromium print-media emulation: app shell hidden, print sheet visible, and the brief, checklist and questions all present.
-- [x] Light and dark desktop screenshots plus a narrow mobile screenshot captured from the current build (see the README).
-- [x] Keyboard-only main flow and tab navigation exercised by Playwright.
-- [x] Lighthouse accessibility, best-practices and SEO scores of 100 on the initial screen and the analysed Questions view.
-- [x] Local live Groq call through the real handler and the browser UI, with an AI-suggested item visible and the rules result preserved.
-- [x] Public production site checked in a clean Playwright context from `https://briefready-self.vercel.app`: no sign-in, all four examples, review filters, brief editing, client-reply update and 10/10 coverage.
-- [x] The final `master` commit passed the GitHub Actions CI workflow and was deployed to production; the public bundle hash matched the verified build.
-- [x] Final production bundle `index-CdIfV5pJ.js` re-checked on 8 December 2026 in a clean context: no sign-in, example flow, nested-deliverable dedupe and zero console errors.
-- [x] Deployed API method gate and missing-key fallback verified before the production key was configured.
-- [x] Production Groq call verified through the deployed endpoint and browser UI on 5 December 2026; the key is a sensitive Vercel variable.
-- [x] Production AI merge re-checked on 7 December 2026: exact rules evidence was preserved, only the meaningful non-overlapping remainder was added, and the generic prefix was dropped.
-- [x] Review, brief, questions, mobile, coverage and example screenshots refreshed from the deployed production build; the AI assist screenshot remains from the local live-provider test.
+- [x] Empty state, vague example and detailed example in light and dark themes.
+- [x] Multi-source intake with conflicting email/call evidence; both sides visible in the card and source panel.
+- [x] Source-dirty notice and re-analysis after an intake edit.
+- [x] Workspace history, line diff, restore, rename and erase in a real browser.
+- [x] Client link creation, portal load, answer submission, manager refresh and apply-to-brief.
+- [x] Client link revoke and portal terminal state.
+- [x] Refresh persistence and local erase.
+- [x] Keyboard-only main flow and axe scans (automated).
+- [x] Production build succeeds and the bundle serves locally.
 
-TODO (team): complete and record evidence for:
+TODO (team):
 
 - [ ] Screen-reader pass (NVDA on Windows, VoiceOver on macOS or equivalent).
-- [ ] Keyboard-only pass through every control, including tabs, source quotes, export menu and client reply.
+- [ ] Keyboard-only pass through every control, including source quotes, export menu and share manager.
 - [ ] 200% browser zoom and narrow mobile viewport.
 - [ ] Light and dark system themes at normal and high contrast.
 - [ ] Printed brief/checklist/questions in Chrome and Firefox.
 - [ ] Cross-browser smoke in Firefox and Safari/WebKit.
+- [x] Production share API smoke check: create, public read, submit, managed read, revoke and terminal state against the deployed private Blob store.
+- [ ] Production client-portal browser check in a clean context after the final deployment.

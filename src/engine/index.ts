@@ -23,6 +23,16 @@ export {
 } from './decisions';
 export { VAGUE_TERMS } from './vagueTerms';
 export { detectConflicts } from './conflicts';
+export {
+  analyzeSources,
+  detectCrossSourceConflicts,
+  normalizeSources,
+  sourceKindLabel,
+  sourceLabelMap,
+  MAX_SOURCES,
+  MAX_SOURCE_LENGTH,
+  MAX_TOTAL_SOURCE_LENGTH,
+} from './sources';
 export { resolveDecisions } from './resolve';
 export {
   extractAllItems,

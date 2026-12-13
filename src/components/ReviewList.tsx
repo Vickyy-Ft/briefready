@@ -35,9 +35,9 @@ export function ReviewList({
 
   return (
     <div>
-      <p className="mb-3 text-sm text-muted">
+      <p className="mb-3 text-sm text-ink-2">
         {visible.length} {visible.length === 1 ? 'item' : 'items'} shown.
-        Confirmed and Unclear cards quote the request; Missing cards never do.
+        Confirmed and Unclear cards quote their source; Missing cards never do.
       </p>
       <ul className="space-y-3">
         {visible.map((item) => (

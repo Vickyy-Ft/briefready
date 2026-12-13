@@ -59,7 +59,8 @@ export function QuestionsEditor({
     <section aria-labelledby="questions-heading">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="questions-heading" className="text-lg font-semibold text-ink">
+          <p className="eyebrow">06 / Questions</p>
+          <h2 id="questions-heading" className="mt-0.5 text-lg font-semibold text-ink">
             Questions for the client
           </h2>
           <p className="mt-1 text-sm text-muted">

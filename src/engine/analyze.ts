@@ -17,7 +17,7 @@ function decisionOrder(item: Item): number {
   return DECISION_ORDER[item.decisionKey];
 }
 
-function compareItems(a: Item, b: Item): number {
+export function compareItems(a: Item, b: Item): number {
   const byLabel = LABEL_ORDER[a.label] - LABEL_ORDER[b.label];
   if (byLabel !== 0) return byLabel;
 

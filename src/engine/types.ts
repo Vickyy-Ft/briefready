@@ -26,10 +26,26 @@ export type DecisionKey =
 
 export type Priority = 'high' | 'medium' | 'low';
 
+export type SourceKind = 'email' | 'call' | 'whatsapp' | 'document' | 'reply' | 'other';
+
+export interface SourceInput {
+  id: string;
+  label: string;
+  kind: SourceKind;
+  text: string;
+}
+
 export interface Quote {
   text: string;
   start: number;
   end: number;
+}
+
+/** A quote paired with the source it came from. */
+export interface SourceQuote {
+  quote: Quote;
+  sourceId: string;
+  sourceLabel: string;
 }
 
 export interface Item {
@@ -43,6 +59,12 @@ export interface Item {
   quote: Quote | null;
   /** Additional verified quotes used by conflict items. */
   relatedQuotes?: Quote[];
+  /** Verified related quotes with their source labels, for multi-source intake. */
+  relatedSourceQuotes?: SourceQuote[];
+  /** Which source this item came from. Absent on legacy single-source items. */
+  sourceId?: string;
+  /** Human-readable source label, copied into brief and checklist output. */
+  sourceLabel?: string;
   reason: string;
   source: 'rules' | 'ai';
   origin: 'request' | 'reply';
@@ -66,6 +88,7 @@ export interface ChecklistRow {
   text: string;
   done: boolean;
   confirmed: boolean;
+  sourceLabel?: string;
 }
 
 export interface Analysis {
@@ -75,8 +98,11 @@ export interface Analysis {
   brief: string;
   checklist: ChecklistRow[];
   stats: { confirmed: number; unclear: number; missing: number };
+  /** Present when the analysis was built from more than one source. */
+  sources?: SourceInput[];
 }
 
 export interface BriefOptions {
   showSourceQuotes?: boolean;
+  multiSource?: boolean;
 }

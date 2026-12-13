@@ -23,7 +23,8 @@ export function BriefEditor({
     <section aria-labelledby="brief-heading">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="brief-heading" className="text-lg font-semibold text-ink">
+          <p className="eyebrow">04 / Draft</p>
+          <h2 id="brief-heading" className="mt-1 text-lg font-semibold text-ink">
             Draft brief
           </h2>
           <p className="mt-1 text-sm text-muted">
@@ -48,7 +49,7 @@ export function BriefEditor({
         </label>
         <textarea
           id="brief-textarea"
-          className="input mt-2 min-h-96 resize-y font-mono text-sm leading-6"
+          className="input mt-2 min-h-96 resize-y font-serif text-[15px] leading-7"
           value={brief}
           spellCheck={false}
           onChange={(event) => onBriefChange(event.target.value)}

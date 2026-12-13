@@ -25,11 +25,12 @@ No application starter template or copied boilerplate was used. Configuration fo
 
 ## Runtime dependencies
 
-| Library     | Version range | Purpose                                          |
-| ----------- | ------------- | ------------------------------------------------ |
-| `react`     | ^18.3.1       | UI runtime.                                      |
-| `react-dom` | ^18.3.1       | DOM renderer.                                    |
-| `zod`       | ^3.23.8       | AI response validation on the client and server. |
+| Library        | Version range | Purpose                                          |
+| -------------- | ------------- | ------------------------------------------------ |
+| `react`        | ^18.3.1       | UI runtime.                                      |
+| `react-dom`    | ^18.3.1       | DOM renderer.                                    |
+| `zod`          | ^3.23.8       | AI response validation on the client and server. |
+| `@vercel/blob` | ^2.9.0        | Private, expiring share records on the server.   |
 
 There are no other runtime dependencies. Tailwind CSS is compiled at build time and its output is a static CSS file; no Tailwind runtime is shipped.
 
@@ -65,28 +66,33 @@ There are no other runtime dependencies. Tailwind CSS is compiled at build time 
 
 Exact resolved versions are in `package-lock.json`.
 
+### Dependency audit
+
+`npm audit --omit=dev` on 13 December 2026 reports one high advisory in the direct `zod@3.25.76` dependency: GHSA-mrhx-c7xc-m3w5, memory exhaustion while validating oversized constrained collections (`<4.6.6`). BriefReady caps request bodies and gives every validated array an explicit maximum, which limits exposure. The fix is a major upgrade to `zod@4.6.7`; it is on the roadmap and needs a full regression pass. The full audit also reports findings in build and test tooling that are not shipped in the browser bundle.
+
 ## Services
 
 | Service               | Required               | Purpose                                                | Data exposure                                                                                              |
 | --------------------- | ---------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| Vercel                | For the hosted product | Static hosting, serverless function, security headers  | Standard hosting metadata; request bodies are not logged by the app. Review Vercel's own logging settings. |
+| Vercel                | For the hosted product | Hosting, serverless functions, private Blob share store, security headers | Standard hosting metadata; request bodies are not logged by the app. Review Vercel's own logging settings. |
+| KVdb                  | No                     | Optional self-hosted fallback for client links         | Only project title, optional message, selected questions, answers and link metadata. Never the brief or source text. |
 | Anthropic             | No                     | Optional AI provider when `LLM_PROVIDER=anthropic`     | The request text is sent only when the user enables AI assist and analyses.                                |
 | OpenAI                | No                     | Optional AI provider when `LLM_PROVIDER=openai`        | The request text is sent only when the user enables AI assist and analyses.                                |
 | Groq                  | No                     | Optional OpenAI-compatible provider via `LLM_BASE_URL` | The request text is sent only when configured and AI assist is enabled.                                    |
 | Custom `LLM_BASE_URL` | No                     | Optional compatible gateway                            | The request text is sent only when configured and AI assist is enabled.                                    |
 
-No analytics, advertising, authentication, database, email, error-reporting or customer-support services are integrated.
+No analytics, advertising, authentication, email, error-reporting or customer-support services are integrated.
 
 ## Assets, fonts and icons
 
-- The UI uses system font stacks only (`system-ui`, Segoe UI, Roboto, Helvetica, Arial, Georgia, Cambria, Times New Roman). No webfont is downloaded.
+- The UI self-hosts Inter (sans), IBM Plex Mono (mono) and Source Serif 4 (draft body) as WOFF2 files. They are served from the same origin; no font CDN is contacted.
 - No icon library is used. Labels are text, and the few decorative marks are CSS shapes.
-- No third-party images, scripts, stylesheets or fonts are loaded at runtime.
+- No third-party images, scripts or stylesheets are loaded at runtime.
 - The only external asset references are Vite's own build output, served from the same origin.
 
 ## Data collection
 
-BriefReady does not collect analytics, telemetry, accounts, cookies, local storage or request history. The current request exists only in the tab. AI assist is opt-in and sends the request to the configured provider; see [RESPONSIBLE_DESIGN.md](RESPONSIBLE_DESIGN.md) and the privacy note in the UI.
+BriefReady does not collect analytics, accounts, cookies or server-side request history. Workspace versions stay in the browser's `localStorage` and can be erased from the workspace drawer. AI assist is opt-in and sends one source to the configured provider. Client links are opt-in and store only selected questions, answers and link metadata in a private Vercel Blob record for at most 7 days. See [RESPONSIBLE_DESIGN.md](RESPONSIBLE_DESIGN.md).
 
 ## Licence
 

@@ -8,10 +8,10 @@ test('paste-to-copy flow works end to end', async ({ page, context }) => {
   await page.goto('/');
 
   await expect(
-    page.getByRole('heading', { name: 'Paste one client request' }),
+    page.getByRole('heading', { name: 'What did the client ask for?' }),
   ).toBeVisible();
   await expect(
-    page.getByText('Your request is processed in this session and not stored.'),
+    page.getByText('Your text stays in this browser tab.'),
   ).toBeVisible();
   await expect(page.getByLabel('AI assist')).not.toBeChecked();
 
@@ -28,7 +28,9 @@ test('paste-to-copy flow works end to end', async ({ page, context }) => {
 
   await page.getByRole('button', { name: 'Unclear 2' }).click();
   await expect(page.getByText(/2 items shown/)).toBeVisible();
-  await page.getByRole('button', { name: /Unclear quote: modern/ }).click();
+  await page
+    .getByRole('button', { name: /Unclear quote in Client request: modern/ })
+    .click();
   await expect(page.locator('li[data-selected="true"]')).toHaveCount(1);
 
   await page.getByRole('tab', { name: 'Brief' }).click();
@@ -120,6 +122,167 @@ test('offers examples and exposes decision coverage', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('attributes quotes to sources and shows both sides of a contradiction', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  await page.getByRole('button', { name: 'Conflicting sources' }).click();
+  await expect(page.getByLabel('Client email text')).toHaveValue(
+    /5-page website/,
+  );
+  await expect(page.getByLabel('Discovery call text')).toHaveValue(/8-page site/);
+
+  await page.getByRole('button', { name: 'Analyse' }).click();
+
+  await expect(
+    page.getByRole('heading', { name: 'Sources and quotes' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('article', { name: 'Source: Client email' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('article', { name: 'Source: Discovery call' }),
+  ).toBeVisible();
+
+  const card = page
+    .locator('li')
+    .filter({ hasText: 'Budget conflict' })
+    .first();
+  await expect(card).toContainText('The other side');
+  await expect(card).toContainText('Client email');
+  await expect(card).toContainText('Discovery call');
+  await expect(card).toContainText('₹80,000');
+  await expect(card).toContainText('₹1,20,000');
+  await expect(card).toContainText('Contradiction');
+
+  await card.click();
+  await expect(page.locator('li[data-selected="true"]')).toContainText(
+    'Budget conflict',
+  );
+});
+
+test('keeps a workspace across a refresh and erases it on request', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  await page.getByRole('button', { name: 'Bakery store' }).click();
+  await page.getByRole('button', { name: 'Analyse' }).click();
+  await expect(page.getByText('2 of 10 settled')).toBeVisible();
+  await expect(page.getByText(/1 version · saved/)).toBeVisible();
+
+  await page.reload();
+
+  await expect(page.getByText('2 of 10 settled')).toBeVisible();
+  await expect(page.getByText(/1 version · saved/)).toBeVisible();
+  await expect(
+    page.getByRole('textbox', { name: 'Client request' }),
+  ).toHaveValue(/online store/);
+  await expect(page.getByRole('button', { name: 'History' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'History' }).click();
+  await page.getByRole('button', { name: /Erase everything/ }).click();
+  await expect(
+    page.getByRole('alertdialog', { name: 'Confirm erase' }),
+  ).toContainText('Erase every local workspace');
+
+  await page
+    .getByRole('button', { name: 'Yes, erase permanently' })
+    .click();
+
+  await expect(
+    page.getByRole('button', { name: 'History' }),
+  ).not.toBeVisible();
+  await expect(page.getByText('2 of 10 settled')).not.toBeVisible();
+  await expect(
+    page.getByText(/All local workspaces and saved link keys erased/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('textbox', { name: 'Client request' }),
+  ).toHaveValue('');
+});
+
+test('shares only questions and applies the client answers', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/');
+
+  await page.getByRole('button', { name: 'Try example' }).click();
+  await page.getByRole('button', { name: 'Analyse' }).click();
+  await page.getByRole('tab', { name: 'Questions' }).click();
+
+  await expect(
+    page.getByRole('heading', { name: 'Share the questions, not the brief' }),
+  ).toBeVisible();
+  await page
+    .getByLabel('Project name the client sees')
+    .fill('Bakery clarification');
+  await page.getByRole('button', { name: 'Create client link' }).click();
+
+  await expect(page.getByText(/Link created · expires/)).toBeVisible();
+  const portalUrl = await page
+    .locator('p.link-created')
+    .first()
+    .innerText();
+  expect(portalUrl).toContain('#/portal/');
+
+  const portal = await context.newPage();
+  await portal.goto(portalUrl);
+
+  await expect(
+    portal.getByRole('heading', { name: /A few details before/ }),
+  ).toBeVisible();
+  await expect(portal.getByText('Project · Bakery clarification')).toBeVisible();
+  await expect(portal.getByText('Build a modern website quickly')).toHaveCount(
+    0,
+  );
+  await expect(portal.getByText('Project brief')).toHaveCount(0);
+
+  await portal
+    .locator('textarea')
+    .first()
+    .fill('The launch date is 20 December 2026.');
+  await portal.getByLabel('Your name (optional)').fill('Asha');
+  await portal.getByRole('button', { name: 'Send answers' }).click();
+
+  await expect(
+    portal.getByText('Thank you. The sender can now see your answers.'),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Refresh responses' }).click();
+  await expect(page.getByText('1 answered')).toBeVisible();
+  await expect(
+    page.getByText('The launch date is 20 December 2026.'),
+  ).toBeVisible();
+
+  await page
+    .getByRole('button', { name: 'Apply answers to the brief' })
+    .click();
+
+  await expect(page.getByRole('tab', { name: 'Brief' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByLabel("Paste the client's reply")).toHaveValue(
+    /Answers submitted through the BriefReady client link by Asha/,
+  );
+
+  await page.getByRole('tab', { name: 'Questions' }).click();
+  await page.getByRole('button', { name: 'Revoke' }).click();
+  await expect(
+    page.getByRole('alertdialog', { name: 'Confirm revoke' }),
+  ).toContainText('Withdraw this link?');
+  await page.getByRole('button', { name: 'Yes, withdraw link' }).click();
+  await expect(page.getByText('The client link was withdrawn.')).toBeVisible();
+
+  await portal.reload();
+  await expect(
+    portal.getByRole('heading', { name: 'This link was withdrawn.' }),
+  ).toBeVisible();
+});
+
 test('supports a keyboard-only analyse and tab flow', async ({ page }) => {
   await page.goto('/');
 
@@ -127,12 +290,14 @@ test('supports a keyboard-only analyse and tab flow', async ({ page }) => {
   await expect(
     page.getByRole('link', { name: 'Skip to content' }),
   ).toBeFocused();
+
+  const request = page.getByRole('textbox', { name: 'Client request' });
+  await request.focus();
+  await page.keyboard.type('Build a modern website quickly');
   await page.keyboard.press('Tab');
   await expect(
-    page.getByRole('textbox', { name: 'Client request' }),
+    page.getByRole('button', { name: 'Add another source' }),
   ).toBeFocused();
-
-  await page.keyboard.type('Build a modern website quickly');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Analyse' })).toBeFocused();
   await page.keyboard.press('Enter');

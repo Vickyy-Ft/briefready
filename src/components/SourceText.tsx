@@ -1,5 +1,10 @@
 import { Fragment, useMemo } from 'react';
-import { REPLY_SEPARATOR, type Item } from '../engine';
+import {
+  REPLY_SEPARATOR,
+  sourceKindLabel,
+  type Item,
+  type SourceInput,
+} from '../engine';
 
 interface QuoteSegment {
   kind: 'quote';
@@ -27,18 +32,25 @@ const LABEL_TEXT: Record<'confirmed' | 'unclear', string> = {
 };
 
 interface SourceTextProps {
-  input: string;
+  input?: string;
+  sources?: SourceInput[];
   items: Item[];
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
 
-function buildSegments(input: string, items: Item[]): Segment[] {
+function buildSegments(
+  input: string,
+  items: Item[],
+  sourceId: string,
+): Segment[] {
   const ranges: Array<Omit<QuoteSegment, 'kind' | 'text'>> = [];
 
   for (const item of items) {
     if (!item.quote || item.label === 'missing') continue;
     if (item.label !== 'confirmed' && item.label !== 'unclear') continue;
+    if (item.sourceId && item.sourceId !== sourceId) continue;
+
     ranges.push({
       start: item.quote.start,
       end: item.quote.end,
@@ -51,7 +63,17 @@ function buildSegments(input: string, items: Item[]): Segment[] {
   }
 
   for (const item of items) {
-    for (const related of item.relatedQuotes ?? []) {
+    const isPrimary = !item.sourceId || item.sourceId === sourceId;
+    const relatedQuotes = item.relatedSourceQuotes
+      ? item.relatedSourceQuotes
+          .filter((entry) => entry.sourceId === sourceId)
+          .map((entry) => entry.quote)
+      : isPrimary
+        ? (item.relatedQuotes ?? [])
+        : [];
+    if (!isPrimary && relatedQuotes.length === 0) continue;
+
+    for (const related of relatedQuotes) {
       const overlaps = ranges.some(
         (range) => range.start < related.end && related.start < range.end,
       );
@@ -75,9 +97,6 @@ function buildSegments(input: string, items: Item[]): Segment[] {
       range.end > range.start,
   );
 
-  // Split the request at every quote boundary. Each slice belongs to the
-  // narrowest quote covering it, so a nested quote stays selectable instead of
-  // being swallowed by the longer quote around it.
   const boundaries = new Set<number>([0, input.length]);
   for (const range of usable) {
     boundaries.add(range.start);
@@ -95,8 +114,7 @@ function buildSegments(input: string, items: Item[]): Segment[] {
     const covering = usable
       .filter((range) => range.start <= start && range.end >= end)
       .sort(
-        (a, b) =>
-          a.end - a.start - (b.end - b.start) || a.start - b.start,
+        (a, b) => a.end - a.start - (b.end - b.start) || a.start - b.start,
       );
     const chosen = covering[0];
 
@@ -122,8 +140,6 @@ function buildSegments(input: string, items: Item[]): Segment[] {
     });
   }
 
-  // Rejoin adjacent slices that resolve to the same item so the underline does
-  // not break at a boundary owned by another quote.
   const merged: Segment[] = [];
   for (const piece of pieces) {
     const previous = merged[merged.length - 1];
@@ -152,53 +168,47 @@ function buildSegments(input: string, items: Item[]): Segment[] {
   return merged;
 }
 
-export function SourceText({
-  input,
+function SourceBlock({
+  source,
   items,
   selectedId,
   onSelect,
-}: SourceTextProps) {
-  const segments = useMemo(() => buildSegments(input, items), [input, items]);
+  fallbackSourceId,
+}: {
+  source: SourceInput;
+  items: Item[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  fallbackSourceId: string;
+}) {
+  const segments = useMemo(
+    () => buildSegments(source.text, items, fallbackSourceId),
+    [source.text, items, fallbackSourceId],
+  );
   const highlightCount = new Set(
     segments
       .filter((segment) => segment.kind === 'quote')
       .map((segment) => segment.itemId),
   ).size;
-  const includesReply = input.includes(REPLY_SEPARATOR);
-  const hasConfirmedHighlight = segments.some(
-    (segment) => segment.kind === 'quote' && segment.label === 'confirmed',
-  );
-  const hasUnclearHighlight = segments.some(
-    (segment) =>
-      segment.kind === 'quote' &&
-      segment.label === 'unclear' &&
-      !segment.related,
-  );
-  const hasConflict = items.some((item) => item.category === 'conflict');
-  const showLegend =
-    hasConfirmedHighlight || hasUnclearHighlight || hasConflict;
 
   return (
-    <section
-      id="source-panel"
-      className="panel self-start p-4 sm:p-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)]"
-      aria-labelledby="source-heading"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="source-heading" className="text-lg font-semibold text-ink">
-          {includesReply ? 'Request and client reply' : 'Original request'}
-        </h2>
-        <span className="text-xs text-muted">
-          {input.length.toLocaleString('en-GB')} characters · {highlightCount}{' '}
-          highlighted {highlightCount === 1 ? 'quote' : 'quotes'}
+    <article className="source-block" aria-label={`Source: ${source.label}`}>
+      <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-2">
+          <span className="source-dot" aria-hidden="true" />
+          <h3 className="truncate text-sm font-semibold text-ink">
+            {source.label}
+          </h3>
+          <span className="badge badge-neutral">
+            {sourceKindLabel(source.kind)}
+          </span>
+        </div>
+        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+          {highlightCount} highlighted
         </span>
-      </div>
-      <p className="mt-1 text-xs text-muted">
-        Highlights use the verified quotes in the review. Select a highlight to
-        open its card, or a card to find its highlight.
-      </p>
+      </header>
 
-      <div className="source-scroll mt-3 max-h-96 overflow-auto rounded-lg border border-line bg-raised p-4 text-sm leading-7 text-ink lg:max-h-[calc(100vh-13rem)]">
+      <div className="source-scroll mt-3 max-h-72 overflow-auto rounded-[6px] border border-line bg-paper p-4 text-sm leading-7 text-ink">
         <div className="whitespace-pre-wrap break-words">
           {segments.map((segment) => {
             if (segment.kind === 'text') {
@@ -214,14 +224,18 @@ export function SourceText({
               <button
                 key={`quote-${segment.itemId}-${segment.start}-${segment.end}-${segment.related ? 'related' : 'primary'}`}
                 type="button"
-                id={!segment.related && segment.anchor ? `source-${segment.itemId}` : undefined}
+                id={
+                  !segment.related && segment.anchor
+                    ? `source-${segment.itemId}`
+                    : undefined
+                }
                 className="quote-mark"
                 data-label={segment.label}
                 data-active={active ? 'true' : 'false'}
                 data-related={segment.related ? 'true' : 'false'}
                 aria-label={`${LABEL_TEXT[segment.label]} quote${
                   segment.related ? ' (also cited)' : ''
-                }: ${segment.text}. Show ${segment.title} in the review.`}
+                } in ${source.label}: ${segment.text}. Show ${segment.title} in the review.`}
                 onClick={() => onSelect(segment.itemId)}
               >
                 {segment.text}
@@ -230,42 +244,160 @@ export function SourceText({
           })}
         </div>
       </div>
+    </article>
+  );
+}
 
-      {showLegend ? (
-        <div
-          className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted"
-          role="group"
-          aria-label="Highlight legend"
-        >
-          {hasConfirmedHighlight ? (
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className="inline-block h-3 w-3 rounded-sm border border-line bg-confirmed-soft"
-              />
-              Confirmed
-            </span>
-          ) : null}
-          {hasUnclearHighlight ? (
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className="inline-block h-3 w-3 rounded-sm border border-line bg-unclear-soft"
-              />
-              Unclear
-            </span>
-          ) : null}
-          {hasConflict ? (
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className="inline-block h-3 w-3 rounded-sm border border-dashed border-muted bg-transparent"
-              />
-              Also cited by a conflict
-            </span>
-          ) : null}
+export function SourceText({
+  input,
+  sources,
+  items,
+  selectedId,
+  onSelect,
+}: SourceTextProps) {
+  const displaySources = useMemo(
+    () =>
+      sources && sources.length > 0
+        ? sources
+        : [
+            {
+              id: 'primary',
+              label: input?.includes(REPLY_SEPARATOR)
+                ? 'Request and client reply'
+                : 'Original request',
+              kind: 'email' as const,
+              text: input ?? '',
+            },
+          ],
+    [input, sources],
+  );
+
+  const allSegments = useMemo(
+    () =>
+      displaySources.flatMap((source, index) =>
+        buildSegments(
+          source.text,
+          items,
+          source.id ?? displaySources[index]?.id ?? 'primary',
+        ),
+      ),
+    [displaySources, items],
+  );
+
+  const totalCharacters = displaySources.reduce(
+    (sum, source) => sum + source.text.length,
+    0,
+  );
+  const highlightCount = new Set(
+    allSegments
+      .filter((segment) => segment.kind === 'quote')
+      .map((segment) => segment.itemId),
+  ).size;
+  const hasConfirmedHighlight = allSegments.some(
+    (segment) => segment.kind === 'quote' && segment.label === 'confirmed',
+  );
+  const hasUnclearHighlight = allSegments.some(
+    (segment) =>
+      segment.kind === 'quote' &&
+      segment.label === 'unclear' &&
+      !segment.related,
+  );
+  const hasConflict = items.some((item) => item.category === 'conflict');
+  const showLegend =
+    hasConfirmedHighlight || hasUnclearHighlight || hasConflict;
+  const isRequestAndReply =
+    displaySources.length === 2 &&
+    displaySources.some((source) => source.kind === 'reply');
+  const heading =
+    displaySources.length > 1
+      ? isRequestAndReply
+        ? 'Request and client reply'
+        : 'Sources and quotes'
+      : displaySources[0]?.label === 'Original request'
+        ? 'Original request'
+        : (displaySources[0]?.label ?? 'Original request');
+
+  return (
+    <section
+      id="source-panel"
+      className="panel self-start p-4 sm:p-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-auto"
+      aria-labelledby="source-heading"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p className="eyebrow">Evidence</p>
+          <h2
+            id="source-heading"
+            className="mt-1 text-lg font-semibold text-ink"
+          >
+            {heading}
+          </h2>
         </div>
-      ) : null}
+        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+          {displaySources.length} {displaySources.length === 1 ? 'source' : 'sources'} ·{' '}
+          {highlightCount} {highlightCount === 1 ? 'quote' : 'quotes'}
+        </span>
+      </div>
+      <p className="mt-1 text-xs leading-5 text-muted">
+        Every highlight is an exact quote from its labelled source. Select one
+        to open its card, or select a card to find its quote.
+      </p>
+
+      <div className="mt-3 space-y-4">
+        {displaySources.map((source, index) => (
+          <SourceBlock
+            key={source.id}
+            source={source}
+            items={items}
+            selectedId={selectedId}
+            onSelect={onSelect}
+            fallbackSourceId={source.id ?? displaySources[index]?.id ?? 'primary'}
+          />
+        ))}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        {showLegend ? (
+          <div
+            className="flex flex-wrap items-center gap-4 text-xs text-muted"
+            role="group"
+            aria-label="Highlight legend"
+          >
+            {hasConfirmedHighlight ? (
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-3 w-3 rounded-sm border border-line bg-pass-tint"
+                />
+                Confirmed
+              </span>
+            ) : null}
+            {hasUnclearHighlight ? (
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-3 w-3 rounded-sm border border-line bg-highlight-tint"
+                />
+                Unclear
+              </span>
+            ) : null}
+            {hasConflict ? (
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-3 w-3 rounded-sm border border-dashed border-mark bg-transparent"
+                />
+                Also cited by a conflict
+              </span>
+            ) : null}
+          </div>
+        ) : (
+          <span />
+        )}
+        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+          {totalCharacters.toLocaleString('en-GB')} characters
+        </span>
+      </div>
     </section>
   );
 }

@@ -47,7 +47,8 @@ export function ChecklistEditor({
     <section aria-labelledby="checklist-heading">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="checklist-heading" className="text-lg font-semibold text-ink">
+          <p className="eyebrow">05 / Checklist</p>
+          <h2 id="checklist-heading" className="mt-0.5 text-lg font-semibold text-ink">
             Checklist
           </h2>
           <p className="mt-1 text-sm text-muted">

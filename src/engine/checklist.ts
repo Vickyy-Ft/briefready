@@ -22,6 +22,9 @@ export function buildChecklist(items: Item[]): ChecklistRow[] {
       text: item.quote?.text ?? '',
       done: false,
       confirmed: true,
+      ...(item.sourceLabel && item.sourceId
+        ? { sourceLabel: item.sourceLabel }
+        : {}),
     });
   }
 
