@@ -29,6 +29,7 @@ Last verified: **13 December 2026**.
 | `npm run test:e2e`      | **7 tests passed** in Chromium                                                          |
 | `npm run test:coverage` | **97.4% statements, 86.34% branches, 98.96% functions, 97.4% lines** on `src/engine`    |
 | `npm run build`         | Passed                                                                                  |
+| Production journey      | Create link, portal answer, refresh, apply, revoke and terminal state passed            |
 
 These numbers come from the commands above; they are not estimates. Coverage is configured for `src/engine/**/*.ts` and `src/engine/fixtures/**/*.ts`. Type-only files such as `types.ts` report 0% because they have no executable statements.
 
@@ -202,4 +203,4 @@ TODO (team):
 - [ ] Printed brief/checklist/questions in Chrome and Firefox.
 - [ ] Cross-browser smoke in Firefox and Safari/WebKit.
 - [x] Production share API smoke check: create, public read, submit, managed read, revoke and terminal state against the deployed private Blob store.
-- [ ] Production client-portal browser check in a clean context after the final deployment.
+- [x] Production client-portal browser check in a clean context after the final deployment: create link, question-only portal, answer, refresh, apply, revoke and withdrawn state, with no console or page errors.

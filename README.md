@@ -180,6 +180,7 @@ Final verification on **13 December 2026**:
 | `npm run test:e2e`      | **7 Playwright journeys passed** in Chromium                                            |
 | `npm run test:coverage` | **97.4% statements / 86.34% branches / 98.96% functions / 97.4% lines** on `src/engine` |
 | `npm run build`         | Passed; production bundle built into `dist/`                                            |
+| Production journey      | Create link, portal answer, refresh, apply, revoke and terminal state passed            |
 
 The E2E suite covers the full paste-to-copy flow, examples and decision coverage, cross-source contradictions, workspace persistence and erase, the complete client-link/portal/import/revoke journey, keyboard-only navigation and axe WCAG 2.2 A/AA scans. The Vitest suite covers the engine, multi-source analysis, workspace storage and diffing, share client, share API, client portal, ShareManager and the full app. See [docs/TESTING.md](docs/TESTING.md).
 
