@@ -33,7 +33,10 @@ try {
     await page.screenshot({ path: `${out}/round3-intake-light.png` });
 
     await page.getByRole('button', { name: 'Analyse' }).click();
-    const card = page.locator('li').filter({ hasText: 'Budget conflict' }).first();
+    const card = page
+      .locator('li')
+      .filter({ hasText: 'Budget conflict' })
+      .first();
     await card.waitFor();
     await card.click();
     await card.scrollIntoViewIfNeeded();
@@ -48,7 +51,9 @@ try {
     await page.getByRole('button', { name: 'Analyse' }).click();
     await page.getByText('2 of 10 settled').waitFor();
     await page.getByRole('button', { name: 'History' }).click();
-    await page.getByRole('heading', { name: 'Saved in this browser only' }).waitFor();
+    await page
+      .getByRole('heading', { name: 'Saved in this browser only' })
+      .waitFor();
     await page
       .locator('summary')
       .filter({ hasText: 'Show diff from previous version' })
@@ -66,7 +71,9 @@ try {
     await page.getByRole('button', { name: 'Try example' }).click();
     await page.getByRole('button', { name: 'Analyse' }).click();
     await page.getByRole('tab', { name: 'Questions' }).click();
-    await page.getByLabel('Project name the client sees').fill('Website clarification');
+    await page
+      .getByLabel('Project name the client sees')
+      .fill('Website clarification');
     await page.getByRole('button', { name: 'Create client link' }).click();
     await page.getByText(/Link created · expires/).waitFor();
     const portalUrl = await page.locator('p.link-created').first().innerText();
@@ -74,9 +81,14 @@ try {
     const portal = await context.newPage();
     await portal.setViewportSize({ width: 900, height: 1100 });
     await portal.goto(portalUrl);
-    await portal.getByRole('heading', { name: /A few details before/ }).waitFor();
+    await portal
+      .getByRole('heading', { name: /A few details before/ })
+      .waitFor();
     await settle(portal);
-    await portal.screenshot({ path: `${out}/round3-portal.png`, fullPage: true });
+    await portal.screenshot({
+      path: `${out}/round3-portal.png`,
+      fullPage: true,
+    });
     await context.close();
   }
 

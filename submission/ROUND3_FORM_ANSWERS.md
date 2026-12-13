@@ -98,7 +98,7 @@ Workspace history is browser-local (`localStorage`): five workspaces, 30 version
 
 Optional AI runs through a same-origin Vercel function using an Anthropic or OpenAI-compatible adapter. The public deployment uses Groq. The API validates JSON with Zod, applies a 20-second provider timeout and a best-effort IP limit, and the browser drops unlocatable quotes and keeps only the part of an AI quote not already covered by rules evidence. The model ID and key are environment variables, never hardcoded.
 
-Testing uses Vitest, React Testing Library, Playwright, axe-core and V8 coverage. The final run has 636 unit/component/API tests across 30 files, 7 Playwright journeys, 97.4% statement / 86.34% branch / 98.96% function / 97.4% line coverage on the rules engine, and passing ESLint, strict typecheck and production build. The repository is MIT-licensed and deployed on Vercel with strict security headers.
+Testing uses Vitest, React Testing Library, Playwright, axe-core and V8 coverage. The final run has 664 unit/component/API tests across 30 files, 7 Playwright journeys, 97.13% statement / 86.33% branch / 99.06% function / 97.13% line coverage on the rules engine, and passing ESLint, strict typecheck and production build. The repository is MIT-licensed and deployed on Vercel with strict security headers.
 ```
 
 ### Changes since Round 2
@@ -111,7 +111,7 @@ Round 2 delivered a single-source review with exact quotes, decision coverage, e
 3. Multi-source intake and cross-source conflict detection (new): up to five labelled sources with independent offset spaces; contradictions remain Unclear with both sides visible.
 4. Sentinel UI redesign (new): the product was re-skinned in the supplied palette with warm paper, ink, yellow highlights, red unresolved marks and green confirmed states, in both light and dark themes, using self-hosted typography.
 5. Share infrastructure hardening: the production store is now a private Vercel Blob store with an application-level expiry check, explicit nested routes and a fail-closed configuration instead of a silent in-memory fallback.
-6. Reliability and testing: 636 tests across 30 files, 7 Playwright journeys, production share API smoke coverage, and explicit empty/error/in-flight states for repeated actions.
+6. Reliability and testing: 664 tests across 30 files, 7 Playwright journeys, production share API smoke coverage, and explicit empty/error/in-flight states for repeated actions.
 
 Round 2's core hard rules are unchanged: exact quotes, Confirmed-only brief and checklist, unresolved fields exactly "To be confirmed", no invented facts and rules-first AI.
 ```
@@ -129,9 +129,9 @@ Round 2's core hard rules are unchanged: exact quotes, Confirmed-only brief and 
 ### Evidence and testing
 
 ```text
-- 636 Vitest unit, component and API tests pass across 30 files.
+- 664 Vitest unit, component and API tests pass across 30 files.
 - 7 Playwright Chromium journeys pass: full paste-to-copy flow; examples and decision coverage; cross-source contradiction evidence; workspace persistence and erase; complete client-link/portal/import/revoke journey; keyboard-only navigation; axe WCAG 2.2 A/AA scan.
-- Engine coverage: 97.4% statements, 86.34% branches, 98.96% functions, 97.4% lines.
+- Engine coverage: 97.13% statements, 86.33% branches, 99.06% functions, 97.13% lines.
 - Lint, strict typecheck and production build pass on the final code.
 - Production share API smoke check against the deployed private Blob store: create 201, public read 200, answer submission 200, managed read 200, revoke 200, subsequent public read 410 with the terminal state. Only the selected questions and answers were stored.
 - Production browser journey passed in a clean context: create a link, verify the portal contains only questions, submit an answer, refresh the manager, apply to the brief, revoke the link and confirm the withdrawn state. No console or page errors.

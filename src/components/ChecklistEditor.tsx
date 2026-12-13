@@ -48,7 +48,10 @@ export function ChecklistEditor({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="eyebrow">05 / Checklist</p>
-          <h2 id="checklist-heading" className="mt-0.5 text-lg font-semibold text-ink">
+          <h2
+            id="checklist-heading"
+            className="mt-0.5 text-lg font-semibold text-ink"
+          >
             Checklist
           </h2>
           <p className="mt-1 text-sm text-muted">
@@ -79,9 +82,8 @@ export function ChecklistEditor({
       {edited ? (
         <p className="mt-2 text-xs text-muted">
           Your checklist edits and tick states are kept when the request
-          changes. Reset to generated to rebuild it from the latest review
-          ({generatedRows.length}{' '}
-          {generatedRows.length === 1 ? 'row' : 'rows'}).
+          changes. Reset to generated to rebuild it from the latest review (
+          {generatedRows.length} {generatedRows.length === 1 ? 'row' : 'rows'}).
         </p>
       ) : null}
 

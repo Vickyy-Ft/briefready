@@ -283,8 +283,7 @@ export const VAGUE_TERMS: VagueTerm[] = [
     pattern: /\ball\s+(?:the\s+)?features\b/iu,
     group: 'scope',
     reason: scopeReason,
-    question:
-      'Which features do you mean by "all features"? Please list them.',
+    question: 'Which features do you mean by "all features"? Please list them.',
     priority: 'high',
     linksTo: 'features',
   },

@@ -35,13 +35,7 @@ function Brand() {
   );
 }
 
-function TerminalState({
-  title,
-  body,
-}: {
-  title: string;
-  body: string;
-}) {
+function TerminalState({ title, body }: { title: string; body: string }) {
   return (
     <div className="panel mx-auto mt-10 max-w-2xl p-6 sm:p-8">
       <span className="badge badge-unclear">Link closed</span>
@@ -106,7 +100,8 @@ export function ClientPortal({ token }: { token: string }) {
 
   const answeredCount = useMemo(
     () =>
-      Object.values(answers).filter((answer) => answer.trim().length > 0).length,
+      Object.values(answers).filter((answer) => answer.trim().length > 0)
+        .length,
     [answers],
   );
 
@@ -148,7 +143,14 @@ export function ClientPortal({ token }: { token: string }) {
 
   return (
     <div className="app-shell min-h-screen">
-      <a className="skip-link" href="#portal-main">
+      <a
+        className="skip-link"
+        href="#portal-main"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById('portal-main')?.focus();
+        }}
+      >
         Skip to content
       </a>
       <div className="desk-grid pointer-events-none fixed inset-0 -z-10" />
@@ -162,9 +164,17 @@ export function ClientPortal({ token }: { token: string }) {
         </div>
       </header>
 
-      <main id="portal-main" className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+      <main
+        id="portal-main"
+        tabIndex={-1}
+        className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12"
+      >
         {loading ? (
-          <div className="panel p-8 text-center" role="status" aria-live="polite">
+          <div
+            className="panel p-8 text-center"
+            role="status"
+            aria-live="polite"
+          >
             <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted">
               Loading client link
             </p>
@@ -179,7 +189,11 @@ export function ClientPortal({ token }: { token: string }) {
               This link did not load.
             </h1>
             <p className="mt-3 text-base leading-7 text-muted">{error}</p>
-            <button type="button" className="btn btn-primary mt-5" onClick={() => void load()}>
+            <button
+              type="button"
+              className="btn btn-primary mt-5"
+              onClick={() => void load()}
+            >
               Try again
             </button>
           </div>
@@ -338,10 +352,7 @@ export function ClientPortal({ token }: { token: string }) {
                   </ol>
 
                   <div className="mt-6 border-t border-line pt-5">
-                    <label
-                      htmlFor="portal-client-name"
-                      className="field-label"
-                    >
+                    <label htmlFor="portal-client-name" className="field-label">
                       Your name (optional)
                     </label>
                     <input

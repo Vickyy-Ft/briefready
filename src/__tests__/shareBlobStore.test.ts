@@ -55,7 +55,10 @@ describe('BlobStore', () => {
   });
 
   it('reads a record without the cached copy', async () => {
-    blob.get.mockResolvedValue({ statusCode: 200, stream: stream('{"ok":true}') });
+    blob.get.mockResolvedValue({
+      statusCode: 200,
+      stream: stream('{"ok":true}'),
+    });
     const store = new BlobStore();
 
     await expect(store.get(TOKEN)).resolves.toBe('{"ok":true}');
@@ -109,7 +112,11 @@ describe('share store selection', () => {
     const result = await isolated.handleShareApi({
       method: 'POST',
       path: '/api/shares',
-      headers: { host: 'briefready.test', origin: 'https://briefready.test' },
+      headers: {
+        host: 'briefready.test',
+        origin: 'https://briefready.test',
+        'content-type': 'application/json',
+      },
       ip: '203.0.113.7',
       body: {
         projectTitle: 'Bakery site',
@@ -140,7 +147,11 @@ describe('share store selection', () => {
     const result = await isolated.handleShareApi({
       method: 'POST',
       path: '/api/shares',
-      headers: { host: 'briefready.test', origin: 'https://briefready.test' },
+      headers: {
+        host: 'briefready.test',
+        origin: 'https://briefready.test',
+        'content-type': 'application/json',
+      },
       ip: '203.0.113.8',
       body: {
         projectTitle: 'Bakery site',

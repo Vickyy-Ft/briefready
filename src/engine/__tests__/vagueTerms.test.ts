@@ -125,9 +125,7 @@ describe('vague-term dictionary', () => {
   });
 
   it('matches "all features" and "all the features"', () => {
-    const term = VAGUE_TERMS.find(
-      (entry) => entry.id === 'scope-all-features',
-    );
+    const term = VAGUE_TERMS.find((entry) => entry.id === 'scope-all-features');
     expect(term).toBeDefined();
     expect(findAll('all features', term!.pattern).length).toBe(1);
     expect(findAll('all the features', term!.pattern).length).toBe(1);

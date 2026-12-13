@@ -41,18 +41,28 @@ export function diffLines(before: string, after: string): DiffLine[] {
       suffix += 1;
     }
     output.push(
-      ...left
-        .slice(0, prefix)
-        .map((text, index) => ({ type: 'same' as const, text, beforeLine: index + 1, afterLine: index + 1 })),
-      ...left
-        .slice(prefix, left.length - suffix)
-        .map((text, index) => ({ type: 'remove' as const, text, beforeLine: prefix + index + 1 })),
-      ...right
-        .slice(prefix, right.length - suffix)
-        .map((text, index) => ({ type: 'add' as const, text, afterLine: prefix + index + 1 })),
-      ...left
-        .slice(left.length - suffix)
-        .map((text, index) => ({ type: 'same' as const, text, beforeLine: left.length - suffix + index + 1, afterLine: right.length - suffix + index + 1 })),
+      ...left.slice(0, prefix).map((text, index) => ({
+        type: 'same' as const,
+        text,
+        beforeLine: index + 1,
+        afterLine: index + 1,
+      })),
+      ...left.slice(prefix, left.length - suffix).map((text, index) => ({
+        type: 'remove' as const,
+        text,
+        beforeLine: prefix + index + 1,
+      })),
+      ...right.slice(prefix, right.length - suffix).map((text, index) => ({
+        type: 'add' as const,
+        text,
+        afterLine: prefix + index + 1,
+      })),
+      ...left.slice(left.length - suffix).map((text, index) => ({
+        type: 'same' as const,
+        text,
+        beforeLine: left.length - suffix + index + 1,
+        afterLine: right.length - suffix + index + 1,
+      })),
     );
     return output;
   }
@@ -151,11 +161,11 @@ export function summarizeChange(
   const beforeSources = new Set(before.sources.map((source) => source.label));
   const afterSources = new Set(after.sources.map((source) => source.label));
   const beforeConflicts =
-    before.analysis?.items.filter((item) => item.category === 'conflict').length ??
-    0;
+    before.analysis?.items.filter((item) => item.category === 'conflict')
+      .length ?? 0;
   const afterConflicts =
-    after.analysis?.items.filter((item) => item.category === 'conflict').length ??
-    0;
+    after.analysis?.items.filter((item) => item.category === 'conflict')
+      .length ?? 0;
 
   return {
     identical:
@@ -173,7 +183,9 @@ export function summarizeChange(
     checklistDelta:
       after.checklist.filter((row) => row.done).length -
       before.checklist.filter((row) => row.done).length,
-    sourcesAdded: [...afterSources].filter((label) => !beforeSources.has(label)),
+    sourcesAdded: [...afterSources].filter(
+      (label) => !beforeSources.has(label),
+    ),
     sourcesRemoved: [...beforeSources].filter(
       (label) => !afterSources.has(label),
     ),

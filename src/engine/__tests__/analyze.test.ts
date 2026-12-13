@@ -246,6 +246,76 @@ describe('analyzeWithReply', () => {
     ).toBe(true);
   });
 
+  it('keeps unresolved siblings in the same decision after a partial reply', () => {
+    const original = 'Build a website. Maybe login. Maybe online payments.';
+    const before = analyze(original);
+    expect(
+      before.items.filter(
+        (item) => item.label === 'unclear' && item.decisionKey === 'features',
+      ),
+    ).toHaveLength(2);
+
+    const updated = analyzeWithReply(original, 'Please include login.');
+
+    expect(
+      updated.items.some(
+        (item) =>
+          item.label === 'unclear' &&
+          /online payments/i.test(item.quote?.text ?? ''),
+      ),
+    ).toBe(true);
+    expect(
+      updated.questions.some((question) =>
+        /online payments/i.test(question.text),
+      ),
+    ).toBe(true);
+  });
+
+  it('does not remove an unrelated feature when the reply adds a new one', () => {
+    const updated = analyzeWithReply(
+      'Build a website. Maybe online payments.',
+      'Please include login.',
+    );
+
+    expect(
+      updated.items.some(
+        (item) =>
+          item.label === 'unclear' &&
+          /online payments/i.test(item.quote?.text ?? ''),
+      ),
+    ).toBe(true);
+    expect(
+      updated.items.some(
+        (item) =>
+          item.label === 'confirmed' &&
+          item.title === 'Login' &&
+          item.origin === 'reply',
+      ),
+    ).toBe(true);
+  });
+
+  it('removes the matching sibling rather than the first feature', () => {
+    const updated = analyzeWithReply(
+      'Build a website. Maybe login. Maybe online payments.',
+      'Please include online payments.',
+    );
+
+    expect(
+      updated.items.some(
+        (item) =>
+          item.label === 'unclear' && /login/i.test(item.quote?.text ?? ''),
+      ),
+    ).toBe(true);
+    expect(
+      updated.items.some(
+        (item) =>
+          item.label === 'confirmed' &&
+          item.title === 'Payments' &&
+          item.origin === 'reply',
+      ),
+    ).toBe(true);
+  });
+
   it('does not remove unresolved items when the reply adds nothing', () => {
     const before = analyze(ORIGINAL);
     const after = analyzeWithReply(ORIGINAL, 'Thanks, sounds good!');

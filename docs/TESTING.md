@@ -21,28 +21,28 @@ The Vite dev server also serves the share API through middleware with an in-memo
 
 Last verified: **13 December 2026**.
 
-| Check                   | Result                                                                                  |
-| ----------------------- | --------------------------------------------------------------------------------------- |
-| `npm run lint`          | Passed                                                                                  |
-| `npm run typecheck`     | Passed                                                                                  |
-| `npm test`              | **636 tests passed** across 30 files                                                    |
-| `npm run test:e2e`      | **7 tests passed** in Chromium                                                          |
-| `npm run test:coverage` | **97.4% statements, 86.34% branches, 98.96% functions, 97.4% lines** on `src/engine`    |
-| `npm run build`         | Passed                                                                                  |
-| Production journey      | Create link, portal answer, refresh, apply, revoke and terminal state passed            |
+| Check                   | Result                                                                                 |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| `npm run lint`          | Passed                                                                                 |
+| `npm run typecheck`     | Passed                                                                                 |
+| `npm test`              | **664 tests passed** across 30 files                                                   |
+| `npm run test:e2e`      | **7 tests passed** in Chromium                                                         |
+| `npm run test:coverage` | **97.13% statements, 86.33% branches, 99.06% functions, 97.13% lines** on `src/engine` |
+| `npm run build`         | Passed                                                                                 |
+| Production journey      | Create link, portal answer, refresh, apply, revoke and terminal state passed           |
 
 These numbers come from the commands above; they are not estimates. Coverage is configured for `src/engine/**/*.ts` and `src/engine/fixtures/**/*.ts`. Type-only files such as `types.ts` report 0% because they have no executable statements.
 
 ## Test layout
 
-| Area                | Files                                                                                                                       |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Rules engine        | `src/engine/__tests__/*` — extractors, rules, decisions, conflicts, questions, brief, checklist, sources, fixtures, property and performance |
-| Workspace           | `src/workspace/__tests__/storage.test.ts`, `diff.test.ts`                                                                    |
-| Share client/API    | `src/share/__tests__/client.test.ts`, `src/__tests__/shareApi.test.ts`, `src/__tests__/shareBlobStore.test.ts`                 |
-| UI and app          | `src/__tests__/App.test.tsx`, `ClientPortal.test.tsx`, `ShareManager.test.tsx`, `SourceText.test.tsx`, component suites       |
-| AI                  | `src/ai/api.test.ts` plus client/merge suites                                                                                |
-| End-to-end          | `e2e/smoke.spec.ts`                                                                                                          |
+| Area             | Files                                                                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rules engine     | `src/engine/__tests__/*` — extractors, rules, decisions, conflicts, questions, brief, checklist, sources, fixtures, property and performance |
+| Workspace        | `src/workspace/__tests__/storage.test.ts`, `diff.test.ts`                                                                                    |
+| Share client/API | `src/share/__tests__/client.test.ts`, `src/__tests__/shareApi.test.ts`, `src/__tests__/shareBlobStore.test.ts`                               |
+| UI and app       | `src/__tests__/App.test.tsx`, `ClientPortal.test.tsx`, `ShareManager.test.tsx`, `SourceText.test.tsx`, component suites                      |
+| AI               | `src/ai/api.test.ts` plus client/merge suites                                                                                                |
+| End-to-end       | `e2e/smoke.spec.ts`                                                                                                                          |
 
 ## Fixture list
 

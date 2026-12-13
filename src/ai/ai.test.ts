@@ -234,6 +234,38 @@ describe('mergeWithAi', () => {
     ).toContain('"login"');
   });
 
+  it('keeps both sides when rules evidence sits inside an AI quote', () => {
+    const input = 'Build a website with SMS alerts and login and email alerts.';
+    const rules = analyze(input);
+    const start = input.indexOf('SMS alerts and login and email alerts');
+    const aiItems = [
+      {
+        id: 'ai-0',
+        label: 'confirmed' as const,
+        category: 'feature' as const,
+        decisionKey: 'features' as const,
+        title: 'Feature',
+        quote: {
+          text: 'SMS alerts and login and email alerts',
+          start,
+          end: start + 'SMS alerts and login and email alerts'.length,
+        },
+        reason: 'The client lists three features.',
+        source: 'ai' as const,
+        origin: 'request' as const,
+        priority: 'high' as const,
+      },
+    ];
+
+    const merged = mergeWithAi(rules, aiItems, input);
+    const added = merged.items.filter((item) => item.source === 'ai');
+
+    expect(added.map((item) => item.quote?.text)).toEqual([
+      'SMS alerts',
+      'email alerts',
+    ]);
+  });
+
   it('drops a generic prefix left over after a rules overlap', () => {
     const input = 'Build a website.';
     const rules = analyze(input);

@@ -109,13 +109,13 @@ describe('ShareManager', () => {
     const user = userEvent.setup();
     renderManager({ questions: [] });
 
-    expect(
-      screen.getByText(/No client links yet/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/No client links yet/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'New client link' }));
 
     expect(
-      screen.getByText('Include at least one question in the Questions tab first.'),
+      screen.getByText(
+        'Include at least one question in the Questions tab first.',
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Create client link' }),
@@ -133,7 +133,9 @@ describe('ShareManager', () => {
 
     expect(screen.getByText(/2 of 2 selected/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Create client link' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Create client link' }),
+    );
 
     await waitFor(() => {
       expect(createClientLinkMock).toHaveBeenCalledWith({
@@ -150,9 +152,9 @@ describe('ShareManager', () => {
     expect(
       await screen.findByText(/Link created · expires/),
     ).toBeInTheDocument();
-    expect(screen.getAllByText(/abcdefghijklmnopqrstuvwx/).length).toBeGreaterThan(
-      0,
-    );
+    expect(
+      screen.getAllByText(/abcdefghijklmnopqrstuvwx/).length,
+    ).toBeGreaterThan(0);
     expect(
       screen.getByText(/the brief and source text stay here/),
     ).toBeInTheDocument();
@@ -176,13 +178,17 @@ describe('ShareManager', () => {
     });
     renderManager();
 
-    await user.click(screen.getByRole('checkbox', { name: /What is the budget/ }));
+    await user.click(
+      screen.getByRole('checkbox', { name: /What is the budget/ }),
+    );
     await user.type(
       screen.getByLabelText(/Short message/),
       'Please confirm before we quote.',
     );
     await user.selectOptions(screen.getByLabelText('Link expiry'), '3');
-    await user.click(screen.getByRole('button', { name: 'Create client link' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Create client link' }),
+    );
 
     await waitFor(() => {
       expect(createClientLinkMock).toHaveBeenCalledWith(
@@ -202,7 +208,9 @@ describe('ShareManager', () => {
     renderManager();
 
     await user.clear(screen.getByLabelText(/Project name/));
-    await user.click(screen.getByRole('button', { name: 'Create client link' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Create client link' }),
+    );
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Give the client link a project name.',
@@ -213,7 +221,9 @@ describe('ShareManager', () => {
     for (const checkbox of screen.getAllByRole('checkbox')) {
       await user.click(checkbox);
     }
-    await user.click(screen.getByRole('button', { name: 'Create client link' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Create client link' }),
+    );
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Include at least one question before creating a link.',
@@ -228,7 +238,9 @@ describe('ShareManager', () => {
     );
     renderManager();
 
-    await user.click(screen.getByRole('button', { name: 'Create client link' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Create client link' }),
+    );
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Share links are not available right now.',
@@ -263,8 +275,9 @@ describe('ShareManager', () => {
     expect(onApplyReply.mock.calls[0]?.[0]).toContain(
       'Answers submitted through the BriefReady client link by Asha:',
     );
-    expect(onApplyReply.mock.calls[0]?.[0]).toContain(
-      '1. Which pages are needed?\nAnswer: Home and contact.',
+    expect(onApplyReply.mock.calls[0]?.[0]).toContain('1. Home and contact.');
+    expect(onApplyReply.mock.calls[0]?.[0]).not.toContain(
+      'Which pages are needed?',
     );
     expect(
       screen.getByText(/Client answers added to the client reply/),
@@ -312,7 +325,9 @@ describe('ShareManager', () => {
     await user.click(screen.getByRole('button', { name: 'Retry' }));
 
     expect(await screen.findByText('active')).toBeInTheDocument();
-    expect(screen.queryByText('The service is unavailable.')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('The service is unavailable.'),
+    ).not.toBeInTheDocument();
   });
 
   it('withdraws a link only after confirmation', async () => {
@@ -386,9 +401,7 @@ describe('ShareManager', () => {
     expect(await screen.findByText('active')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Forget key' }));
 
-    expect(
-      screen.getByText(/No client links yet/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/No client links yet/)).toBeInTheDocument();
     expect(
       JSON.parse(window.localStorage.getItem('briefready.shares.v1') ?? '[]'),
     ).toEqual([]);
@@ -411,8 +424,6 @@ describe('ShareManager', () => {
     renderManager();
 
     expect(await screen.findByText('active')).toBeInTheDocument();
-    expect(
-      screen.queryByText(/other-workspace-token/),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/other-workspace-token/)).not.toBeInTheDocument();
   });
 });

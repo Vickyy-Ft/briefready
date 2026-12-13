@@ -44,7 +44,10 @@ export function DecisionCoverage({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p className="eyebrow">Decision coverage</p>
-          <h2 id="coverage-heading" className="mt-0.5 text-lg font-semibold text-ink">
+          <h2
+            id="coverage-heading"
+            className="mt-0.5 text-lg font-semibold text-ink"
+          >
             What still needs an answer
           </h2>
           <p className="mt-1 text-sm text-ink-2">

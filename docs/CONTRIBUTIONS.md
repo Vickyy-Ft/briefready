@@ -2,12 +2,12 @@
 
 This repository was implemented with an AI coding agent (OpenCode) under the team's direction; see [DISCLOSURES.md](DISCLOSURES.md). The table records the team's agreed ownership for Round 3. Each member should be able to explain and demonstrate the area listed.
 
-| Name           | Role                    | Areas contributed                                                          | Evidence / links                                                                          |
-| -------------- | ----------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Vignesh K      | Team Leader             | Product scope, rules-engine architecture, integration, QA and release.     | `submission/round3.html`; `docs/ARCHITECTURE.md`; production verification.                |
-| Sivadharshan M | Frontend / UI           | Responsive design, Sentinel themes, accessibility, client portal and export. | `src/components/`; `src/index.css`; `e2e/smoke.spec.ts` axe scan.                         |
-| Vishnu Priya R | Testing / QA            | Rules edge cases, quote verification, multi-source fixtures and docs.      | `src/engine/__tests__/`; `src/workspace/__tests__/`; `docs/TESTING.md`.                   |
-| Harish S       | Backend / Serverless AI | Same-origin APIs, share store, validation, security headers and deployment. | `api/analyze.ts`; `api/_share.ts`; `api/share/`; `vercel.json`; `docs/DISCLOSURES.md`.    |
+| Name           | Role                    | Areas contributed                                                            | Evidence / links                                                                       |
+| -------------- | ----------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Vignesh K      | Team Leader             | Product scope, rules-engine architecture, integration, QA and release.       | `submission/round3.html`; `docs/ARCHITECTURE.md`; production verification.             |
+| Sivadharshan M | Frontend / UI           | Responsive design, Sentinel themes, accessibility, client portal and export. | `src/components/`; `src/index.css`; `e2e/smoke.spec.ts` axe scan.                      |
+| Vishnu Priya R | Testing / QA            | Rules edge cases, quote verification, multi-source fixtures and docs.        | `src/engine/__tests__/`; `src/workspace/__tests__/`; `docs/TESTING.md`.                |
+| Harish S       | Backend / Serverless AI | Same-origin APIs, share store, validation, security headers and deployment.  | `api/analyze.ts`; `api/_share.ts`; `api/share/`; `vercel.json`; `docs/DISCLOSURES.md`. |
 
 ## Review expectations
 

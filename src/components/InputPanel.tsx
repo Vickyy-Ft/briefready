@@ -65,7 +65,10 @@ export function InputPanel({
   aiMessage,
   aiBusy,
 }: InputPanelProps) {
-  const totalLength = sources.reduce((sum, source) => sum + source.text.length, 0);
+  const totalLength = sources.reduce(
+    (sum, source) => sum + source.text.length,
+    0,
+  );
   const totalOver = totalLength > MAX_TOTAL_SOURCE_LENGTH;
   const nonEmptySources = sources.filter(
     (source) => source.text.trim().length > 0,
@@ -110,7 +113,8 @@ export function InputPanel({
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-2">
           Add the email, call notes or messages. Every quote stays tied to the
-          source it came from; contradictions are shown, never silently resolved.
+          source it came from; contradictions are shown, never silently
+          resolved.
         </p>
       </div>
 
@@ -211,7 +215,9 @@ export function InputPanel({
                     <span
                       id={countId}
                       className={`font-mono text-[10px] uppercase tracking-[0.1em] ${
-                        overLimit ? 'font-semibold text-mark-text' : 'text-ink-2'
+                        overLimit
+                          ? 'font-semibold text-mark-text'
+                          : 'text-ink-2'
                       }`}
                     >
                       {source.text.length.toLocaleString('en-GB')} /{' '}
@@ -246,8 +252,9 @@ export function InputPanel({
                       className="mt-2 border-[1.5px] border-mark bg-mark-tint px-3 py-2 text-sm font-medium text-mark-text"
                     >
                       You are {overBy.toLocaleString('en-GB')}{' '}
-                      {overBy === 1 ? 'character' : 'characters'} over the limit.
-                      Nothing was cut off. Shorten this source before analysing.
+                      {overBy === 1 ? 'character' : 'characters'} over the
+                      limit. Nothing was cut off. Shorten this source before
+                      analysing.
                     </p>
                   ) : null}
                 </div>
@@ -266,8 +273,9 @@ export function InputPanel({
             Add another source
           </button>
           <p className="text-xs leading-5 text-ink-2">
-            Optional. Up to {MAX_SOURCES} sources, {MAX_TOTAL_SOURCE_LENGTH.toLocaleString('en-GB')}{' '}
-            characters in total.
+            Optional. Up to {MAX_SOURCES} sources,{' '}
+            {MAX_TOTAL_SOURCE_LENGTH.toLocaleString('en-GB')} characters in
+            total.
           </p>
         </div>
 
@@ -278,7 +286,8 @@ export function InputPanel({
           >
             All sources together are{' '}
             {(totalLength - MAX_TOTAL_SOURCE_LENGTH).toLocaleString('en-GB')}{' '}
-            characters over the total limit. Shorten one source before analysing.
+            characters over the total limit. Shorten one source before
+            analysing.
           </p>
         ) : null}
 
@@ -320,8 +329,8 @@ export function InputPanel({
         <div className="mt-5 rounded-[8px] border border-hairline bg-rail p-3 sm:p-4">
           <p className="eyebrow">Examples</p>
           <p className="mt-1 text-xs leading-5 text-ink-2">
-            See how the review changes when the request is more specific, or when
-            two sources disagree.
+            See how the review changes when the request is more specific, or
+            when two sources disagree.
           </p>
           <div
             className="mt-2 flex flex-wrap gap-2"
@@ -347,7 +356,9 @@ export function InputPanel({
         <div className="mt-5 rounded-[8px] border border-hairline bg-paper-2 p-3 sm:p-4">
           <label
             className={`inline-flex min-h-11 items-center gap-2 text-sm font-semibold ${
-              aiAvailable ? 'cursor-pointer text-ink' : 'cursor-not-allowed text-ink-3'
+              aiAvailable
+                ? 'cursor-pointer text-ink'
+                : 'cursor-not-allowed text-ink-3'
             }`}
           >
             <input

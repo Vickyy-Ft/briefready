@@ -78,7 +78,9 @@ export function ItemCard({ item, selected, onSelect }: ItemCardProps) {
           </p>
           <ul className="mt-1 space-y-2 text-sm leading-6 text-ink">
             {related.map((entry) => (
-              <li key={`${entry.sourceId}-${entry.quote.start}-${entry.quote.end}`}>
+              <li
+                key={`${entry.sourceId}-${entry.quote.start}-${entry.quote.end}`}
+              >
                 <span className="source-tag mb-1">
                   <span className="source-dot" aria-hidden="true" />
                   {entry.sourceLabel}
@@ -106,7 +108,9 @@ export function ItemCard({ item, selected, onSelect }: ItemCardProps) {
           <span className="badge badge-ai">AI-suggested</span>
         ) : null}
         {item.resolvedByReply ? (
-          <span className="badge badge-confirmed">Updated from client reply</span>
+          <span className="badge badge-confirmed">
+            Updated from client reply
+          </span>
         ) : null}
         {item.category === 'conflict' ? (
           <span className="badge badge-conflict">Contradiction</span>

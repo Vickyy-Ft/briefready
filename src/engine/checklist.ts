@@ -1,3 +1,4 @@
+import { conflictedDecisionKeys } from './conflictState';
 import { DECISIONS } from './decisions';
 import type { ChecklistRow, Item } from './types';
 
@@ -7,10 +8,12 @@ import type { ChecklistRow, Item } from './types';
  */
 export function buildChecklist(items: Item[]): ChecklistRow[] {
   const rows: ChecklistRow[] = [];
+  const conflicted = conflictedDecisionKeys(items);
   const confirmed = items.filter(
     (item) =>
       item.label === 'confirmed' &&
       item.quote !== null &&
+      !(item.decisionKey && conflicted.has(item.decisionKey)) &&
       (item.category === 'deliverable' ||
         item.category === 'feature' ||
         item.category === 'quantity'),
@@ -29,6 +32,16 @@ export function buildChecklist(items: Item[]): ChecklistRow[] {
   }
 
   for (const decision of DECISIONS) {
+    if (conflicted.has(decision.key)) {
+      rows.push({
+        id: `check-decision-${decision.key}`,
+        text: `${decision.label}: To be confirmed`,
+        done: false,
+        confirmed: false,
+      });
+      continue;
+    }
+
     const settled = items.some(
       (item) => item.decisionKey === decision.key && decision.settles(item),
     );

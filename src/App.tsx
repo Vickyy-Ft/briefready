@@ -117,9 +117,13 @@ export default function App() {
   const [sources, setSources] = useState<SourceInput[]>(() =>
     boot.state.sources.length > 0 ? boot.state.sources : [blankSource()],
   );
-  const [analysis, setAnalysis] = useState<Analysis | null>(boot.state.analysis);
+  const [analysis, setAnalysis] = useState<Analysis | null>(
+    boot.state.analysis,
+  );
   const [brief, setBrief] = useState(boot.state.brief);
-  const [checklist, setChecklist] = useState<ChecklistRow[]>(boot.state.checklist);
+  const [checklist, setChecklist] = useState<ChecklistRow[]>(
+    boot.state.checklist,
+  );
   const [questions, setQuestions] = useState<Question[]>(boot.state.questions);
   const [showSourceQuotes, setShowSourceQuotes] = useState(
     boot.state.showSourceQuotes,
@@ -726,9 +730,7 @@ export default function App() {
   function handleOpenWorkspace(workspaceId: string): void {
     const next = setActiveWorkspace(workspaceStoreRef.current, workspaceId);
     persistStore(next);
-    const workspace = next.workspaces.find(
-      (entry) => entry.id === workspaceId,
-    );
+    const workspace = next.workspaces.find((entry) => entry.id === workspaceId);
     const version = latestVersion(workspace ?? null);
     applyWorkspaceState(version?.state ?? emptyState());
     setSaveNotice('Workspace opened from this browser.');
@@ -790,12 +792,17 @@ export default function App() {
   useEffect(() => {
     if (
       !latestRef.current.analysis &&
-      latestRef.current.sources.every((source) => source.text.trim().length === 0)
+      latestRef.current.sources.every(
+        (source) => source.text.trim().length === 0,
+      )
     ) {
       return;
     }
 
-    const timer = window.setTimeout(() => {
+    let pending = true;
+
+    const saveDraft = (): void => {
+      pending = false;
       const live = latestRef.current;
       if (
         !live.analysis &&
@@ -804,9 +811,26 @@ export default function App() {
         return;
       }
       recordSnapshot({ ...live }, 'Draft edited');
-    }, 1_500);
+    };
 
-    return () => window.clearTimeout(timer);
+    const timer = window.setTimeout(saveDraft, 1_500);
+
+    // Closing or hiding the tab inside the debounce window must not lose the
+    // latest draft. pagehide covers mobile and bfcache; beforeunload covers
+    // desktop closes where it still fires.
+    const flush = (): void => {
+      if (!pending) return;
+      window.clearTimeout(timer);
+      saveDraft();
+    };
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('beforeunload', flush);
+    };
   }, [
     sources,
     analysis,
@@ -842,7 +866,9 @@ export default function App() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="badge badge-neutral">Local-first · no account</span>
+              <span className="badge badge-neutral">
+                Local-first · no account
+              </span>
               <PrivacyNote />
             </div>
           </div>
@@ -875,10 +901,7 @@ export default function App() {
           </p>
         ) : null}
 
-        <main
-          id="main"
-          className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6"
-        >
+        <main id="main" className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6">
           <div className="grid gap-6">
             <InputPanel
               sources={sources}

@@ -5,7 +5,7 @@ import {
   parseNumber,
   type PolarityMention,
 } from './extract';
-import type { Item, Quote } from './types';
+import type { DecisionKey, Item, Quote } from './types';
 
 interface ConflictDraft {
   type: string;
@@ -14,6 +14,7 @@ interface ConflictDraft {
   reason: string;
   question: string;
   related: Quote[];
+  decisionKey?: DecisionKey;
 }
 
 const URGENCY =
@@ -48,6 +49,24 @@ function subjectLabel(family: string): string {
   return family;
 }
 
+const PLATFORM_FAMILIES = new Set([
+  'wordpress',
+  'shopify',
+  'wix',
+  'webflow',
+  'react',
+  'react native',
+  'next.js',
+  'woocommerce',
+  'squarespace',
+]);
+
+function decisionForFamily(family: string): DecisionKey {
+  if (family === 'logo' || family === 'branding') return 'design_branding';
+  if (PLATFORM_FAMILIES.has(family)) return 'platform_tech';
+  return 'features';
+}
+
 function hasTensionWord(input: string, a: Quote, b: Quote): boolean {
   const start = Math.min(a.end, b.start);
   const end = Math.max(a.start, b.end);
@@ -74,6 +93,7 @@ function conflictItem(
     id: `conflict-${draft.type}-${draft.start}-${index}`,
     label: 'unclear',
     category: 'conflict',
+    decisionKey: draft.decisionKey,
     title: 'Conflict',
     quote,
     relatedQuotes: uniqueQuotes(draft.related),
@@ -189,6 +209,7 @@ export function detectConflicts(input: string, items: Item[]): Item[] {
       type: 'single-page',
       start: singlePage.start,
       end: singlePage.end,
+      decisionKey: 'pages_screens',
       reason: `The request mentions a single page while also specifying ${pages} pages or screens.`,
       question: `Which matters more: a single page or the ${pages} pages and screens listed?`,
       related: pageItems
@@ -226,6 +247,7 @@ export function detectConflicts(input: string, items: Item[]): Item[] {
       type: `polarity-${family.replace(/[^a-z0-9]+/gi, '-')}`,
       start: negative.quote.start,
       end: negative.quote.end,
+      decisionKey: decisionForFamily(family),
       reason: `The request both asks for ${group.label} and rules it out. Those cannot both be true.`,
       question: `Which is correct for ${group.label}: include it or leave it out?`,
       related: group.positive.map((mention) => mention.quote),

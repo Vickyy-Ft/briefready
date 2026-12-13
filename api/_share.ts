@@ -61,7 +61,7 @@ interface StoredValue {
   expiresAt: number;
 }
 
-interface ShareStore {
+export interface ShareStore {
   get(key: string): Promise<string | null>;
   set(key: string, value: string, ttlSeconds: number): Promise<void>;
   delete(key: string): Promise<void>;
@@ -149,10 +149,7 @@ class KvdbStore implements ShareStore {
   private readonly base: string;
   private readonly headers: Record<string, string>;
 
-  constructor(
-    bucket: string,
-    secret: string,
-  ) {
+  constructor(bucket: string, secret: string) {
     this.base = `https://kvdb.io/${encodeURIComponent(bucket)}`;
     this.headers = secret ? { Authorization: `Bearer ${secret}` } : {};
   }
@@ -223,10 +220,7 @@ export class BlobStore implements ShareStore {
   }
 
   async set(key: string, value: string, ttlSeconds: number): Promise<void> {
-    const ttlDays = Math.min(
-      7,
-      Math.max(1, Math.ceil(ttlSeconds / 86_400)),
-    );
+    const ttlDays = Math.min(7, Math.max(1, Math.ceil(ttlSeconds / 86_400)));
     await put(this.pathname(key), value, {
       access: 'private',
       addRandomSuffix: false,
@@ -279,7 +273,7 @@ function getStore(): ShareStore {
   // so tests and `npm run dev` never write to the production store.
   const blobConfigured = Boolean(
     process.env.BLOB_STORE_ID?.trim() ||
-      process.env.BLOB_READ_WRITE_TOKEN?.trim(),
+    process.env.BLOB_READ_WRITE_TOKEN?.trim(),
   );
   if (process.env.VERCEL === '1' && blobConfigured) {
     cachedStore = new BlobStore();
@@ -335,9 +329,13 @@ function headerValue(
   return Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
 }
 
-function sameOrigin(headers: Record<string, string | string[] | undefined>): boolean {
+function sameOrigin(
+  headers: Record<string, string | string[] | undefined>,
+): boolean {
   const origin = headerValue(headers, 'origin');
-  if (!origin) return true;
+  // A browser POST always sends Origin. Without one we cannot tell who sent
+  // the request, so fail closed instead of treating it as same-origin.
+  if (!origin) return false;
   const host = headerValue(headers, 'host');
   if (!host) return false;
   try {
@@ -345,6 +343,16 @@ function sameOrigin(headers: Record<string, string | string[] | undefined>): boo
   } catch {
     return false;
   }
+}
+
+function isJsonRequest(
+  headers: Record<string, string | string[] | undefined>,
+): boolean {
+  const contentType = headerValue(headers, 'content-type')
+    .split(';')[0]
+    ?.trim()
+    .toLowerCase();
+  return contentType === 'application/json';
 }
 
 const rateLimit = new Map<string, number[]>();
@@ -393,7 +401,10 @@ function publicRecord(record: ShareRecord): PublicShare {
 function ttlFor(expiresAt: string): number {
   return Math.min(
     MAX_TTL_SECONDS,
-    Math.max(60, Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 1_000)),
+    Math.max(
+      60,
+      Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 1_000),
+    ),
   );
 }
 
@@ -424,7 +435,9 @@ export async function createShare(
   const now = Date.now();
   const shareToken = token();
   const manage = manageKey();
-  const expiresAt = new Date(now + parsed.expiresInDays * 86_400_000).toISOString();
+  const expiresAt = new Date(
+    now + parsed.expiresInDays * 86_400_000,
+  ).toISOString();
   const record: ShareRecord = {
     schema: 1,
     token: shareToken,
@@ -469,13 +482,19 @@ export async function submitShareResponse(
   if (statusOf(record) !== 'active') return publicRecord(record);
 
   const validIds = new Set(record.questions.map((question) => question.id));
-  const answers = parsed.answers
-    .filter((answer) => validIds.has(answer.questionId))
-    .map((answer) => ({
-      questionId: answer.questionId,
-      answer: answer.answer.trim(),
-    }))
-    .filter((answer) => answer.answer.length > 0);
+  // One answer per question. If a client sends the same question twice, keep
+  // the last non-empty answer rather than storing a duplicate record.
+  const byQuestion = new Map<string, string>();
+  for (const answer of parsed.answers) {
+    if (!validIds.has(answer.questionId)) continue;
+    const value = answer.answer.trim();
+    if (value.length === 0) continue;
+    byQuestion.set(answer.questionId, value);
+  }
+  const answers = [...byQuestion].map(([questionId, answer]) => ({
+    questionId,
+    answer,
+  }));
 
   if (answers.length === 0) {
     throw new z.ZodError([
@@ -567,6 +586,7 @@ function error(status: number, message: string): ShareApiResult {
  */
 export async function handleShareApi(
   request: ShareApiRequest,
+  store?: ShareStore,
 ): Promise<ShareApiResult> {
   const pathname = request.path.split('?')[0] ?? '';
   const method = request.method.toUpperCase();
@@ -577,6 +597,9 @@ export async function handleShareApi(
   if (method === 'POST' && !sameOrigin(request.headers)) {
     return error(403, 'This request must come from BriefReady itself.');
   }
+  if (method === 'POST' && !isJsonRequest(request.headers)) {
+    return error(415, 'Send share requests as JSON.');
+  }
 
   const ip = request.ip || 'unknown';
   if (method === 'POST' && isRateLimited(ip)) {
@@ -584,10 +607,12 @@ export async function handleShareApi(
   }
 
   try {
+    const activeStore = store ?? getStore();
+
     if (pathname === '/api/shares' && method === 'POST') {
       const parsed = jsonParse<CreateShareInput>(request.body);
       if (!parsed) return error(400, 'The share request was not valid JSON.');
-      const result = await createShare(parsed);
+      const result = await createShare(parsed, activeStore);
       return { status: 201, body: result };
     }
 
@@ -595,11 +620,17 @@ export async function handleShareApi(
       /^\/api\/share\/([^/]+)(?:\/(manage|replies|revoke))?$/,
     );
     if (!match) return error(404, 'Not found.');
-    const shareToken = decodeURIComponent(match[1] ?? '');
+
+    let shareToken: string;
+    try {
+      shareToken = decodeURIComponent(match[1] ?? '');
+    } catch {
+      return error(404, 'Not found.');
+    }
     const action = match[2];
 
     if (!action && method === 'GET') {
-      const share = await getShare(shareToken);
+      const share = await getShare(shareToken, activeStore);
       if (!share) return error(404, 'This client link does not exist.');
       return { status: share.status === 'active' ? 200 : 410, body: share };
     }
@@ -610,8 +641,9 @@ export async function handleShareApi(
         '',
       );
       if (!manage) return error(401, 'A management key is required.');
-      const share = await getManagedShare(shareToken, manage);
-      if (!share) return error(404, 'This link does not exist or the key is wrong.');
+      const share = await getManagedShare(shareToken, manage, activeStore);
+      if (!share)
+        return error(404, 'This link does not exist or the key is wrong.');
       return { status: 200, body: share };
     }
 
@@ -620,17 +652,22 @@ export async function handleShareApi(
         request.body,
       );
       if (!parsed) return error(400, 'The reply was not valid JSON.');
-      const share = await submitShareResponse(shareToken, parsed);
+      const share = await submitShareResponse(shareToken, parsed, activeStore);
       if (!share) return error(404, 'This client link does not exist.');
-      return { status: 200, body: share };
+      return { status: share.status === 'active' ? 200 : 410, body: share };
     }
 
     if (action === 'revoke' && method === 'POST') {
       const parsed = jsonParse<{ manageKey?: string }>(request.body);
       const manage = revokeSchema.safeParse(parsed);
       if (!manage.success) return error(401, 'A management key is required.');
-      const share = await revokeShare(shareToken, manage.data.manageKey);
-      if (!share) return error(404, 'This link does not exist or the key is wrong.');
+      const share = await revokeShare(
+        shareToken,
+        manage.data.manageKey,
+        activeStore,
+      );
+      if (!share)
+        return error(404, 'This link does not exist or the key is wrong.');
       return { status: 200, body: share };
     }
 
@@ -640,7 +677,8 @@ export async function handleShareApi(
       const message = caught.issues[0]?.message ?? 'The request was not valid.';
       return error(400, message);
     }
-    const message = caught instanceof Error ? caught.message : 'Share service unavailable.';
+    const message =
+      caught instanceof Error ? caught.message : 'Share service unavailable.';
     return {
       status: 503,
       body: {

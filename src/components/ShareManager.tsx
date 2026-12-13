@@ -49,7 +49,9 @@ export function ShareManager({
   const shareable = useMemo(
     () =>
       questions
-        .filter((question) => question.include && question.text.trim().length > 0)
+        .filter(
+          (question) => question.include && question.text.trim().length > 0,
+        )
         .slice(0, 12),
     [questions],
   );
@@ -73,8 +75,7 @@ export function ShareManager({
   const [actionNotice, setActionNotice] = useState('');
   const [applyError, setApplyError] = useState('');
   const workspaceRef = useRef(workspaceId);
-  const activeIds =
-    selectedIds ?? shareable.map((question) => question.id);
+  const activeIds = selectedIds ?? shareable.map((question) => question.id);
   const selectedCount = activeIds.filter((id) =>
     shareable.some((question) => question.id === id),
   ).length;
@@ -147,7 +148,9 @@ export function ShareManager({
   }
 
   async function handleCreate(): Promise<void> {
-    const chosen = shareable.filter((question) => activeIds.includes(question.id));
+    const chosen = shareable.filter((question) =>
+      activeIds.includes(question.id),
+    );
     if (title.trim().length === 0) {
       setFormError('Give the client link a project name.');
       return;
@@ -262,8 +265,8 @@ export function ShareManager({
             </h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-ink-2">
               Create an unguessable link for the questions you selected. The
-              client sees no source text and no internal brief. Links expire, and
-              you can withdraw them at any time.
+              client sees no source text and no internal brief. Links expire,
+              and you can withdraw them at any time.
             </p>
           </div>
           <button
@@ -341,11 +344,12 @@ export function ShareManager({
 
           <fieldset className="mt-4">
             <legend className="field-label">
-              Questions to share ({selectedCount} of {shareable.length} selected)
+              Questions to share ({selectedCount} of {shareable.length}{' '}
+              selected)
             </legend>
             <p className="mt-1 text-xs leading-5 text-ink-2">
-              Only ticked questions in the Questions tab appear here. Up to 12 can
-              be shared.
+              Only ticked questions in the Questions tab appear here. Up to 12
+              can be shared.
             </p>
             {shareable.length === 0 ? (
               <p

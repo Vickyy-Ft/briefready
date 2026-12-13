@@ -12,7 +12,9 @@ export async function shareHandler(
 ): Promise<void> {
   const forwarded = request.headers['x-forwarded-for'];
   const ip =
-    (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim() ||
+    (Array.isArray(forwarded) ? forwarded[0] : forwarded)
+      ?.split(',')[0]
+      ?.trim() ||
     request.socket.remoteAddress ||
     'unknown';
 

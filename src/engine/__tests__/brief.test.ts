@@ -103,7 +103,9 @@ describe('generateBrief', () => {
     const constraints =
       exclusion.brief.split('## Platform and constraints')[1]?.split('##')[0] ??
       '';
-    expect(constraints.match(/Don't use WordPress and Shopify/g)).toHaveLength(1);
+    expect(constraints.match(/Don't use WordPress and Shopify/g)).toHaveLength(
+      1,
+    );
   });
 
   it('does not invent content for an empty request', () => {

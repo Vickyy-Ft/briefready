@@ -69,7 +69,9 @@ describe('detectConflicts', () => {
   it('finds a positive platform claim against a negated one', () => {
     const input = 'Use WordPress. Do not use WordPress on the checkout.';
     expect(
-      conflictsFor(input).some((item) => item.id.includes('polarity-wordpress')),
+      conflictsFor(input).some((item) =>
+        item.id.includes('polarity-wordpress'),
+      ),
     ).toBe(true);
   });
 

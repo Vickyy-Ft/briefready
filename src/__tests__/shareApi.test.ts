@@ -55,12 +55,23 @@ function nextIp(): string {
 function request(
   overrides: Partial<Parameters<typeof handleShareApi>[0]> = {},
 ): Parameters<typeof handleShareApi>[0] {
+  const method = (overrides.method ?? 'GET').toUpperCase();
+  const headers: Record<string, string> = {
+    host: 'briefready.test',
+    ...(overrides.headers as Record<string, string> | undefined),
+  };
+
+  if (method === 'POST') {
+    headers.origin ??= 'https://briefready.test';
+    headers['content-type'] ??= 'application/json';
+  }
+
   return {
     method: 'GET',
     path: '/api/shares',
-    headers: { host: 'briefready.test' },
     ip: nextIp(),
     ...overrides,
+    headers,
   };
 }
 
@@ -193,6 +204,31 @@ describe('share store', () => {
     expect(managed?.responseCount).toBe(1);
   });
 
+  it('keeps one answer per question, using the last non-empty value', async () => {
+    const created = await createShare(
+      { projectTitle: 'Bakery site', expiresInDays: 7, questions: QUESTIONS },
+      store,
+    );
+
+    const publicShare = await submitShareResponse(
+      created.token,
+      {
+        answers: [
+          { questionId: 'q1', answer: 'Home' },
+          { questionId: 'q1', answer: '  Home and contact.  ' },
+          { questionId: 'q1', answer: '   ' },
+          { questionId: 'q2', answer: '₹40,000' },
+        ],
+      },
+      store,
+    );
+
+    expect(publicShare?.response?.answers).toEqual([
+      { questionId: 'q1', answer: 'Home and contact.' },
+      { questionId: 'q2', answer: '₹40,000' },
+    ]);
+  });
+
   it('refuses a reply with no valid answers and leaves the link active', async () => {
     const created = await createShare(
       { projectTitle: 'Bakery site', expiresInDays: 7, questions: QUESTIONS },
@@ -262,11 +298,7 @@ describe('share store', () => {
       revokeShare('a'.repeat(32), created.manageKey, store),
     ).resolves.toBeNull();
 
-    const revoked = await revokeShare(
-      created.token,
-      created.manageKey,
-      store,
-    );
+    const revoked = await revokeShare(created.token, created.manageKey, store);
     expect(revoked?.status).toBe('revoked');
     expect(revoked?.response).toBeNull();
   });
@@ -360,6 +392,56 @@ describe('share API handler', () => {
     expect(result.status).toBe(403);
   });
 
+  it('rejects a POST that does not declare an origin', async () => {
+    const withoutOrigin = request({
+      method: 'POST',
+      body: { projectTitle: 'Bakery' },
+    });
+    delete (withoutOrigin.headers as Record<string, string>).origin;
+
+    const result = await handleShareApi(withoutOrigin);
+    expect(result.status).toBe(403);
+  });
+
+  it('rejects a non-JSON POST even from the same origin', async () => {
+    const result = await handleShareApi(
+      request({
+        method: 'POST',
+        headers: {
+          host: 'briefready.test',
+          origin: 'https://briefready.test',
+          'content-type': 'text/plain',
+        },
+        body: { projectTitle: 'Bakery' },
+      }),
+    );
+
+    expect(result.status).toBe(415);
+    expect(result.body).toMatchObject({
+      error: { message: 'Send share requests as JSON.' },
+    });
+  });
+
+  it('accepts a JSON content type with a charset', async () => {
+    const result = await handleShareApi(
+      request({
+        method: 'POST',
+        headers: {
+          host: 'briefready.test',
+          origin: 'https://briefready.test',
+          'content-type': 'application/json; charset=utf-8',
+        },
+        body: {
+          projectTitle: 'Bakery site',
+          expiresInDays: 7,
+          questions: QUESTIONS,
+        },
+      }),
+    );
+
+    expect(result.status).toBe(201);
+  });
+
   it('accepts a same-origin POST and returns 201', async () => {
     const result = await handleShareApi(
       request({
@@ -411,15 +493,12 @@ describe('share API handler', () => {
   });
 
   it('404s unknown routes and links', async () => {
-    expect((await handleShareApi(request({ path: '/api/unknown' }))).status).toBe(
-      404,
-    );
     expect(
-      (
-        await handleShareApi(
-          request({ path: `/api/share/${'a'.repeat(32)}` }),
-        )
-      ).status,
+      (await handleShareApi(request({ path: '/api/unknown' }))).status,
+    ).toBe(404);
+    expect(
+      (await handleShareApi(request({ path: `/api/share/${'a'.repeat(32)}` })))
+        .status,
     ).toBe(404);
   });
 
@@ -500,11 +579,8 @@ describe('share API handler', () => {
     };
 
     expect(
-      (
-        await handleShareApi(
-          request({ path: `/api/share/${token}/manage` }),
-        )
-      ).status,
+      (await handleShareApi(request({ path: `/api/share/${token}/manage` })))
+        .status,
     ).toBe(401);
 
     expect(
@@ -614,6 +690,49 @@ describe('share API handler', () => {
         clientName: 'Asha',
         answers: [{ questionId: 'q1', answer: 'Home and contact' }],
       },
+    });
+  });
+
+  it('treats a malformed encoded token as a missing link, not a service error', async () => {
+    const result = await handleShareApi(
+      request({
+        method: 'POST',
+        path: '/api/share/%E0%A4%A/replies',
+        body: { answers: [{ questionId: 'q1', answer: 'Hello' }] },
+      }),
+    );
+
+    expect(result.status).toBe(404);
+  });
+
+  it('returns 410 when answers arrive after the link expires', async () => {
+    const store = new MemoryStore();
+    const created = await createShare(
+      { projectTitle: 'Bakery site', expiresInDays: 1, questions: QUESTIONS },
+      store,
+    );
+    // Keep the record available so the handler can report its terminal state;
+    // production may delete the blob at the same moment.
+    for (const entry of store.values.values()) {
+      entry.expiresAt = Number.MAX_SAFE_INTEGER;
+    }
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(new Date(created.expiresAt).getTime() + 1_000));
+
+    const result = await handleShareApi(
+      request({
+        method: 'POST',
+        path: `/api/share/${created.token}/replies`,
+        body: { answers: [{ questionId: 'q1', answer: 'Late answer' }] },
+      }),
+      store,
+    );
+
+    expect(result.status).toBe(410);
+    expect(result.body).toMatchObject({
+      status: 'expired',
+      questions: [],
+      response: null,
     });
   });
 

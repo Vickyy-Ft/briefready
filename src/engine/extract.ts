@@ -8,6 +8,27 @@ interface ExtractRule {
   pattern: RegExp;
   reason: string;
   decisionKey?: DecisionKey;
+  /** Reject a textual match whose surrounding context is unrelated. */
+  accepts?: (input: string, start: number, end: number) => boolean;
+}
+
+const PAYMENT_CONTEXT =
+  /\b(?:accept(?:ing|ed)?|takes?|taking|took|process(?:ing|ed)?|pay(?:ing|ment|ments)?|debit|credit|checkout|upi|visa|mastercard|amex|razorpay|stripe|paypal)\b/i;
+
+/**
+ * "Cards" alone is ambiguous. Only read it as a payment method near payment
+ * words, and never for business, gift or playing cards.
+ */
+function isCardPayment(input: string, start: number, end: number): boolean {
+  const before = input.slice(Math.max(0, start - 40), start);
+  if (/\b(?:business|gift|loyalty|playing|post|index)\s*$/i.test(before)) {
+    return false;
+  }
+  const context = input.slice(
+    Math.max(0, start - 60),
+    Math.min(input.length, end + 40),
+  );
+  return PAYMENT_CONTEXT.test(context);
 }
 
 const DELIVERABLE_RULES: ExtractRule[] = [
@@ -70,10 +91,7 @@ function extendDeliverableStart(input: string, start: number): number {
     if (cursor === nextStart) break;
 
     let wordStart = cursor;
-    while (
-      wordStart > 0 &&
-      /[A-Za-z-]/.test(input[wordStart - 1] ?? '')
-    ) {
+    while (wordStart > 0 && /[A-Za-z-]/.test(input[wordStart - 1] ?? '')) {
       wordStart -= 1;
     }
 
@@ -97,17 +115,13 @@ const FEATURE_RULES: ExtractRule[] = [
   ],
   ['Payments', /\bpayments?\b/iu],
   ['UPI', /\bupi\b/iu],
-  [
-    'Card payments',
-    /\b(?:debit|credit)\s+cards?\b|\bcard\s+payments?\b|\bcards?\b/iu,
-  ],
   ['Online orders', /\bonline\s+orders?\b/iu],
   ['Checkout', /\bcheckout\b/iu],
   ['Stripe', /\bstripe\b/iu],
   ['Razorpay', /\brazorpay\b/iu],
   ['PayPal', /\bpaypal\b/iu],
   ['Contact form', /\bcontact\s+form\b/iu],
-  ['Search', /\bsearch\b/iu],
+  ['Search', /\bsearch\b(?!\s+engine)/iu],
   ['Booking', /\bbookings?\b/iu],
   ['Appointments', /\bappointments?\b/iu],
   ['Schedules', /\bschedules?\b/iu],
@@ -130,6 +144,16 @@ const FEATURE_RULES: ExtractRule[] = [
   decisionKey: 'features' as const,
 }));
 
+FEATURE_RULES.push({
+  category: 'feature',
+  title: 'Card payments',
+  pattern:
+    /\bcard\s+payments?\b|\bcards?\s+checkout\b|\b(?:debit|credit)\s+cards?\b|\bcards?\b/iu,
+  reason: 'The request names this feature.',
+  decisionKey: 'features',
+  accepts: isCardPayment,
+});
+
 const NUMBER_WORDS =
   'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|a|an';
 
@@ -140,6 +164,10 @@ const MONTHS =
 const DAY = '\\d{1,2}(?:st|nd|rd|th)?';
 const FESTIVALS =
   "Diwali|Holi|Eid|Christmas|New Year(?:'s|’s)?(?: Day| Eve)?|Dussehra|Navratri|Onam|Pongal|Baisakhi|Raksha Bandhan";
+
+const RANGE_SEPARATOR = '(?:-|–|—|to)';
+const NOT_A_DATE_UNIT =
+  '(?!\\s*(?:pages?|screens?|sections?|weeks?|days?|months?|hours?|minutes?|products?|users?|revisions?|rounds?|k\\b|m\\b|%))';
 
 const DATE_RULES: ExtractRule[] = [
   {
@@ -152,8 +180,29 @@ const DATE_RULES: ExtractRule[] = [
   {
     category: 'date',
     title: 'Deadline',
-    pattern:
-      /\b\d{1,2}(?:[/-]\d{1,2}(?:[/-]\d{2,4})?|\.\d{1,2}\.\d{2,4})\b/gu,
+    pattern: new RegExp(
+      `\\b\\d{1,2}[/.]\\d{1,2}(?:[/.]\\d{2,4})?\\b${NOT_A_DATE_UNIT}`,
+      'gu',
+    ),
+    reason: 'The request gives this date.',
+    decisionKey: 'deadline',
+  },
+  {
+    category: 'date',
+    title: 'Deadline',
+    pattern: /\b\d{1,2}-\d{1,2}-\d{2,4}\b/gu,
+    reason: 'The request gives this date.',
+    decisionKey: 'deadline',
+  },
+  {
+    // Only accept a bare dash range when one side has to be a day, so a
+    // quantity or budget range such as "5-10 pages" is not read as a date.
+    category: 'date',
+    title: 'Deadline',
+    pattern: new RegExp(
+      `\\b(?:(?:1[3-9]|2\\d|3[01])-(?:0?[1-9]|1[0-2])|(?:0?[1-9]|1[0-2])-(?:1[3-9]|2\\d|3[01]))\\b${NOT_A_DATE_UNIT}`,
+      'gu',
+    ),
     reason: 'The request gives this date.',
     decisionKey: 'deadline',
   },
@@ -209,7 +258,17 @@ const DATE_RULES: ExtractRule[] = [
     category: 'date',
     title: 'Deadline',
     pattern: new RegExp(
-      `\\b(?:in|within)\\s+${NUMBER}\\s+(?:days?|weeks?|months?)\\b`,
+      `\\b(?:in|within)\\s+${NUMBER}(?:\\s*${RANGE_SEPARATOR}\\s*${NUMBER})?\\s+(?:days?|weeks?|months?)\\b`,
+      'giu',
+    ),
+    reason: 'The request gives this duration.',
+    decisionKey: 'deadline',
+  },
+  {
+    category: 'date',
+    title: 'Deadline',
+    pattern: new RegExp(
+      `\\b${NUMBER}\\s*${RANGE_SEPARATOR}\\s*${NUMBER}\\s+(?:days?|weeks?|months?)\\b`,
       'giu',
     ),
     reason: 'The request gives this duration.',
@@ -246,7 +305,9 @@ const QUANTITY_RULE: ExtractRule = {
   category: 'quantity',
   title: 'Quantity',
   pattern: new RegExp(
-    `\\b${QUANTITY_PREFIX}(${NUMBER})[\\s-]+(${Object.keys(QUANTITY_NOUNS).join('|')})\\b`,
+    `\\b${QUANTITY_PREFIX}(${NUMBER})(?:\\s*${RANGE_SEPARATOR}\\s*(${NUMBER}))?[\\s-]+(${Object.keys(
+      QUANTITY_NOUNS,
+    ).join('|')})\\b`,
     'giu',
   ),
   reason: 'The request gives this quantity.',
@@ -267,12 +328,14 @@ const AMOUNT = '\\d[\\d,]*(?:\\.\\d+)?';
 const SCALE =
   '(?:thousand|thousands|lakhs?|lacs?|crores?|cr|million|millions|mn|k|m)';
 
+const BUDGET_RANGE = `(?:\\s*${RANGE_SEPARATOR}\\s*(?:${CURRENCY}\\s*)?${AMOUNT}(?:\\s?${SCALE})?)?`;
+
 const BUDGET_RULES: ExtractRule[] = [
   {
     category: 'budget',
     title: 'Budget',
     pattern: new RegExp(
-      `${CURRENCY}\\s?${AMOUNT}(?:\\s?${SCALE})?\\b`,
+      `${CURRENCY}\\s?${AMOUNT}(?:\\s?${SCALE})?${BUDGET_RANGE}\\b`,
       'giu',
     ),
     reason: 'The request gives a budget figure.',
@@ -282,7 +345,7 @@ const BUDGET_RULES: ExtractRule[] = [
     category: 'budget',
     title: 'Budget',
     pattern: new RegExp(
-      `\\b${AMOUNT}(?:\\s?${SCALE})?\\s?${CURRENCY_WORD}\\b`,
+      `\\b${AMOUNT}(?:\\s?${SCALE})?${BUDGET_RANGE}\\s?${CURRENCY_WORD}\\b`,
       'giu',
     ),
     reason: 'The request gives a budget figure.',
@@ -292,7 +355,7 @@ const BUDGET_RULES: ExtractRule[] = [
     category: 'budget',
     title: 'Budget',
     pattern: new RegExp(
-      `\\bbudget\\b\\s*(?:of|is|was|:)?\\s*(?:${CURRENCY}\\s*)?${AMOUNT}(?:\\s?${SCALE})?(?:\\s?${CURRENCY_WORD})?\\b`,
+      `\\bbudget\\b\\s*(?:of|is|was|:)?\\s*(?:${CURRENCY}\\s*)?${AMOUNT}(?:\\s?${SCALE})?${BUDGET_RANGE}(?:\\s?${CURRENCY_WORD})?\\b`,
       'giu',
     ),
     reason: 'The request gives a budget figure.',
@@ -408,6 +471,7 @@ const CONFIRMED_RULES: ExtractRule[] = [
 ];
 
 const PUNCTUATION_BOUNDARY = /[.!?;:,\n]/;
+const HARD_PUNCTUATION_BOUNDARY = /[.!?;:\n]/;
 const CONTRAST_BOUNDARY = /\b(?:but|however|yet|although|though|whereas)\s+$/i;
 const COORDINATOR_BOUNDARY = /\b(?:and|or|plus)\s+$/i;
 const NEW_PREDICATE =
@@ -438,7 +502,12 @@ function findClauseBoundary(input: string, from: number): ClauseBoundary {
 
   while (index > 0) {
     const previous = input[index - 1] ?? '';
-    if (PUNCTUATION_BOUNDARY.test(previous)) {
+    if (previous === ',') {
+      // A comma can separate items in one negated or hedged list, so keep
+      // scanning. A new predicate after the comma still stops the scan.
+      return { start: index, conjunctionStart: index - 1 };
+    }
+    if (HARD_PUNCTUATION_BOUNDARY.test(previous)) {
       return { start: index, conjunctionStart: null };
     }
 
@@ -494,8 +563,23 @@ export function isNegated(input: string, start: number, end: number): boolean {
 /** True when the matched phrase is presented as optional or undecided. */
 export function isHedged(input: string, start: number, end: number): boolean {
   if (POSTFIX_HEDGE.test(input.slice(end, end + 60))) return true;
-  const boundary = findClauseBoundary(input, start);
-  return HEDGE_PREFIX.test(input.slice(boundary.start, start));
+
+  let from = start;
+
+  // Hedging can cover a whole list: "Maybe login, payments or SMS" makes every
+  // item optional, not just the first one.
+  for (let depth = 0; depth < 3; depth += 1) {
+    const boundary = findClauseBoundary(input, from);
+    const segment = input.slice(boundary.start, from);
+    if (HEDGE_PREFIX.test(segment)) return true;
+
+    if (boundary.conjunctionStart === null) return false;
+    if (NEW_PREDICATE.test(segment)) return false;
+
+    from = boundary.conjunctionStart;
+  }
+
+  return false;
 }
 
 function clauseTextAround(input: string, start: number, end: number): string {
@@ -534,6 +618,9 @@ function collectMatches(input: string, rules: ExtractRule[]): RuleMatch[] {
 
   for (const rule of rules) {
     for (const match of findAll(input, rule.pattern)) {
+      if (rule.accepts && !rule.accepts(input, match.start, match.end)) {
+        continue;
+      }
       all.push({
         rule,
         start: match.start,
@@ -573,7 +660,7 @@ export function pageListCount(text: string): number {
 }
 
 export function parseNumber(value: string): number | null {
-  const digits = value.match(/\d+/);
+  const digits = value.replace(/,/g, '').match(/\d+(?:\.\d+)?/);
   if (digits) return Number(digits[0]);
 
   const words: Record<string, number> = {
@@ -602,6 +689,28 @@ export function parseNumber(value: string): number | null {
   };
   const word = value.toLowerCase().match(new RegExp(`\\b(${NUMBER_WORDS})\\b`));
   return word ? (words[word[1]] ?? null) : null;
+}
+
+export interface NumberRange {
+  min: number;
+  max: number;
+}
+
+/** Parse every number in a quote, so "5-10 pages" stays a range. */
+export function parseNumberRange(value: string): NumberRange | null {
+  const tokens = value.match(/\d[\d,]*(?:\.\d+)?|[a-z]+/giu) ?? [];
+  const numbers: number[] = [];
+
+  for (const token of tokens) {
+    const parsed = parseNumber(token);
+    if (parsed !== null) numbers.push(parsed);
+  }
+
+  if (numbers.length === 0) return null;
+  return {
+    min: Math.min(...numbers),
+    max: Math.max(...numbers),
+  };
 }
 
 function buildRuleItems(input: string): Item[] {
@@ -692,7 +801,10 @@ function buildRuleItems(input: string): Item[] {
       continue;
     }
 
-    if (isArtifactDeliverable && !hasCreationIntent(input, match.start, match.end)) {
+    if (
+      isArtifactDeliverable &&
+      !hasCreationIntent(input, match.start, match.end)
+    ) {
       continue;
     }
 
@@ -899,7 +1011,8 @@ function dedupeItems(items: Item[]): Item[] {
  * same decision through a responsibility rule and several constraint rules.
  * Keep the longest quote so the brief shows the clause once.
  */
-function dedupeDecisionOverlaps(items: Item[]): Item[] {  const candidates = items.filter(
+function dedupeDecisionOverlaps(items: Item[]): Item[] {
+  const candidates = items.filter(
     (item) =>
       item.label === 'confirmed' &&
       item.decisionKey !== undefined &&
@@ -1031,15 +1144,19 @@ function mergeCautiousItems(confirmed: Item[], unclear: Item[]): Item[] {
     if (!vague.quote) continue;
     for (const item of confirmed) {
       if (!item.quote) continue;
-      if (!rangesOverlap(item.quote, vague.quote)) continue;
+
+      // Only let a vague term replace a shorter, fully-covered claim. A
+      // responsibility or feature quote that merely contains a style word such
+      // as "modern" must not disappear with it.
+      const covers =
+        vague.quote.start <= item.quote.start &&
+        vague.quote.end >= item.quote.end;
+      if (!covers) continue;
       dropped.add(item.id);
     }
   }
 
-  return [
-    ...confirmed.filter((item) => !dropped.has(item.id)),
-    ...unclear,
-  ];
+  return [...confirmed.filter((item) => !dropped.has(item.id)), ...unclear];
 }
 
 export function extractAllItems(input: string): Item[] {

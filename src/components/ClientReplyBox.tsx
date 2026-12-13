@@ -20,7 +20,10 @@ export function ClientReplyBox({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p className="eyebrow">Client reply</p>
-          <h2 id="reply-heading" className="mt-0.5 text-lg font-semibold text-ink">
+          <h2
+            id="reply-heading"
+            className="mt-0.5 text-lg font-semibold text-ink"
+          >
             Add the client&apos;s answer
           </h2>
           <p className="mt-1 text-sm text-muted">

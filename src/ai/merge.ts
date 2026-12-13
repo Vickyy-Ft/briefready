@@ -10,6 +10,8 @@ interface Range {
 const EDGE_PUNCTUATION = /[\s,;:.!?()[\]{}"'“”‘’\-–—]/;
 const LEADING_CONNECTOR =
   /^(?:and|or|plus|with|including|include|also|then)\s+/i;
+const TRAILING_CONNECTOR =
+  /\s+(?:and|or|plus|with|including|include|also|then)$/i;
 const GENERIC_WORDS = new Set([
   'a',
   'an',
@@ -87,8 +89,11 @@ function trimRange(input: string, range: Range): Range | null {
     end -= 1;
   }
 
-  const connector = input.slice(start, end).match(LEADING_CONNECTOR);
-  if (connector) start += connector[0].length;
+  const leading = input.slice(start, end).match(LEADING_CONNECTOR);
+  if (leading) start += leading[0].length;
+
+  const trailing = input.slice(start, end).match(TRAILING_CONNECTOR);
+  if (trailing) end -= trailing[0].length;
 
   if (end <= start) return null;
 
@@ -100,16 +105,17 @@ function trimRange(input: string, range: Range): Range | null {
 }
 
 /**
- * Keep only the part of an AI quote that the rules result does not already
- * cover. An AI clause such as "login and checkout" can therefore add
- * "checkout" even when the rules engine already confirmed "login", instead of
- * being dropped as a whole.
+ * Keep every part of an AI quote that the rules result does not already cover.
+ * An AI clause such as "login and checkout" can therefore add "checkout" even
+ * when the rules engine already confirmed "login", instead of being dropped as
+ * a whole. If rules evidence sits in the middle of a longer clause, both outer
+ * parts are kept rather than only the longest one.
  */
-function uncoveredQuote(
+function uncoveredQuotes(
   input: string,
   quote: Quote,
   rulesQuotes: Quote[],
-): Quote | null {
+): Quote[] {
   let segments: Range[] = [{ start: quote.start, end: quote.end }];
 
   for (const rule of rulesQuotes) {
@@ -121,25 +127,24 @@ function uncoveredQuote(
         remaining.push({ start: segment.start, end: rule.start });
       }
       if (segment.end > rule.end) {
-        remaining.push({ start: Math.max(segment.start, rule.end), end: segment.end });
+        remaining.push({
+          start: Math.max(segment.start, rule.end),
+          end: segment.end,
+        });
       }
       return remaining;
     });
   }
 
-  const candidates = segments
+  return segments
     .map((segment) => trimRange(input, segment))
     .filter((segment): segment is Range => segment !== null)
-    .sort((a, b) => b.end - b.start - (a.end - a.start));
-
-  const best = candidates[0];
-  if (!best) return null;
-
-  return {
-    text: input.slice(best.start, best.end),
-    start: best.start,
-    end: best.end,
-  };
+    .sort((a, b) => a.start - b.start)
+    .map((segment) => ({
+      text: input.slice(segment.start, segment.end),
+      start: segment.start,
+      end: segment.end,
+    }));
 }
 
 /**
@@ -162,14 +167,18 @@ export function mergeWithAi(
   for (const item of aiItems) {
     if (!item.quote) continue;
 
-    const quote = uncoveredQuote(input, item.quote, rulesQuotes);
-    if (!quote) continue;
+    const quotes = uncoveredQuotes(input, item.quote, rulesQuotes);
+    for (const [index, quote] of quotes.entries()) {
+      const key = `${item.label}|${item.category}|${quote.text}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
 
-    const key = `${item.label}|${item.category}|${quote.text}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-
-    additions.push({ ...item, quote });
+      additions.push({
+        ...item,
+        id: quotes.length > 1 ? `${item.id}-${index}` : item.id,
+        quote,
+      });
+    }
   }
 
   return finalizeAnalysis(input, [...rules.items, ...additions]);

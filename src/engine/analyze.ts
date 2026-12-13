@@ -6,7 +6,7 @@ import { extractAllItems } from './extract';
 import { buildQuestions } from './questions';
 import { resolveDecisions } from './resolve';
 import { verifyItems, verifyQuote } from './verify';
-import type { Analysis, BriefOptions, DecisionKey, Item } from './types';
+import type { Analysis, BriefOptions, Item } from './types';
 
 export const REPLY_SEPARATOR = '\n\n[Client reply]\n\n';
 
@@ -90,20 +90,28 @@ export function analyze(input: string, options: BriefOptions = {}): Analysis {
 }
 
 function findPrior(confirmedItem: Item, prior: Item[]): Item | undefined {
-  if (confirmedItem.decisionKey) {
-    const byDecision = prior.find(
-      (item) =>
-        item.label !== 'confirmed' &&
-        item.decisionKey === confirmedItem.decisionKey,
-    );
-    if (byDecision) return byDecision;
-  }
+  const candidates = prior.filter((item) => item.label !== 'confirmed');
 
-  return prior.find(
+  // Match the same subject first so a reply about one feature never removes a
+  // sibling requirement that happens to share the same decision.
+  const title = confirmedItem.title.toLowerCase();
+  const sameSubject = candidates.find(
     (item) =>
-      item.label !== 'confirmed' &&
       item.category === confirmedItem.category &&
-      item.title === confirmedItem.title,
+      item.title.toLowerCase() === title,
+  );
+  if (sameSubject) return sameSubject;
+
+  if (!confirmedItem.decisionKey) return undefined;
+
+  // A concrete unresolved item (for example "Maybe payments") must only be
+  // cleared by a reply about that same subject. The decision fallback is for
+  // missing rows and generic wording such as "Timing wording" or
+  // "Style wording" that a settled reply replaces.
+  return candidates.find(
+    (item) =>
+      item.decisionKey === confirmedItem.decisionKey &&
+      (item.label === 'missing' || /\bwording$/i.test(item.title)),
   );
 }
 
@@ -127,7 +135,6 @@ export function analyzeWithReply(
   const prior = baseline.items;
 
   const resolvedReplyIds = new Set<string>();
-  const resolvedDecisions = new Set<DecisionKey>();
   const matchedPriorIds = new Set<string>();
 
   for (const item of combined.items) {
@@ -140,17 +147,15 @@ export function analyzeWithReply(
 
     resolvedReplyIds.add(item.id);
     matchedPriorIds.add(match.id);
-    if (match.decisionKey) resolvedDecisions.add(match.decisionKey);
   }
 
+  // Remove only the unresolved item this reply actually answers. Other
+  // questions linked to the same decision stay open; a single answer must not
+  // silently settle unrelated scope.
   const stalePriorIds = new Set(
     prior
       .filter(
-        (item) =>
-          item.label !== 'confirmed' &&
-          (matchedPriorIds.has(item.id) ||
-            (item.decisionKey !== undefined &&
-              resolvedDecisions.has(item.decisionKey))),
+        (item) => item.label !== 'confirmed' && matchedPriorIds.has(item.id),
       )
       .map((item) => item.id),
   );

@@ -23,6 +23,7 @@ export {
 } from './decisions';
 export { VAGUE_TERMS } from './vagueTerms';
 export { detectConflicts } from './conflicts';
+export { conflictedDecisionKeys } from './conflictState';
 export {
   analyzeSources,
   detectCrossSourceConflicts,

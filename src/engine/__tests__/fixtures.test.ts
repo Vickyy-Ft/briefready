@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { analyze } from '../analyze';
 import { generateBrief } from '../brief';
+import { conflictedDecisionKeys } from '../conflictState';
 import { settlesDecision } from '../decisions';
 import type { DecisionKey, Item } from '../types';
 import { FIXTURES } from '../fixtures';
@@ -130,15 +131,17 @@ describe('fixtures', () => {
 
       it('fills only from Confirmed quotes and marks empty fields To be confirmed', () => {
         const brief = generateBrief(analysis.items);
-        const confirmedQuotes = new Set(
-          analysis.items.filter(isConfirmed).map((item) => item.quote!.text),
+        const conflicted = conflictedDecisionKeys(analysis.items);
+        const usable = analysis.items.filter(
+          (item) =>
+            isConfirmed(item) &&
+            !(item.decisionKey && conflicted.has(item.decisionKey)),
         );
+        const confirmedQuotes = new Set(usable.map((item) => item.quote!.text));
 
         for (const [heading, matches] of SECTION_FILTERS) {
           const body = sectionBody(brief, heading);
-          const hasConfirmed = analysis.items.some(
-            (item) => isConfirmed(item) && matches(item),
-          );
+          const hasConfirmed = usable.some((item) => matches(item));
 
           if (!hasConfirmed) {
             const placeholder =
@@ -173,9 +176,7 @@ describe('fixtures', () => {
   });
 
   it('keeps the over-limit fixture above 6,000 characters', () => {
-    const overLimit = FIXTURES.find(
-      (fixture) => fixture.id === 'over-limit',
-    );
+    const overLimit = FIXTURES.find((fixture) => fixture.id === 'over-limit');
     expect(overLimit?.text.length).toBeGreaterThan(6_000);
   });
 
@@ -193,9 +194,7 @@ describe('fixtures', () => {
     const deliverable = analysis.items.find(
       (item) => item.quote?.text === 'portfolio',
     );
-    const react = analysis.items.find(
-      (item) => item.quote?.text === 'React',
-    );
+    const react = analysis.items.find((item) => item.quote?.text === 'React');
     const fast = analysis.items.find((item) => item.quote?.text === 'fast');
 
     expect(deliverable?.quote).toBeDefined();
@@ -205,9 +204,9 @@ describe('fixtures', () => {
     expect(react!.quote!.start).toBeGreaterThan(blankLine);
     expect(fast!.quote!.start).toBeGreaterThan(blankLine);
     for (const item of [deliverable, react, fast]) {
-      expect(
-        portfolio.text.slice(item!.quote!.start, item!.quote!.end),
-      ).toBe(item!.quote!.text);
+      expect(portfolio.text.slice(item!.quote!.start, item!.quote!.end)).toBe(
+        item!.quote!.text,
+      );
     }
   });
 });

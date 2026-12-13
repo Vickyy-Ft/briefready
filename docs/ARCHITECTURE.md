@@ -71,20 +71,20 @@ Every source has its own offset space. An item carries `sourceId`, `sourceLabel`
 
 `src/engine` is deliberately free of React, browser and network imports.
 
-| Module           | Responsibility                                                                                                                                                                                                                                                                        |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sources.ts`     | Normalises labelled sources, analyses each independently, merges results, detects cross-source value and polarity conflicts, and handles reply supersession. Adds `sourceId`, `sourceLabel` and `relatedSourceQuotes` where needed.                                                     |
-| `text.ts`        | Regex scanning, range trimming, overlap checks, quote construction. Default quotes are the matched phrase; clause mode is used for responsibilities, acceptance language and conflicts. Long quotes fall back to a sentence, then a clause, then a 120-character word-safe window.      |
-| `extract.ts`     | Confirmed extractors (deliverables, features, platform, dates, budget, quantity, responsibilities, definition of done, content ownership) and vague-term extraction. Emits exact `Quote` ranges.                                                                                      |
-| `vagueTerms.ts`  | Plain-data dictionary of 30+ vague words and phrases with reasons and priorities.                                                                                                                                                                                                     |
-| `decisions.ts`   | Ten tracked decisions, their labels, question text, priority, decision order and settlement predicate.                                                                                                                                                                                |
-| `resolve.ts`     | Adds Missing items for decisions never settled. If an Unclear item already links to a decision, that item represents the gap instead of creating a duplicate Missing item. Existing Missing items are removed when a later pass settles them.                                         |
-| `conflicts.ts`   | Detects tensions within one source, such as urgency vs. scope, single page vs. page list, and login vs. no-login. Emits an Unclear item with a primary quote, related quotes and a “which matters more” question.                                                                      |
-| `verify.ts`      | The final gate. Removes Confirmed/Unclear items without exact in-range quotes, removes Missing items that carry a quote, and drops invalid related quotes. For multi-source analyses it verifies against the item's own source.                                                       |
-| `questions.ts`   | One question per Unclear/Missing item, deduplicated, sorted by priority then decision order. Injects `You wrote "…":` for Unclear items. Builds the ready-to-send message from included questions only.                                                                               |
-| `brief.ts`       | Renders the Markdown brief, with optional source labels and inline source references. Filled sections use Confirmed quotes only; empty fields read `To be confirmed`; Unclear items appear only under Needs clarification.                                                            |
-| `checklist.ts`   | Confirmed deliverable/feature rows plus `<Decision>: To be confirmed` rows for unresolved decisions, with source labels where known.                                                                                                                                                  |
-| `analyze.ts`     | Public orchestration for the single-source path: `analyze`, `analyzeWithReply`, `finalizeAnalysis`. Re-runs verification and resolution after any item-set change.                                                                                                                    |
+| Module          | Responsibility                                                                                                                                                                                                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sources.ts`    | Normalises labelled sources, analyses each independently, merges results, detects cross-source value and polarity conflicts, and handles reply supersession. Adds `sourceId`, `sourceLabel` and `relatedSourceQuotes` where needed.                                                |
+| `text.ts`       | Regex scanning, range trimming, overlap checks, quote construction. Default quotes are the matched phrase; clause mode is used for responsibilities, acceptance language and conflicts. Long quotes fall back to a sentence, then a clause, then a 120-character word-safe window. |
+| `extract.ts`    | Confirmed extractors (deliverables, features, platform, dates, budget, quantity, responsibilities, definition of done, content ownership) and vague-term extraction. Emits exact `Quote` ranges.                                                                                   |
+| `vagueTerms.ts` | Plain-data dictionary of 30+ vague words and phrases with reasons and priorities.                                                                                                                                                                                                  |
+| `decisions.ts`  | Ten tracked decisions, their labels, question text, priority, decision order and settlement predicate.                                                                                                                                                                             |
+| `resolve.ts`    | Adds Missing items for decisions never settled. If an Unclear item already links to a decision, that item represents the gap instead of creating a duplicate Missing item. Existing Missing items are removed when a later pass settles them.                                      |
+| `conflicts.ts`  | Detects tensions within one source, such as urgency vs. scope, single page vs. page list, and login vs. no-login. Emits an Unclear item with a primary quote, related quotes and a “which matters more” question.                                                                  |
+| `verify.ts`     | The final gate. Removes Confirmed/Unclear items without exact in-range quotes, removes Missing items that carry a quote, and drops invalid related quotes. For multi-source analyses it verifies against the item's own source.                                                    |
+| `questions.ts`  | One question per Unclear/Missing item, deduplicated, sorted by priority then decision order. Injects `You wrote "…":` for Unclear items. Builds the ready-to-send message from included questions only.                                                                            |
+| `brief.ts`      | Renders the Markdown brief, with optional source labels and inline source references. Filled sections use Confirmed quotes only; empty fields read `To be confirmed`; Unclear items appear only under Needs clarification.                                                         |
+| `checklist.ts`  | Confirmed deliverable/feature rows plus `<Decision>: To be confirmed` rows for unresolved decisions, with source labels where known.                                                                                                                                               |
+| `analyze.ts`    | Public orchestration for the single-source path: `analyze`, `analyzeWithReply`, `finalizeAnalysis`. Re-runs verification and resolution after any item-set change.                                                                                                                 |
 
 The public API is exported from `src/engine/index.ts`. `finalizeAnalysis` is the only place that derives questions, brief, checklist and stats, so AI merges, multi-source merges and reply updates cannot drift from the rules pipeline.
 
@@ -167,15 +167,15 @@ The UI shows an “Updated from client reply” badge. The brief is regenerated 
 
 `src/workspace/storage.ts` owns persistence under `briefready.workspaces.v2`.
 
-| Rule               | Behaviour                                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------------ |
-| Workspaces         | Up to 5, most recently updated first.                                                      |
-| Versions           | Up to 30 per workspace; oldest pruned.                                                     |
-| Snapshot triggers  | Analysis, AI merge, client reply, manual save and debounced edits (1.5 s).                 |
-| Coalescing         | Consecutive versions with the same reason within 30 s replace rather than duplicate.       |
-| Duplicate guard    | A tied state does not create a new version.                                                |
-| Storage failure    | Load/save are wrapped; blocked or full storage shows a notice and leaves the screen intact. |
-| Erase              | “Erase this workspace” or “Erase everything” requires a confirmation dialog.               |
+| Rule              | Behaviour                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| Workspaces        | Up to 5, most recently updated first.                                                       |
+| Versions          | Up to 30 per workspace; oldest pruned.                                                      |
+| Snapshot triggers | Analysis, AI merge, client reply, manual save and debounced edits (1.5 s).                  |
+| Coalescing        | Consecutive versions with the same reason within 30 s replace rather than duplicate.        |
+| Duplicate guard   | A tied state does not create a new version.                                                 |
+| Storage failure   | Load/save are wrapped; blocked or full storage shows a notice and leaves the screen intact. |
+| Erase             | “Erase this workspace” or “Erase everything” requires a confirmation dialog.                |
 
 `src/workspace/diff.ts` provides a line diff, a change summary (brief lines, Confirmed/Unclear/conflict deltas and source additions/removals) and relative timestamps. Restoring a version applies its full state and creates a new version rather than rewriting history.
 
@@ -189,13 +189,13 @@ The UI shows an “Updated from client reply” badge. The brief is regenerated 
 
 `api/_share.ts` is the shared handler used by both Vercel functions and the Vite development middleware. Vercel maps the nested endpoints through `api/share/_handler.ts` and the explicit `api/share/[token]/*` route files; Vite maps every `/api/share*` request through its middleware. Both adapters pass the original URL to the same handler.
 
-| Endpoint                            | Method | Access                                        |
-| ----------------------------------- | ------ | --------------------------------------------- |
-| `/api/shares`                       | POST   | Create; same-origin required.                 |
-| `/api/share/:token`                 | GET    | Public questions/status only.                 |
-| `/api/share/:token/replies`         | POST   | Submit or update answers; same-origin.        |
-| `/api/share/:token/manage`          | GET    | Management key required.                      |
-| `/api/share/:token/revoke`          | POST   | Management key required; same-origin.         |
+| Endpoint                    | Method | Access                                 |
+| --------------------------- | ------ | -------------------------------------- |
+| `/api/shares`               | POST   | Create; same-origin required.          |
+| `/api/share/:token`         | GET    | Public questions/status only.          |
+| `/api/share/:token/replies` | POST   | Submit or update answers; same-origin. |
+| `/api/share/:token/manage`  | GET    | Management key required.               |
+| `/api/share/:token/revoke`  | POST   | Management key required; same-origin.  |
 
 Creation returns a 32-character base64url token and a one-time management key. The server stores only the SHA-256 hash of the management key. Tokens match `[A-Za-z0-9_-]{24,80}`.
 

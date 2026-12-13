@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Workspace, WorkspaceStore, WorkspaceVersion } from '../workspace/storage';
-import { diffLines, formatRelativeTime, summarizeChange } from '../workspace/diff';
+import type {
+  Workspace,
+  WorkspaceStore,
+  WorkspaceVersion,
+} from '../workspace/storage';
+import {
+  diffLines,
+  formatRelativeTime,
+  summarizeChange,
+} from '../workspace/diff';
 
 interface WorkspaceBarProps {
   store: WorkspaceStore;
@@ -195,8 +203,9 @@ export function WorkspaceBar({
               </div>
 
               <p className="mt-1 text-xs leading-5 text-ink-2">
-                Snapshots are created on analysis, AI suggestions, client replies,
-                manual saves and edits. Up to 30 versions are kept per workspace.
+                Snapshots are created on analysis, AI suggestions, client
+                replies, manual saves and edits. Up to 30 versions are kept per
+                workspace.
               </p>
 
               {versions.length === 0 ? (
@@ -221,7 +230,9 @@ export function WorkspaceBar({
                             <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-2">
                               {formatRelativeTime(version.createdAt)} ·{' '}
                               {version.state.sources.length} source
-                              {version.state.sources.length === 1 ? '' : 's'} ·{' '}
+                              {version.state.sources.length === 1
+                                ? ''
+                                : 's'} ·{' '}
                               {version.state.analysis?.items.length ?? 0} review
                               items
                             </p>

@@ -130,7 +130,8 @@ export function linksForWorkspace(workspaceId: string | null): ManagedLink[] {
   const links = loadManagedLinks();
   if (!workspaceId) return links;
   return links.filter(
-    (link) => link.workspaceId === undefined || link.workspaceId === workspaceId,
+    (link) =>
+      link.workspaceId === undefined || link.workspaceId === workspaceId,
   );
 }
 
@@ -151,10 +152,7 @@ async function requestJson<T>(
   acceptedStatuses: number[] = [],
 ): Promise<T> {
   const controller = new AbortController();
-  const timer = window.setTimeout(
-    () => controller.abort(),
-    REQUEST_TIMEOUT_MS,
-  );
+  const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
     const response = await fetch(path, {
@@ -173,7 +171,13 @@ async function requestJson<T>(
       body = null;
     }
 
-    if (!response.ok && !acceptedStatuses.includes(response.status)) {
+    // A terminal share arrives as a normal body with 410. An error body with
+    // the same status is still a failure and must explain itself in the form.
+    const accepted =
+      acceptedStatuses.includes(response.status) &&
+      !(body && typeof body === 'object' && 'error' in body);
+
+    if (!response.ok && !accepted) {
       const message =
         body &&
         typeof body === 'object' &&
@@ -218,9 +222,7 @@ export async function createClientLink(input: {
   });
 }
 
-export async function fetchClientShare(
-  token: string,
-): Promise<PublicShare> {
+export async function fetchClientShare(token: string): Promise<PublicShare> {
   return requestJson<PublicShare>(
     `/api/share/${encodeURIComponent(token)}`,
     {},
@@ -235,6 +237,7 @@ export async function submitClientAnswers(
   return requestJson<PublicShare>(
     `/api/share/${encodeURIComponent(token)}/replies`,
     { method: 'POST', body: JSON.stringify(input) },
+    [410],
   );
 }
 
@@ -247,7 +250,9 @@ export async function fetchManagedShare(
   );
 }
 
-export async function revokeManagedLink(link: ManagedLink): Promise<PublicShare> {
+export async function revokeManagedLink(
+  link: ManagedLink,
+): Promise<PublicShare> {
   return requestJson<PublicShare>(
     `/api/share/${encodeURIComponent(link.token)}/revoke`,
     {
@@ -263,19 +268,19 @@ export function portalLink(token: string): string {
 }
 
 export function readPortalToken(hash: string): string | null {
-  const match = hash.match(/^#\/portal\/([A-Za-z0-9_-]{24,80})$/);
+  const match = hash.match(
+    /^#\/portal\/([A-Za-z0-9_-]{24,80})\/?(?:\?[^#]*)?$/,
+  );
   return match?.[1] ?? null;
 }
 
 export function responseAsClientReply(share: ManagedShare): string {
-  const byId = new Map(
-    share.questions.map((question) => [question.id, question.text]),
-  );
+  // Import only what the client actually wrote. Question text and question ids
+  // stay in the portal as metadata: echoing either into the reply would let a
+  // non-answer such as "No, not sure yet" pick up a keyword and settle a
+  // decision.
   const lines = share.response?.answers
-    .map((answer, index) => {
-      const question = byId.get(answer.questionId) ?? 'Clarification question';
-      return `${index + 1}. ${question}\nAnswer: ${answer.answer}`;
-    })
+    .map((answer, index) => `${index + 1}. ${answer.answer}`)
     .join('\n\n');
 
   return [

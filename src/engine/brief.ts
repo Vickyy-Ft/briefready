@@ -1,11 +1,15 @@
+import { conflictedDecisionKeys } from './conflictState';
 import { baseQuestionForItem } from './questions';
-import type { BriefOptions, Item } from './types';
+import type { BriefOptions, DecisionKey, Item } from './types';
 
 const TO_BE_CONFIRMED = 'To be confirmed';
 
-function confirmed(items: Item[]): Item[] {
+function confirmed(items: Item[], conflicted: Set<DecisionKey>): Item[] {
   return items.filter(
-    (item) => item.label === 'confirmed' && item.quote !== null,
+    (item) =>
+      item.label === 'confirmed' &&
+      item.quote !== null &&
+      !(item.decisionKey && conflicted.has(item.decisionKey)),
   );
 }
 
@@ -41,9 +45,7 @@ function bullets(items: Item[], options: BriefOptions): string {
 }
 
 function overview(items: Item[], options: BriefOptions): string {
-  const deliverables = confirmed(items).filter(
-    (item) => item.category === 'deliverable',
-  );
+  const deliverables = items.filter((item) => item.category === 'deliverable');
 
   if (deliverables.length === 0) return TO_BE_CONFIRMED;
 
@@ -61,7 +63,8 @@ export function generateBrief(
   items: Item[],
   options: BriefOptions = {},
 ): string {
-  const confirmedItems = confirmed(items);
+  const conflicted = conflictedDecisionKeys(items);
+  const confirmedItems = confirmed(items, conflicted);
   const deliverables = confirmedItems.filter(
     (item) => item.category === 'deliverable',
   );
@@ -126,7 +129,7 @@ export function generateBrief(
     'Status: Draft. Built only from details stated in the client\'s request. Items marked "To be confirmed" need the client\'s answer.',
     '',
     '## Overview',
-    `Project type: ${overview(items, options)}`,
+    `Project type: ${overview(confirmedItems, options)}`,
     '',
     '## Deliverables',
     bullets(deliverables, options),

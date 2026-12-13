@@ -1,9 +1,4 @@
-import type {
-  Analysis,
-  ChecklistRow,
-  Question,
-  SourceInput,
-} from '../engine';
+import type { Analysis, ChecklistRow, Question, SourceInput } from '../engine';
 
 export const WORKSPACE_KEY = 'briefready.workspaces.v2';
 const MAX_WORKSPACES = 5;
@@ -119,7 +114,8 @@ export function loadWorkspaceStore(): {
   if (!storage) {
     return {
       store: emptyStore(),
-      notice: 'This browser is blocking local storage, so versions will not survive a refresh.',
+      notice:
+        'This browser is blocking local storage, so versions will not survive a refresh.',
     };
   }
 
@@ -157,7 +153,8 @@ export function loadWorkspaceStore(): {
     storage.removeItem(WORKSPACE_KEY);
     return {
       store: emptyStore(),
-      notice: 'A damaged saved workspace was cleared. Nothing else was touched.',
+      notice:
+        'A damaged saved workspace was cleared. Nothing else was touched.',
     };
   }
 }
@@ -173,7 +170,9 @@ function pruneStore(store: WorkspaceStore): WorkspaceStore {
         .slice(-MAX_VERSIONS),
     }));
 
-  const activeId = workspaces.some((workspace) => workspace.id === store.activeId)
+  const activeId = workspaces.some(
+    (workspace) => workspace.id === store.activeId,
+  )
     ? store.activeId
     : (workspaces[0]?.id ?? null);
 
@@ -332,7 +331,9 @@ export function activeWorkspace(store: WorkspaceStore): Workspace | null {
   );
 }
 
-export function latestVersion(workspace: Workspace | null): WorkspaceVersion | null {
+export function latestVersion(
+  workspace: Workspace | null,
+): WorkspaceVersion | null {
   return workspace?.versions[workspace.versions.length - 1] ?? null;
 }
 

@@ -14,7 +14,11 @@ const items: Item[] = [
     label: 'confirmed',
     category: 'deliverable',
     title: 'Website',
-    quote: { text: 'modern website', start: modernStart, end: websiteStart + 7 },
+    quote: {
+      text: 'modern website',
+      start: modernStart,
+      end: websiteStart + 7,
+    },
     reason: 'reason',
     source: 'rules',
     origin: 'request',
@@ -91,7 +95,8 @@ describe('SourceText', () => {
     expect(within(legend).getByText('Unclear')).toBeInTheDocument();
   });
 
-  it('shows the conflict legend only when a conflict item exists', () => {    const conflictInput = 'Build a website. No login.';
+  it('shows the conflict legend only when a conflict item exists', () => {
+    const conflictInput = 'Build a website. No login.';
     const websiteStart = conflictInput.indexOf('website');
     const noLoginStart = conflictInput.indexOf('No login');
     const conflictItem: Item = {

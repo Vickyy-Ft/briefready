@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { Analysis, ChecklistRow, Question, SourceInput } from '../../engine';
-import {
-  diffLines,
-  formatRelativeTime,
-  summarizeChange,
-} from '../diff';
+import type {
+  Analysis,
+  ChecklistRow,
+  Question,
+  SourceInput,
+} from '../../engine';
+import { diffLines, formatRelativeTime, summarizeChange } from '../diff';
 import type { WorkspaceState } from '../storage';
 
 const SOURCE: SourceInput = {
@@ -63,17 +64,15 @@ describe('diffLines', () => {
   it('marks added, removed and unchanged lines in order', () => {
     const diff = diffLines('one\ntwo\nthree', 'one\nTWO\nthree\nfour');
 
-    expect(diff.filter((line) => line.type === 'same').map((line) => line.text)).toEqual([
-      'one',
-      'three',
-    ]);
-    expect(diff.filter((line) => line.type === 'remove').map((line) => line.text)).toEqual([
-      'two',
-    ]);
-    expect(diff.filter((line) => line.type === 'add').map((line) => line.text)).toEqual([
-      'TWO',
-      'four',
-    ]);
+    expect(
+      diff.filter((line) => line.type === 'same').map((line) => line.text),
+    ).toEqual(['one', 'three']);
+    expect(
+      diff.filter((line) => line.type === 'remove').map((line) => line.text),
+    ).toEqual(['two']);
+    expect(
+      diff.filter((line) => line.type === 'add').map((line) => line.text),
+    ).toEqual(['TWO', 'four']);
     expect(diff[0]).toMatchObject({ beforeLine: 1, afterLine: 1 });
   });
 
@@ -217,15 +216,21 @@ describe('formatRelativeTime', () => {
   });
 
   it('uses short relative labels for recent and older edits', () => {
-    expect(formatRelativeTime('2026-01-15T11:59:30.000Z', now)).toBe('just now');
+    expect(formatRelativeTime('2026-01-15T11:59:30.000Z', now)).toBe(
+      'just now',
+    );
     expect(formatRelativeTime('2026-01-15T11:30:00.000Z', now)).toBe(
       '30 min ago',
     );
-    expect(formatRelativeTime('2026-01-15T09:00:00.000Z', now)).toBe('3 hr ago');
+    expect(formatRelativeTime('2026-01-15T09:00:00.000Z', now)).toBe(
+      '3 hr ago',
+    );
     expect(formatRelativeTime('2026-01-10T12:00:00.000Z', now)).toBe('10 Jan');
   });
 
   it('never shows a negative relative time for future values', () => {
-    expect(formatRelativeTime('2026-01-16T12:00:00.000Z', now)).toBe('just now');
+    expect(formatRelativeTime('2026-01-16T12:00:00.000Z', now)).toBe(
+      'just now',
+    );
   });
 });

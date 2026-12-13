@@ -128,7 +128,8 @@ describe('resolveDecisions', () => {
       }),
     ]);
     const design = result.find(
-      (item) => item.label === 'missing' && item.decisionKey === 'design_branding',
+      (item) =>
+        item.label === 'missing' && item.decisionKey === 'design_branding',
     );
     expect(design?.suggestedQuestion).toBe(
       'You ruled out a logo. What brand colours, fonts or visual references should be used, and is design included?',

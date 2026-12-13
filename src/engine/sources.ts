@@ -5,7 +5,7 @@ import { settlesDecision } from './decisions';
 import {
   findPolarityMentions,
   pageListCount,
-  parseNumber,
+  parseNumberRange,
   type PolarityMention,
 } from './extract';
 import { buildQuestions } from './questions';
@@ -135,27 +135,75 @@ function verifyRelated(
   };
 }
 
-function canonicalMoney(text: string): number | null {
+interface MoneyRange {
+  min: number;
+  max: number;
+  currency: string | null;
+}
+
+interface ComparableValue {
+  min: number;
+  max: number;
+  currency?: string | null;
+}
+
+function scaleMultiplier(scale: string): number {
+  if (scale.startsWith('lakh') || scale.startsWith('lac')) return 100_000;
+  if (scale.startsWith('crore') || scale === 'cr') return 10_000_000;
+  if (scale.startsWith('million') || scale === 'mn') return 1_000_000;
+  if (scale.startsWith('thousand') || scale === 'k') return 1_000;
+  if (scale === 'm') return 1_000_000;
+  return 1;
+}
+
+function currencyOf(text: string): string | null {
   const match = text.match(
-    /([\d][\d,]*(?:\.\d+)?)\s*(thousand|thousands|lakhs?|lacs?|crores?|cr|million|millions|mn|k|m)?\b/i,
+    /₹|Rs\.?|INR|USD|EUR|GBP|\$|€|£|rupees?|dollars?|euros?|pounds?/i,
   );
   if (!match) return null;
-  const raw = Number((match[1] ?? '').replace(/,/g, ''));
-  if (!Number.isFinite(raw)) return null;
-  const scale = (match[2] ?? '').toLowerCase();
-  const multiplier =
-    scale.startsWith('lakh') || scale.startsWith('lac')
-      ? 100_000
-      : scale.startsWith('crore') || scale === 'cr'
-        ? 10_000_000
-        : scale.startsWith('million') || scale === 'mn'
-          ? 1_000_000
-          : scale.startsWith('thousand') || scale === 'k'
-            ? 1_000
-            : scale === 'm'
-              ? 1_000_000
-              : 1;
-  return raw * multiplier;
+  const token = match[0].toLowerCase();
+  if (token === '₹' || token.startsWith('rs') || token === 'inr') return 'INR';
+  if (token === '$' || token === 'usd' || token.startsWith('dollar')) {
+    return 'USD';
+  }
+  if (token === '€' || token === 'eur' || token.startsWith('euro'))
+    return 'EUR';
+  if (token === '£' || token === 'gbp' || token.startsWith('pound'))
+    return 'GBP';
+  return token.toUpperCase();
+}
+
+function canonicalMoney(text: string): MoneyRange | null {
+  const matches = [
+    ...text.matchAll(
+      /(\d[\d,]*(?:\.\d+)?)\s*(thousand|thousands|lakhs?|lacs?|crores?|cr|million|millions|mn|k|m)?\b/gi,
+    ),
+  ];
+  if (matches.length === 0) return null;
+
+  const amounts = matches
+    .map((match) => ({
+      raw: Number((match[1] ?? '').replace(/,/g, '')),
+      scale: (match[2] ?? '').toLowerCase(),
+    }))
+    .filter((entry) => Number.isFinite(entry.raw));
+  if (amounts.length === 0) return null;
+
+  // Shorthand such as "80-100k" applies the one stated scale to both sides.
+  const scaled = amounts.filter((entry) => entry.scale.length > 0);
+  const sharedScale = scaled.length === 1 ? (scaled[0]?.scale ?? '') : '';
+
+  const values = amounts.map((entry) => {
+    const scale =
+      entry.scale || (sharedScale && entry.raw < 1_000 ? sharedScale : '');
+    return entry.raw * scaleMultiplier(scale);
+  });
+
+  return {
+    min: Math.min(...values),
+    max: Math.max(...values),
+    currency: currencyOf(text),
+  };
 }
 
 const MONTHS: Record<string, number> = {
@@ -185,7 +233,63 @@ const MONTHS: Record<string, number> = {
   dec: 11,
 };
 
-function canonicalDate(text: string): string | null {
+interface DateValue {
+  month: number;
+  day: number | null;
+  year: number | null;
+}
+
+function normalizeYear(value: string | undefined): number | null {
+  if (!value) return null;
+  const year = Number(value);
+  if (!Number.isFinite(year)) return null;
+  return value.length === 2 ? 2_000 + year : year;
+}
+
+function canonicalDate(text: string): DateValue | null {
+  const iso = text.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/);
+  if (iso) {
+    return {
+      year: Number(iso[1]),
+      month: Number(iso[2]) - 1,
+      day: Number(iso[3]),
+    };
+  }
+
+  const numeric = text.match(/\b(\d{1,2})([/.])(\d{1,2})(?:[/.](\d{2,4}))?\b/);
+  if (numeric) {
+    return {
+      day: Number(numeric[1]),
+      month: Number(numeric[3]) - 1,
+      year: normalizeYear(numeric[4]),
+    };
+  }
+
+  const dashedYear = text.match(/\b(\d{1,2})-(\d{1,2})-(\d{2,4})\b/);
+  if (dashedYear) {
+    return {
+      day: Number(dashedYear[1]),
+      month: Number(dashedYear[2]) - 1,
+      year: normalizeYear(dashedYear[3]),
+    };
+  }
+
+  const dashedDayMonth = text.match(
+    /\b(?:1[3-9]|2\d|3[01])-(?:0?[1-9]|1[0-2])\b/,
+  );
+  if (dashedDayMonth) {
+    const [day, month] = dashedDayMonth[0].split('-').map(Number);
+    return { day: day ?? null, month: (month ?? 1) - 1, year: null };
+  }
+
+  const dashedMonthDay = text.match(
+    /\b(?:0?[1-9]|1[0-2])-(?:1[3-9]|2\d|3[01])\b/,
+  );
+  if (dashedMonthDay) {
+    const [month, day] = dashedMonthDay[0].split('-').map(Number);
+    return { day: day ?? null, month: (month ?? 1) - 1, year: null };
+  }
+
   const monthMatch = text.match(
     /\b(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept?|october|oct|november|nov|december|dec)\b/i,
   );
@@ -199,14 +303,52 @@ function canonicalDate(text: string): string | null {
     before.match(/(\d{1,2})(?:st|nd|rd|th)?\s*$/) ??
     after.match(/^\s*(\d{1,2})(?:st|nd|rd|th)?\b/);
   const yearMatch = text.match(/\b(20\d{2})\b/);
-  return `${month}|${dayMatch?.[1] ?? ''}|${yearMatch?.[1] ?? ''}`;
+  return {
+    month,
+    day: dayMatch ? Number(dayMatch[1]) : null,
+    year: normalizeYear(yearMatch?.[1]),
+  };
 }
 
-function numericValue(item: Item): number | null {
+function datesConflict(left: DateValue, right: DateValue): boolean {
+  if (left.month !== right.month) return true;
+  if (left.day !== null && right.day !== null && left.day !== right.day) {
+    return true;
+  }
+  if (left.year !== null && right.year !== null && left.year !== right.year) {
+    return true;
+  }
+  return false;
+}
+
+function numericValue(item: Item): ComparableValue | null {
   if (!item.quote) return null;
-  if (item.title === 'Page list') return pageListCount(item.quote.text);
-  if (item.category === 'budget') return canonicalMoney(item.quote.text);
-  return parseNumber(item.quote.text);
+  const text = item.quote.text;
+
+  if (item.title === 'Page list') {
+    const count = pageListCount(text);
+    return count > 0 ? { min: count, max: count } : null;
+  }
+  if (/\b(?:single|one)[-\s]page\b/i.test(text)) {
+    return { min: 1, max: 1 };
+  }
+  if (item.category === 'budget') {
+    return canonicalMoney(text);
+  }
+
+  return parseNumberRange(text);
+}
+
+function valuesConflict(
+  left: ComparableValue,
+  right: ComparableValue,
+): boolean {
+  if (left.max <= 0 || right.max <= 0) return false;
+  if (left.min > right.max || right.min > left.max) return true;
+  if (left.currency && right.currency && left.currency !== right.currency) {
+    return true;
+  }
+  return false;
 }
 
 interface ConflictPair {
@@ -247,7 +389,9 @@ function pairFor(
   if (key === 'deadline') {
     const leftDate = left.quote ? canonicalDate(left.quote.text) : null;
     const rightDate = right.quote ? canonicalDate(right.quote.text) : null;
-    if (!leftDate || !rightDate || leftDate === rightDate) return null;
+    if (!leftDate || !rightDate || !datesConflict(leftDate, rightDate)) {
+      return null;
+    }
     return {
       key,
       label,
@@ -258,17 +402,9 @@ function pairFor(
 
   const leftValue = numericValue(left);
   const rightValue = numericValue(right);
-  if (
-    leftValue === null ||
-    rightValue === null ||
-    leftValue <= 0 ||
-    rightValue <= 0 ||
-    leftValue === rightValue
-  ) {
+  if (!leftValue || !rightValue || !valuesConflict(leftValue, rightValue)) {
     return null;
   }
-
-  if (key === 'pages_screens' && leftValue === rightValue) return null;
 
   return {
     key,
@@ -327,7 +463,12 @@ const FEATURE_SUBJECTS = new Set([
 
 function subjectFamily(subject: string): string {
   const lower = subject.toLowerCase();
-  if (lower === 'login' || lower === 'sign-up' || lower === 'authentication' || lower === 'user accounts') {
+  if (
+    lower === 'login' ||
+    lower === 'sign-up' ||
+    lower === 'authentication' ||
+    lower === 'user accounts'
+  ) {
     return 'authentication';
   }
   if (lower === 'payments' || lower === 'upi' || lower === 'card payments') {
@@ -402,13 +543,31 @@ function crossPolarityConflicts(
       }
 
       for (const [family, pair] of families) {
-        const aPositive = pair.a.find((mention) => mention.polarity === 'positive');
-        const aNegative = pair.a.find((mention) => mention.polarity === 'negative');
-        const bPositive = pair.b.find((mention) => mention.polarity === 'positive');
-        const bNegative = pair.b.find((mention) => mention.polarity === 'negative');
+        const aPositive = pair.a.find(
+          (mention) => mention.polarity === 'positive',
+        );
+        const aNegative = pair.a.find(
+          (mention) => mention.polarity === 'negative',
+        );
+        const bPositive = pair.b.find(
+          (mention) => mention.polarity === 'positive',
+        );
+        const bNegative = pair.b.find(
+          (mention) => mention.polarity === 'negative',
+        );
 
-        const positive = aPositive && bNegative ? aPositive : bPositive && aNegative ? bPositive : null;
-        const negative = aPositive && bNegative ? bNegative : bPositive && aNegative ? aNegative : null;
+        const positive =
+          aPositive && bNegative
+            ? aPositive
+            : bPositive && aNegative
+              ? bPositive
+              : null;
+        const negative =
+          aPositive && bNegative
+            ? bNegative
+            : bPositive && aNegative
+              ? aNegative
+              : null;
         if (!positive || !negative) continue;
 
         const key = `${family}|${a.source.id}|${b.source.id}`;
@@ -418,7 +577,7 @@ function crossPolarityConflicts(
         const primarySource = aPositive ? a.source : b.source;
         const relatedSource = aPositive ? b.source : a.source;
         const label = subjectLabel(family);
-        const reason = `${a.source.label} asks for ${label}, while ${b.source.label} rules it out. Both cannot be true.`;
+        const reason = `${primarySource.label} asks for ${label}, while ${relatedSource.label} rules it out. Both cannot be true.`;
         conflicts.push({
           id: `cross-polarity-${family.replace(/[^a-z0-9]+/gi, '-')}-${startIndex + conflicts.length}`,
           label: 'unclear',
@@ -453,9 +612,7 @@ function crossPolarityConflicts(
  * Cross-source values are compared only where the engine can read a concrete
  * value. Anything less certain stays a question rather than a guessed conflict.
  */
-export function detectCrossSourceConflicts(
-  sourceItems: SourceItems[],
-): Item[] {
+export function detectCrossSourceConflicts(sourceItems: SourceItems[]): Item[] {
   const conflicts: Item[] = [];
   const decisions: DecisionKey[] = [
     'budget',
@@ -486,20 +643,48 @@ export function detectCrossSourceConflicts(
     }
     if (bySource.size < 2) continue;
 
-    const values = [...bySource.entries()].map(([sourceId, items]) => {
-      const source = sourceItems.find((entry) => entry.source.id === sourceId)?.source;
-      return { sourceId, source, item: items[0] as Item };
-    });
+    const values = [...bySource.entries()]
+      .map(([sourceId, items]) => {
+        const source = sourceItems.find(
+          (entry) => entry.source.id === sourceId,
+        )?.source;
+        return { sourceId, source, items };
+      })
+      .filter(
+        (
+          entry,
+        ): entry is { sourceId: string; source: SourceInput; items: Item[] } =>
+          entry.source !== undefined,
+      );
 
     for (let left = 0; left < values.length; left += 1) {
       for (let right = left + 1; right < values.length; right += 1) {
         const a = values[left];
         const b = values[right];
-        if (!a?.source || !b?.source) continue;
+        if (!a || !b) continue;
 
-        const pair = pairFor(key, a.item, b.item);
-        if (!pair) continue;
-        const item = conflictItem(pair, b.item, [a.item], conflicts.length);
+        // Compare every stated value, not just the first item per source.
+        // A source can carry a page count and a page list, or several
+        // conflicting budget lines.
+        let found: { left: Item; right: Item; pair: ConflictPair } | null =
+          null;
+        for (const leftItem of a.items) {
+          for (const rightItem of b.items) {
+            const pair = pairFor(key, leftItem, rightItem);
+            if (!pair) continue;
+            found = { left: leftItem, right: rightItem, pair };
+            break;
+          }
+          if (found) break;
+        }
+        if (!found) continue;
+
+        const item = conflictItem(
+          found.pair,
+          found.right,
+          [found.left],
+          conflicts.length,
+        );
         if (item) conflicts.push(item);
       }
     }
@@ -513,44 +698,75 @@ export function detectCrossSourceConflicts(
   return [...conflicts, ...polarity];
 }
 
-function applyReplySupersession(
-  items: Item[],
-  sources: SourceInput[],
-): Item[] {
+/**
+ * Decisions where the latest reply replaces an older value. Additive decisions
+ * such as Features are deliberately excluded: answering "include login" must
+ * not erase a separate question about payments.
+ */
+const REPLY_SUPERSEDING_DECISIONS = new Set<DecisionKey>([
+  'budget',
+  'deadline',
+  'pages_screens',
+  'platform_tech',
+  'revisions',
+]);
+
+function subjectKey(item: Item): string {
+  return `${item.category}|${item.title.toLowerCase()}`;
+}
+
+function applyReplySupersession(items: Item[], sources: SourceInput[]): Item[] {
   const replySource = [...sources]
     .reverse()
     .find((source) => source.kind === 'reply' && source.text.trim().length > 0);
   if (!replySource) return items;
 
   const resolved = new Set<DecisionKey>();
+  const answeredSubjects = new Set<string>();
+
   for (const item of items) {
-    if (
+    if (item.sourceId !== replySource.id || item.label !== 'confirmed') {
+      continue;
+    }
+
+    if (item.decisionKey && settlesDecision(item, item.decisionKey)) {
+      if (REPLY_SUPERSEDING_DECISIONS.has(item.decisionKey)) {
+        resolved.add(item.decisionKey);
+      } else {
+        answeredSubjects.add(subjectKey(item));
+      }
+    }
+  }
+
+  return items
+    .filter((item) => {
+      const settledConflict =
+        item.category === 'conflict' &&
+        item.id.startsWith('cross-') &&
+        item.decisionKey !== undefined &&
+        resolved.has(item.decisionKey);
+
+      // A reply settles an older cross-source contradiction even when the
+      // conflict record is attributed to the reply's own quote. A
+      // contradiction inside the reply itself (no cross- prefix) stays.
+      if (settledConflict) return false;
+      if (item.sourceId === replySource.id) return true;
+
+      // Remove the one unresolved subject the reply answered. Other open
+      // questions, even under the same decision, stay visible.
+      if (item.label === 'unclear' && answeredSubjects.has(subjectKey(item))) {
+        return false;
+      }
+
+      if (!item.decisionKey || !resolved.has(item.decisionKey)) return true;
+      if (item.label === 'confirmed' || item.label === 'unclear') return false;
+      return true;
+    })
+    .map((item) =>
       item.sourceId === replySource.id &&
       item.label === 'confirmed' &&
       item.decisionKey &&
       settlesDecision(item, item.decisionKey)
-    ) {
-      resolved.add(item.decisionKey);
-    }
-  }
-  if (resolved.size === 0) return items;
-
-  return items
-    .filter((item) => {
-      if (!item.decisionKey || !resolved.has(item.decisionKey)) return true;
-      if (item.category === 'conflict') {
-        // A cross-source contradiction is settled by the reply. A
-        // contradiction inside the reply itself remains visible.
-        if (item.id.startsWith('cross-')) return false;
-        return item.sourceId === replySource.id;
-      }
-      if (item.sourceId === replySource.id) return true;
-      if (item.label === 'confirmed') return false;
-      if (item.label === 'unclear') return false;
-      return true;
-    })
-    .map((item) =>
-      item.sourceId === replySource.id && item.label === 'confirmed'
         ? { ...item, resolvedByReply: true }
         : item,
     );

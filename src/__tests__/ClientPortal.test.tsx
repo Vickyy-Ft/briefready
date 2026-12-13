@@ -112,7 +112,9 @@ describe('ClientPortal', () => {
     expect(
       screen.getByText(/The questions are no longer available/),
     ).toBeInTheDocument();
-    expect(screen.queryByText('Which pages are needed?')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Which pages are needed?'),
+    ).not.toBeInTheDocument();
   });
 
   it('explains a withdrawn link without showing the questions', async () => {
@@ -135,9 +137,9 @@ describe('ClientPortal', () => {
     await screen.findByText('Which pages are needed?');
     await user.click(screen.getByRole('button', { name: 'Send answers' }));
 
-    expect(
-      screen.getByRole('alert'),
-    ).toHaveTextContent('Answer at least one question before sending.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Answer at least one question before sending.',
+    );
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -221,7 +223,9 @@ describe('ClientPortal', () => {
     render(<ClientPortal token={TOKEN} />);
 
     expect(
-      await screen.findByText('Thank you. The sender can now see your answers.'),
+      await screen.findByText(
+        'Thank you. The sender can now see your answers.',
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText('Home and contact.')).toBeInTheDocument();
     expect(screen.getByText('₹40,000.')).toBeInTheDocument();

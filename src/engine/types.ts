@@ -26,7 +26,8 @@ export type DecisionKey =
 
 export type Priority = 'high' | 'medium' | 'low';
 
-export type SourceKind = 'email' | 'call' | 'whatsapp' | 'document' | 'reply' | 'other';
+export type SourceKind =
+  'email' | 'call' | 'whatsapp' | 'document' | 'reply' | 'other';
 
 export interface SourceInput {
   id: string;

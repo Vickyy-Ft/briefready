@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Analysis, ChecklistRow, Question, SourceInput } from '../../engine';
+import type {
+  Analysis,
+  ChecklistRow,
+  Question,
+  SourceInput,
+} from '../../engine';
 import {
   activeWorkspace,
   appendVersion,
@@ -86,7 +91,10 @@ function workspace(overrides: Partial<Workspace> = {}): Workspace {
   };
 }
 
-function storeWith(workspaces: Workspace[], activeId: string | null = null): WorkspaceStore {
+function storeWith(
+  workspaces: Workspace[],
+  activeId: string | null = null,
+): WorkspaceStore {
   return { schema: 1, activeId, workspaces };
 }
 
@@ -269,16 +277,18 @@ describe('workspace storage', () => {
   it('renames and activates only a workspace that exists', () => {
     const store = storeWith([workspace()], 'workspace-a');
 
-    expect(renameWorkspace(store, 'workspace-a', '  New name ').workspaces[0]?.name).toBe(
-      'New name',
-    );
-    expect(renameWorkspace(store, 'workspace-a', '  ').workspaces[0]?.name).toBe(
-      'Bakery site',
-    );
+    expect(
+      renameWorkspace(store, 'workspace-a', '  New name ').workspaces[0]?.name,
+    ).toBe('New name');
+    expect(
+      renameWorkspace(store, 'workspace-a', '  ').workspaces[0]?.name,
+    ).toBe('Bakery site');
     expect(renameWorkspace(store, 'unknown', 'Nope').workspaces[0]?.name).toBe(
       'Bakery site',
     );
-    expect(setActiveWorkspace(store, 'workspace-a').activeId).toBe('workspace-a');
+    expect(setActiveWorkspace(store, 'workspace-a').activeId).toBe(
+      'workspace-a',
+    );
     expect(setActiveWorkspace(store, 'unknown').activeId).toBe('workspace-a');
   });
 
@@ -320,9 +330,9 @@ describe('workspace storage', () => {
       );
       expect(coalesced.store.workspaces[0]?.versions).toHaveLength(2);
       expect(coalesced.version?.id).toBe(changed.version?.id);
-      expect(
-        coalesced.store.workspaces[0]?.versions[1]?.state.brief,
-      ).toBe('# Project brief (edited again)');
+      expect(coalesced.store.workspaces[0]?.versions[1]?.state.brief).toBe(
+        '# Project brief (edited again)',
+      );
 
       vi.setSystemTime(new Date('2026-01-02T10:01:31.000Z'));
       const separate = appendVersion(
@@ -368,22 +378,28 @@ describe('workspace storage', () => {
     );
 
     expect(result.store.workspaces[0]?.versions).toHaveLength(30);
-    expect(result.store.workspaces[0]?.versions[29]?.state.brief).toBe('Brief 31');
+    expect(result.store.workspaces[0]?.versions[29]?.state.brief).toBe(
+      'Brief 31',
+    );
     expect(result.store.workspaces[0]?.versions[0]?.id).toBe('version-1');
   });
 
   it('finds the active and latest workspace values', () => {
-    const older = workspace({ id: 'older', updatedAt: '2026-01-01T00:00:00.000Z' });
-    const newer = workspace({ id: 'newer', updatedAt: '2026-01-02T00:00:00.000Z' });
+    const older = workspace({
+      id: 'older',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+    const newer = workspace({
+      id: 'newer',
+      updatedAt: '2026-01-02T00:00:00.000Z',
+    });
     const store = storeWith([older, newer], 'newer');
 
     expect(activeWorkspace(store)?.id).toBe('newer');
     expect(latestVersion(newer)?.id).toBe('version-a');
     expect(activeWorkspace(emptyStore())).toBeNull();
     expect(latestVersion(null)).toBeNull();
-    expect(
-      activeWorkspace(storeWith([older], 'missing'))?.id,
-    ).toBe('older');
+    expect(activeWorkspace(storeWith([older], 'missing'))?.id).toBe('older');
   });
 
   it('erases one workspace and every workspace on request', () => {

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { analyze, analyzeWithReply } from '../../engine';
 import {
   clearManagedLinks,
   createClientLink,
@@ -179,6 +180,10 @@ describe('portal helpers', () => {
 
   it('only accepts well-formed portal hashes', () => {
     expect(readPortalToken(`#/portal/${LINK.token}`)).toBe(LINK.token);
+    expect(readPortalToken(`#/portal/${LINK.token}/`)).toBe(LINK.token);
+    expect(readPortalToken(`#/portal/${LINK.token}?from=email`)).toBe(
+      LINK.token,
+    );
     expect(readPortalToken('#/portal/short')).toBeNull();
     expect(readPortalToken('#/portal/not a token')).toBeNull();
     expect(readPortalToken('#/portal/')).toBeNull();
@@ -186,11 +191,15 @@ describe('portal helpers', () => {
     expect(readPortalToken(`#/portal/${'a'.repeat(81)}`)).toBeNull();
   });
 
-  it('formats client answers as a labelled reply', () => {
+  it('formats only the client answers, without echoing question wording', () => {
     const reply = responseAsClientReply(SHARE);
-    expect(reply).toContain('Answers submitted through the BriefReady client link by Asha:');
-    expect(reply).toContain('1. Which pages?\nAnswer: Home and contact.');
-    expect(reply).toContain('2. What budget?\nAnswer: ₹40,000.');
+    expect(reply).toContain(
+      'Answers submitted through the BriefReady client link by Asha:',
+    );
+    expect(reply).toContain('1. Home and contact.');
+    expect(reply).toContain('2. ₹40,000.');
+    expect(reply).not.toContain('Which pages?');
+    expect(reply).not.toContain('What budget?');
   });
 
   it('handles a response with no answers or unknown question ids', () => {
@@ -210,7 +219,35 @@ describe('portal helpers', () => {
           answers: [{ questionId: 'removed', answer: 'Old answer' }],
         },
       }),
-    ).toContain('Clarification question');
+    ).toContain('1. Old answer');
+  });
+
+  it('does not turn unsure answers into confirmed decisions', () => {
+    const original =
+      'Build a modern website quickly for our bakery. We have photos.';
+    const before = analyze(original);
+    const share: ManagedShare = {
+      ...SHARE,
+      questions: before.questions.map((question) => ({
+        id: question.id,
+        text: question.text,
+        priority: question.priority,
+      })),
+      response: {
+        clientName: 'Asha',
+        submittedAt: '2026-01-02T10:00:00.000Z',
+        answers: before.questions.map((question) => ({
+          questionId: question.id,
+          answer: 'No, we are not sure yet.',
+        })),
+      },
+    };
+
+    const after = analyzeWithReply(original, responseAsClientReply(share));
+    expect(after.stats.confirmed).toBe(before.stats.confirmed);
+    expect(after.items.filter((item) => item.label === 'confirmed')).toEqual(
+      before.items.filter((item) => item.label === 'confirmed'),
+    );
   });
 
   it('formats a missing response as no answers', () => {
@@ -228,11 +265,14 @@ describe('share API client', () => {
 
   it('creates a link with a JSON body and no cache', async () => {
     const fetchMock = vi.fn(async () =>
-      jsonResponse({
-        token: LINK.token,
-        manageKey: LINK.manageKey,
-        expiresAt: LINK.expiresAt,
-      }, 201),
+      jsonResponse(
+        {
+          token: LINK.token,
+          manageKey: LINK.manageKey,
+          expiresAt: LINK.expiresAt,
+        },
+        201,
+      ),
     );
     vi.stubGlobal('fetch', fetchMock);
 
@@ -254,7 +294,9 @@ describe('share API client', () => {
     ];
     expect(path).toBe('/api/shares');
     expect(options.method).toBe('POST');
-    expect(options.headers).toMatchObject({ 'Content-Type': 'application/json' });
+    expect(options.headers).toMatchObject({
+      'Content-Type': 'application/json',
+    });
     expect(options.signal).toBeInstanceOf(AbortSignal);
     expect(JSON.parse(String(options.body))).toEqual({
       projectTitle: 'Bakery site',
@@ -265,7 +307,12 @@ describe('share API client', () => {
   });
 
   it('accepts an expired public share as a normal answer', async () => {
-    const expired = { ...SHARE, status: 'expired', questions: [], response: null };
+    const expired = {
+      ...SHARE,
+      status: 'expired',
+      questions: [],
+      response: null,
+    };
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => jsonResponse(expired, 410)),
@@ -274,6 +321,26 @@ describe('share API client', () => {
     await expect(fetchClientShare(LINK.token)).resolves.toMatchObject({
       status: 'expired',
     });
+  });
+
+  it('accepts an expired result when submitting answers', async () => {
+    const expired = {
+      ...SHARE,
+      status: 'expired',
+      questions: [],
+      response: null,
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(expired, 410)),
+    );
+
+    await expect(
+      submitClientAnswers(LINK.token, {
+        clientName: 'Asha',
+        answers: [{ questionId: 'q1', answer: 'Home' }],
+      }),
+    ).resolves.toMatchObject({ status: 'expired' });
   });
 
   it('submits answers and manages a link with its bearer key', async () => {

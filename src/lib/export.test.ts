@@ -46,7 +46,9 @@ describe('checklistToMarkdown', () => {
 
 describe('question exports', () => {
   it('exports only ticked questions', () => {
-    expect(questionsToMarkdown(QUESTIONS)).toBe('1. [High] What is the budget?');
+    expect(questionsToMarkdown(QUESTIONS)).toBe(
+      '1. [High] What is the budget?',
+    );
     expect(questionsToPlainText(QUESTIONS)).toBe('1. What is the budget?');
   });
 

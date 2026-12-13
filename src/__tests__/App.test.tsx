@@ -2,6 +2,11 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
+import {
+  activeWorkspace,
+  latestVersion,
+  loadWorkspaceStore,
+} from '../workspace/storage';
 
 const EXAMPLE = 'Build a modern website quickly';
 
@@ -89,9 +94,9 @@ describe('BriefReady app', () => {
     ).toBeInTheDocument();
     expect(screen.getAllByText(/modern/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/quickly/i).length).toBeGreaterThan(0);
-    expect(
-      screen.getAllByText('Show quote in source').length,
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByText('Show quote in source').length).toBeGreaterThan(
+      0,
+    );
   });
 
   it('shows decision-specific missing text with a No quote tag', () => {
@@ -293,9 +298,9 @@ describe('BriefReady app', () => {
     expect(screen.getAllByLabelText('Done')[0]).toBeChecked();
 
     await user.click(screen.getByRole('tab', { name: 'Questions' }));
-    expect(
-      screen.getAllByLabelText(/Question \d+ text/)[0],
-    ).toHaveValue('My question?');
+    expect(screen.getAllByLabelText(/Question \d+ text/)[0]).toHaveValue(
+      'My question?',
+    );
   });
 
   it('edits, adds, deletes and copies checklist rows', async () => {
@@ -699,7 +704,9 @@ describe('BriefReady app', () => {
 
     const card = screen.getByText('Budget conflict').closest('li');
     expect(card).not.toBeNull();
-    expect(within(card as HTMLElement).getByText('The other side')).toBeInTheDocument();
+    expect(
+      within(card as HTMLElement).getByText('The other side'),
+    ).toBeInTheDocument();
     expect(
       within(card as HTMLElement).getByText('Client email'),
     ).toBeInTheDocument();
@@ -718,14 +725,11 @@ describe('BriefReady app', () => {
     await user.click(screen.getByRole('button', { name: 'Try example' }));
     await user.click(screen.getByRole('button', { name: 'Analyse' }));
 
-    fireEvent.change(
-      screen.getByRole('textbox', { name: 'Client request' }),
-      {
-        target: {
-          value: 'Build a modern website quickly. Budget is ₹50,000.',
-        },
+    fireEvent.change(screen.getByRole('textbox', { name: 'Client request' }), {
+      target: {
+        value: 'Build a modern website quickly. Budget is ₹50,000.',
       },
-    );
+    });
 
     expect(
       screen.getByText(/Source text has changed\. Analyse again/),
@@ -761,9 +765,26 @@ describe('BriefReady app', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'History' })).toBeInTheDocument();
     expect(screen.getByText(/1 version · saved/)).toBeInTheDocument();
-    expect(
-      screen.getByRole('textbox', { name: 'Client request' }),
-    ).toHaveValue(EXAMPLE);
+    expect(screen.getByRole('textbox', { name: 'Client request' })).toHaveValue(
+      EXAMPLE,
+    );
+  });
+
+  it('flushes a pending draft when the page is hidden', async () => {
+    const { user } = setupUser();
+    render(<App />);
+    analyseExample();
+
+    await user.click(screen.getByRole('tab', { name: 'Brief' }));
+    fireEvent.change(screen.getByLabelText('Brief (editable Markdown)'), {
+      target: { value: '# Edited just before closing' },
+    });
+
+    fireEvent(window, new Event('pagehide'));
+
+    const loaded = loadWorkspaceStore();
+    const latest = latestVersion(activeWorkspace(loaded.store));
+    expect(latest?.state.brief).toContain('Edited just before closing');
   });
 
   it('restores an earlier version from workspace history', async () => {
@@ -795,8 +816,11 @@ describe('BriefReady app', () => {
     expect(screen.getByText(/Version restored\./)).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Brief' }));
     expect(
-      (screen.getByLabelText('Brief (editable Markdown)') as HTMLTextAreaElement)
-        .value,
+      (
+        screen.getByLabelText(
+          'Brief (editable Markdown)',
+        ) as HTMLTextAreaElement
+      ).value,
     ).toMatch(/# Project brief \(draft\)/);
   });
 

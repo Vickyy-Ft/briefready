@@ -24,7 +24,10 @@ export function BriefEditor({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="eyebrow">04 / Draft</p>
-          <h2 id="brief-heading" className="mt-1 text-lg font-semibold text-ink">
+          <h2
+            id="brief-heading"
+            className="mt-1 text-lg font-semibold text-ink"
+          >
             Draft brief
           </h2>
           <p className="mt-1 text-sm text-muted">

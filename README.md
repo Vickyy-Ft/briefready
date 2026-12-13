@@ -37,8 +37,8 @@ Captured from the running product in the Sentinel light and dark themes. No mock
 
 ### Themes and mobile
 
-| Brief, light theme                                                                        | Questions, dark theme                                                                               |
-| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Brief, light theme                                                                                        | Questions, dark theme                                                                                |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | ![Editable brief with unresolved fields reading To be confirmed](docs/screenshots/round3-brief-light.png) | ![Prioritised clarification questions in the dark theme](docs/screenshots/round3-questions-dark.png) |
 
 ![Narrow mobile layout with the source panel above the review](docs/screenshots/round3-mobile.png)
@@ -58,19 +58,19 @@ To exercise the optional AI endpoint locally, use `vercel dev` and the `LLM_*` v
 
 ## Scripts
 
-| Script                  | Purpose                                                       |
-| ----------------------- | ------------------------------------------------------------- |
-| `npm run dev`           | Start the Vite development server.                            |
-| `npm run build`         | Type-check and build the production app into `dist/`.         |
-| `npm run preview`       | Preview the production build locally.                         |
-| `npm run lint`          | Run ESLint over the repository.                               |
-| `npm run typecheck`     | Run TypeScript with `--noEmit`.                               |
-| `npm test`              | Run the Vitest engine, workspace, share, API and UI suites.   |
-| `npm run test:watch`    | Run Vitest in watch mode.                                     |
-| `npm run test:coverage` | Run Vitest with V8 coverage for the rules engine.              |
-| `npm run test:e2e`      | Run the Playwright journeys and axe accessibility checks.     |
-| `npm run format`        | Format the repository with Prettier.                          |
-| `npm run format:check`  | Check formatting without writing.                             |
+| Script                  | Purpose                                                     |
+| ----------------------- | ----------------------------------------------------------- |
+| `npm run dev`           | Start the Vite development server.                          |
+| `npm run build`         | Type-check and build the production app into `dist/`.       |
+| `npm run preview`       | Preview the production build locally.                       |
+| `npm run lint`          | Run ESLint over the repository.                             |
+| `npm run typecheck`     | Run TypeScript with `--noEmit`.                             |
+| `npm test`              | Run the Vitest engine, workspace, share, API and UI suites. |
+| `npm run test:watch`    | Run Vitest in watch mode.                                   |
+| `npm run test:coverage` | Run Vitest with V8 coverage for the rules engine.           |
+| `npm run test:e2e`      | Run the Playwright journeys and axe accessibility checks.   |
+| `npm run format`        | Format the repository with Prettier.                        |
+| `npm run format:check`  | Check formatting without writing.                           |
 
 Playwright needs Chromium once: `npx playwright install chromium`.
 
@@ -78,16 +78,16 @@ Playwright needs Chromium once: `npx playwright install chromium`.
 
 All variables are server-side only. None is exposed to the browser.
 
-| Variable                | Required    | Description                                                                                       |
-| ----------------------- | ----------- | ------------------------------------------------------------------------------------------------- |
-| `BLOB_STORE_ID`         | Production  | Injected by connecting a private Vercel Blob store. Holds client-link records only.               |
-| `BLOB_READ_WRITE_TOKEN` | Alternative | Static Blob credential. Prefer the OIDC connection; use this only when OIDC is not available.     |
-| `SHARE_KV_BUCKET`       | No          | Optional KVdb bucket ID for self-hosted client links.                                             |
-| `SHARE_KV_SECRET`       | No          | Optional KVdb bucket secret. Records expire in ≤ 7 days and never contain the brief or sources.   |
-| `LLM_PROVIDER`          | No          | `anthropic` or `openai`.                                                                          |
-| `LLM_API_KEY`           | No          | Provider API key. Keep it in the deployment environment, never in Git.                            |
-| `LLM_MODEL`             | No          | Provider model ID. There is no hardcoded default.                                                 |
-| `LLM_BASE_URL`          | No          | Optional custom endpoint, for example an OpenAI-compatible gateway.                               |
+| Variable                | Required    | Description                                                                                     |
+| ----------------------- | ----------- | ----------------------------------------------------------------------------------------------- |
+| `BLOB_STORE_ID`         | Production  | Injected by connecting a private Vercel Blob store. Holds client-link records only.             |
+| `BLOB_READ_WRITE_TOKEN` | Alternative | Static Blob credential. Prefer the OIDC connection; use this only when OIDC is not available.   |
+| `SHARE_KV_BUCKET`       | No          | Optional KVdb bucket ID for self-hosted client links.                                           |
+| `SHARE_KV_SECRET`       | No          | Optional KVdb bucket secret. Records expire in ≤ 7 days and never contain the brief or sources. |
+| `LLM_PROVIDER`          | No          | `anthropic` or `openai`.                                                                        |
+| `LLM_API_KEY`           | No          | Provider API key. Keep it in the deployment environment, never in Git.                          |
+| `LLM_MODEL`             | No          | Provider model ID. There is no hardcoded default.                                               |
+| `LLM_BASE_URL`          | No          | Optional custom endpoint, for example an OpenAI-compatible gateway.                             |
 
 Groq works through the OpenAI-compatible adapter: set `LLM_PROVIDER=openai`, `LLM_BASE_URL=https://api.groq.com/openai/v1`, a Groq model ID in `LLM_MODEL`, and the key in `LLM_API_KEY`. If AI variables are absent, AI assist returns a controlled configuration error and the rules result remains usable.
 
@@ -172,15 +172,15 @@ submission/           Round 3 form answers, project PDF and generators
 
 Final verification on **13 December 2026**:
 
-| Check                   | Result                                                                                  |
-| ----------------------- | --------------------------------------------------------------------------------------- |
-| `npm run lint`          | Passed                                                                                  |
-| `npm run typecheck`     | Passed                                                                                  |
-| `npm test`              | **636 tests passed** across 30 files                                                    |
-| `npm run test:e2e`      | **7 Playwright journeys passed** in Chromium                                            |
-| `npm run test:coverage` | **97.4% statements / 86.34% branches / 98.96% functions / 97.4% lines** on `src/engine` |
-| `npm run build`         | Passed; production bundle built into `dist/`                                            |
-| Production journey      | Create link, portal answer, refresh, apply, revoke and terminal state passed            |
+| Check                   | Result                                                                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------- |
+| `npm run lint`          | Passed                                                                                    |
+| `npm run typecheck`     | Passed                                                                                    |
+| `npm test`              | **664 tests passed** across 30 files                                                      |
+| `npm run test:e2e`      | **7 Playwright journeys passed** in Chromium                                              |
+| `npm run test:coverage` | **97.13% statements / 86.33% branches / 99.06% functions / 97.13% lines** on `src/engine` |
+| `npm run build`         | Passed; production bundle built into `dist/`                                              |
+| Production journey      | Create link, portal answer, refresh, apply, revoke and terminal state passed              |
 
 The E2E suite covers the full paste-to-copy flow, examples and decision coverage, cross-source contradictions, workspace persistence and erase, the complete client-link/portal/import/revoke journey, keyboard-only navigation and axe WCAG 2.2 A/AA scans. The Vitest suite covers the engine, multi-source analysis, workspace storage and diffing, share client, share API, client portal, ShareManager and the full app. See [docs/TESTING.md](docs/TESTING.md).
 

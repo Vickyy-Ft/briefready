@@ -72,14 +72,14 @@ Exact resolved versions are in `package-lock.json`.
 
 ## Services
 
-| Service               | Required               | Purpose                                                | Data exposure                                                                                              |
-| --------------------- | ---------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| Vercel                | For the hosted product | Hosting, serverless functions, private Blob share store, security headers | Standard hosting metadata; request bodies are not logged by the app. Review Vercel's own logging settings. |
-| KVdb                  | No                     | Optional self-hosted fallback for client links         | Only project title, optional message, selected questions, answers and link metadata. Never the brief or source text. |
-| Anthropic             | No                     | Optional AI provider when `LLM_PROVIDER=anthropic`     | The request text is sent only when the user enables AI assist and analyses.                                |
-| OpenAI                | No                     | Optional AI provider when `LLM_PROVIDER=openai`        | The request text is sent only when the user enables AI assist and analyses.                                |
-| Groq                  | No                     | Optional OpenAI-compatible provider via `LLM_BASE_URL` | The request text is sent only when configured and AI assist is enabled.                                    |
-| Custom `LLM_BASE_URL` | No                     | Optional compatible gateway                            | The request text is sent only when configured and AI assist is enabled.                                    |
+| Service               | Required               | Purpose                                                                   | Data exposure                                                                                                        |
+| --------------------- | ---------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Vercel                | For the hosted product | Hosting, serverless functions, private Blob share store, security headers | Standard hosting metadata; request bodies are not logged by the app. Review Vercel's own logging settings.           |
+| KVdb                  | No                     | Optional self-hosted fallback for client links                            | Only project title, optional message, selected questions, answers and link metadata. Never the brief or source text. |
+| Anthropic             | No                     | Optional AI provider when `LLM_PROVIDER=anthropic`                        | The request text is sent only when the user enables AI assist and analyses.                                          |
+| OpenAI                | No                     | Optional AI provider when `LLM_PROVIDER=openai`                           | The request text is sent only when the user enables AI assist and analyses.                                          |
+| Groq                  | No                     | Optional OpenAI-compatible provider via `LLM_BASE_URL`                    | The request text is sent only when configured and AI assist is enabled.                                              |
+| Custom `LLM_BASE_URL` | No                     | Optional compatible gateway                                               | The request text is sent only when configured and AI assist is enabled.                                              |
 
 No analytics, advertising, authentication, email, error-reporting or customer-support services are integrated.
 

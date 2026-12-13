@@ -92,9 +92,7 @@ function buildSegments(
 
   const usable = ranges.filter(
     (range) =>
-      range.start >= 0 &&
-      range.end <= input.length &&
-      range.end > range.start,
+      range.start >= 0 && range.end <= input.length && range.end > range.start,
   );
 
   const boundaries = new Set<number>([0, input.length]);
@@ -113,9 +111,7 @@ function buildSegments(
 
     const covering = usable
       .filter((range) => range.start <= start && range.end >= end)
-      .sort(
-        (a, b) => a.end - a.start - (b.end - b.start) || a.start - b.start,
-      );
+      .sort((a, b) => a.end - a.start - (b.end - b.start) || a.start - b.start);
     const chosen = covering[0];
 
     if (!chosen) {
@@ -334,7 +330,8 @@ export function SourceText({
           </h2>
         </div>
         <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-          {displaySources.length} {displaySources.length === 1 ? 'source' : 'sources'} ·{' '}
+          {displaySources.length}{' '}
+          {displaySources.length === 1 ? 'source' : 'sources'} ·{' '}
           {highlightCount} {highlightCount === 1 ? 'quote' : 'quotes'}
         </span>
       </div>
@@ -351,7 +348,9 @@ export function SourceText({
             items={items}
             selectedId={selectedId}
             onSelect={onSelect}
-            fallbackSourceId={source.id ?? displaySources[index]?.id ?? 'primary'}
+            fallbackSourceId={
+              source.id ?? displaySources[index]?.id ?? 'primary'
+            }
           />
         ))}
       </div>

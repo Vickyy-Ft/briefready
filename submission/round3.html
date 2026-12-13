@@ -95,8 +95,16 @@
         position: relative;
         background-color: var(--paper);
         background-image:
-          linear-gradient(to right, rgba(29, 28, 24, 0.055) 1px, transparent 1px),
-          linear-gradient(to bottom, rgba(29, 28, 24, 0.055) 1px, transparent 1px);
+          linear-gradient(
+            to right,
+            rgba(29, 28, 24, 0.055) 1px,
+            transparent 1px
+          ),
+          linear-gradient(
+            to bottom,
+            rgba(29, 28, 24, 0.055) 1px,
+            transparent 1px
+          );
         background-size: 7mm 7mm;
         border: 1px solid var(--line);
         border-radius: 12px;
@@ -438,8 +446,8 @@
         <div class="meta">
           <div><strong>Team</strong>F12</div>
           <div>
-            <strong>Members</strong>Vignesh K · Sivadharshan M · Vishnu Priya R ·
-            Harish S
+            <strong>Members</strong>Vignesh K · Sivadharshan M · Vishnu Priya R
+            · Harish S
           </div>
           <div><strong>Submitted by</strong>Vignesh K, Team Leader</div>
         </div>
@@ -487,22 +495,22 @@
 
       <h2>Round 3 in one paragraph</h2>
       <p>
-        Round 2 proved a rules-first single-request review. Round 3 turns it into
-        a complete pre-quote workspace: intake can combine a client email, call
-        notes and a requirements document; every conclusion stays tied to the
-        correct source; disagreements remain Unclear with both sides visible;
-        work is saved as local-first versions with diffs and restore; and the
-        freelancer can ask only the outstanding questions through a public,
-        expiring client portal. The product still works with AI off, never
-        invents a missing fact, and never sends the internal brief or source text
-        to the share store.
+        Round 2 proved a rules-first single-request review. Round 3 turns it
+        into a complete pre-quote workspace: intake can combine a client email,
+        call notes and a requirements document; every conclusion stays tied to
+        the correct source; disagreements remain Unclear with both sides
+        visible; work is saved as local-first versions with diffs and restore;
+        and the freelancer can ask only the outstanding questions through a
+        public, expiring client portal. The product still works with AI off,
+        never invents a missing fact, and never sends the internal brief or
+        source text to the share store.
       </p>
 
       <div class="callout warn">
         <strong>Round 3 commitments delivered.</strong> Client clarification
-        portal · local-first versioned workspace with diffs · multi-source intake
-        with cross-source conflict detection. All three are implemented, tested
-        and deployed.
+        portal · local-first versioned workspace with diffs · multi-source
+        intake with cross-source conflict detection. All three are implemented,
+        tested and deployed.
       </div>
 
       <h2>The journey</h2>
@@ -523,8 +531,8 @@
           <h3>Analyse and review</h3>
           <p>
             Confirmed, Unclear and Missing items come from deterministic rules.
-            Every quote is re-checked against its own source; missing fields stay
-            missing and conflicts keep both quotes and source labels.
+            Every quote is re-checked against its own source; missing fields
+            stay missing and conflicts keep both quotes and source labels.
           </p>
         </div>
       </div>
@@ -533,9 +541,9 @@
         <div>
           <h3>See what is settled</h3>
           <p>
-            Ten tracked decisions show settled, needs detail or missing, with the
-            next question. Decision coverage uses the same settlement predicate
-            as the checklist and questions.
+            Ten tracked decisions show settled, needs detail or missing, with
+            the next question. Decision coverage uses the same settlement
+            predicate as the checklist and questions.
           </p>
         </div>
       </div>
@@ -545,8 +553,8 @@
           <h3>Ask, compare and take it away</h3>
           <p>
             Create an expiring link containing selected questions only; the
-            client answers without an account. Compare local versions, restore an
-            earlier state, then copy, download or print the editable brief,
+            client answers without an account. Compare local versions, restore
+            an earlier state, then copy, download or print the editable brief,
             checklist and questions.
           </p>
         </div>
@@ -576,7 +584,8 @@
         <tr>
           <td>Cross-source conflicts</td>
           <td>
-            Value and polarity disagreements become Unclear items. The card shows
+            Value and polarity disagreements become Unclear items. The card
+            shows
             <strong>The other side</strong> with the second source label and
             quote; selecting either highlight opens the same conflict.
           </td>
@@ -601,8 +610,9 @@
           <td>Share infrastructure</td>
           <td>
             Same-origin serverless API, Zod validation, bounded payloads,
-            management-key hashing, per-IP rate limit, private Vercel Blob records
-            with a 1–7 day TTL and application-level expiry on every read.
+            management-key hashing, per-IP rate limit, private Vercel Blob
+            records with a 1–7 day TTL and application-level expiry on every
+            read.
           </td>
         </tr>
         <tr>
@@ -625,8 +635,8 @@
         <tr>
           <td>Quality</td>
           <td>
-            636 Vitest tests across 30 files, 7 Playwright journeys, axe WCAG 2.2
-            A/AA scans, strict TypeScript, ESLint, production build, CI and
+            664 Vitest tests across 30 files, 7 Playwright journeys, axe WCAG
+            2.2 A/AA scans, strict TypeScript, ESLint, production build, CI and
             security headers.
           </td>
         </tr>
@@ -637,15 +647,15 @@
         <div>
           <p>
             <span class="pill dark">Exact quotes</span>
-            Every Confirmed or Unclear quote carries a source ID and offsets. The
-            final gate checks
+            Every Confirmed or Unclear quote carries a source ID and offsets.
+            The final gate checks
             <code>source.text.slice(start, end) === quote.text</code> before
             display.
           </p>
           <p>
             <span class="pill dark">No invention</span>
-            The brief and checklist use Confirmed items only. Missing items never
-            carry a quote. Unresolved fields read exactly
+            The brief and checklist use Confirmed items only. Missing items
+            never carry a quote. Unresolved fields read exactly
             <code>To be confirmed</code>.
           </p>
         </div>
@@ -653,8 +663,8 @@
           <p>
             <span class="pill dark">Both sides</span>
             A cross-source contradiction stays Unclear. BriefReady never
-            auto-picks a winner; the user decides which side matters and asks the
-            client.
+            auto-picks a winner; the user decides which side matters and asks
+            the client.
           </p>
           <p>
             <span class="pill dark">Rules first</span>
@@ -679,10 +689,10 @@
     <section class="page">
       <h2>Multi-source evidence, one offset space per source</h2>
       <p>
-        The client email and discovery call below disagree on page count, budget,
-        deadline, platform and payments. BriefReady analyses each source
-        independently, then merges the results. A quote's offsets always refer to
-        its own source, never to a concatenated transcript.
+        The client email and discovery call below disagree on page count,
+        budget, deadline, platform and payments. BriefReady analyses each source
+        independently, then merges the results. A quote's offsets always refer
+        to its own source, never to a concatenated transcript.
       </p>
       <div class="shot-wrap">
         <img
@@ -725,7 +735,8 @@
         <code style="background: #2a2d29; color: #f7f2e7"
           >source.text.slice(quote.start, quote.end) === quote.text</code
         >
-        for every primary and related quote. Missing items carry no quote at all.
+        for every primary and related quote. Missing items carry no quote at
+        all.
       </div>
 
       <h2>Why this is harder than concatenating text</h2>
@@ -758,8 +769,8 @@
       <p>
         When two sources disagree on a tracked value or on polarity, the result
         is an Unclear item. The card keeps the primary quote and source label,
-        plus the related quote and its source label. The question asks which side
-        matters more; nothing is auto-resolved.
+        plus the related quote and its source label. The question asks which
+        side matters more; nothing is auto-resolved.
       </p>
       <div class="shot-wrap">
         <img
@@ -832,9 +843,9 @@
           alt="Workspace history drawer in the dark theme showing a saved version and a line diff"
         />
         <p class="caption">
-          The dark-theme history drawer: version count, save time, a short change
-          summary and a readable line diff. The workspace is explicitly local to
-          this browser.
+          The dark-theme history drawer: version count, save time, a short
+          change summary and a readable line diff. The workspace is explicitly
+          local to this browser.
         </p>
       </div>
 
@@ -878,15 +889,15 @@
         <tr>
           <td>Failure</td>
           <td>
-            Blocked or full storage shows a notice and leaves the current work on
-            screen. Retries are bounded.
+            Blocked or full storage shows a notice and leaves the current work
+            on screen. Retries are bounded.
           </td>
         </tr>
         <tr>
           <td>Erase</td>
           <td>
-            Erase-one or erase-everything requires a confirmation dialog. Erasing
-            everything also clears saved client-link management keys.
+            Erase-one or erase-everything requires a confirmation dialog.
+            Erasing everything also clears saved client-link management keys.
           </td>
         </tr>
       </table>
@@ -905,10 +916,11 @@
     <section class="page">
       <h2>Ask the client without sharing the brief</h2>
       <p>
-        The portal is a separate public route: <code>#/portal/&lt;token&gt;</code>.
-        It receives only the project title, optional message, selected question
-        text and link status. It never receives the internal brief, source text,
-        review items or AI suggestions.
+        The portal is a separate public route:
+        <code>#/portal/&lt;token&gt;</code>. It receives only the project title,
+        optional message, selected question text and link status. It never
+        receives the internal brief, source text, review items or AI
+        suggestions.
       </p>
       <div class="crop crop-top">
         <img
@@ -950,8 +962,9 @@
           <td>Store</td>
           <td>
             One private JSON record per link in the connected Vercel Blob store,
-            capped at 15,000 bytes. The record holds only project title, optional
-            message, selected questions, answers, timestamps and status.
+            capped at 15,000 bytes. The record holds only project title,
+            optional message, selected questions, answers, timestamps and
+            status.
           </td>
         </tr>
         <tr>
@@ -974,16 +987,16 @@
           <td>Client answers</td>
           <td>
             Untrusted text. Imported answers are treated as a client reply and
-            re-analysed; they can remain Unclear or Missing. The product does not
-            force them into the brief.
+            re-analysed; they can remain Unclear or Missing. The product does
+            not force them into the brief.
           </td>
         </tr>
       </table>
 
       <div class="callout warn">
         <strong>What the client cannot see:</strong> the brief, source text,
-        review cards, question priorities, other links, the management key or any
-        workspace history.
+        review cards, question priorities, other links, the management key or
+        any workspace history.
       </div>
       <div class="footer">
         <span>BriefReady · Round 3</span>
@@ -1000,7 +1013,9 @@
         <div class="flow-arrow">→</div>
         <div class="flow-box"><strong>Evidence</strong>Quotes + conflicts</div>
         <div class="flow-arrow">→</div>
-        <div class="flow-box"><strong>Outputs</strong>Brief / checklist / questions</div>
+        <div class="flow-box">
+          <strong>Outputs</strong>Brief / checklist / questions
+        </div>
         <div class="flow-arrow">→</div>
         <div class="flow-box"><strong>Local</strong>Workspace versions</div>
       </div>
@@ -1041,8 +1056,9 @@
         <tr>
           <td>Local state</td>
           <td>
-            <code>localStorage</code> under a versioned key. Storage failures are
-            caught; the user sees a notice rather than losing the visible state.
+            <code>localStorage</code> under a versioned key. Storage failures
+            are caught; the user sees a notice rather than losing the visible
+            state.
           </td>
         </tr>
         <tr>
@@ -1056,9 +1072,9 @@
         <tr>
           <td>Share store</td>
           <td>
-            Private Vercel Blob with <code>ttlDays</code> 1–7, overwrite in place,
-            no CDN cache and an 8-second abort. A missing store fails closed on
-            Vercel; local development uses memory.
+            Private Vercel Blob with <code>ttlDays</code> 1–7, overwrite in
+            place, no CDN cache and an 8-second abort. A missing store fails
+            closed on Vercel; local development uses memory.
           </td>
         </tr>
         <tr>
@@ -1075,15 +1091,22 @@
       <div class="two-col">
         <div>
           <ul class="tight">
-            <li>No accounts, analytics, cookies or third-party browser assets.</li>
-            <li>Source text stays in the browser unless AI assist is enabled.</li>
+            <li>
+              No accounts, analytics, cookies or third-party browser assets.
+            </li>
+            <li>
+              Source text stays in the browser unless AI assist is enabled.
+            </li>
             <li>Workspace data is local, visible and erasable.</li>
             <li>Client links store no brief, source text or review items.</li>
           </ul>
         </div>
         <div>
           <ul class="tight">
-            <li>Strict CSP, HSTS and security headers from <code>vercel.json</code>.</li>
+            <li>
+              Strict CSP, HSTS and security headers from
+              <code>vercel.json</code>.
+            </li>
             <li>Same-origin POST checks on AI and share mutations.</li>
             <li>Share token in the URL fragment; no referrer leakage.</li>
             <li>No API key or share secret is shipped to the browser.</li>
@@ -1091,9 +1114,10 @@
         </div>
       </div>
       <div class="callout">
-        <strong>Failure is visible, not silent.</strong> Missing AI configuration,
-        provider errors, unavailable storage, expired links and revoked links all
-        produce explicit states while the rules-only product keeps working.
+        <strong>Failure is visible, not silent.</strong> Missing AI
+        configuration, provider errors, unavailable storage, expired links and
+        revoked links all produce explicit states while the rules-only product
+        keeps working.
       </div>
       <div class="footer">
         <span>BriefReady · Round 3</span>
@@ -1104,10 +1128,10 @@
     <section class="page">
       <h2>The Sentinel interface, in both themes</h2>
       <p>
-        The supplied palette was applied across intake, review, brief, checklist,
-        questions, workspace history, share management and the public portal:
-        warm paper, ink, yellow highlights, red unresolved marks and green
-        confirmed states. Inter, IBM Plex Mono and Source Serif 4 are
+        The supplied palette was applied across intake, review, brief,
+        checklist, questions, workspace history, share management and the public
+        portal: warm paper, ink, yellow highlights, red unresolved marks and
+        green confirmed states. Inter, IBM Plex Mono and Source Serif 4 are
         self-hosted.
       </p>
       <div class="shot-grid">
@@ -1149,8 +1173,12 @@
           <ul class="tight">
             <li>One clear primary action: Analyse.</li>
             <li>Examples label what they demonstrate, not just a topic.</li>
-            <li>Empty, error and in-flight states are written in plain language.</li>
-            <li>Review, Brief, Checklist and Questions remain one tab stop apart.</li>
+            <li>
+              Empty, error and in-flight states are written in plain language.
+            </li>
+            <li>
+              Review, Brief, Checklist and Questions remain one tab stop apart.
+            </li>
             <li>Skip link and arrow/Home/End tab navigation are supported.</li>
             <li>Every label and control is keyboard reachable.</li>
           </ul>
@@ -1177,7 +1205,7 @@
         </tr>
         <tr>
           <td><code>npm test</code></td>
-          <td><strong>636 tests passed</strong> across 30 files.</td>
+          <td><strong>664 tests passed</strong> across 30 files.</td>
         </tr>
         <tr>
           <td><code>npm run test:e2e</code></td>
@@ -1186,7 +1214,8 @@
         <tr>
           <td>Engine coverage</td>
           <td>
-            97.4% statements · 86.34% branches · 98.96% functions · 97.4% lines.
+            97.13% statements · 86.33% branches · 99.06% functions · 97.13%
+            lines.
           </td>
         </tr>
         <tr>
@@ -1196,17 +1225,17 @@
         <tr>
           <td>Production API</td>
           <td>
-            Create 201, public read 200, answer 200, managed read 200, revoke 200,
-            public read after revoke 410 with the terminal state — all against the
-            deployed private Blob store.
+            Create 201, public read 200, answer 200, managed read 200, revoke
+            200, public read after revoke 410 with the terminal state — all
+            against the deployed private Blob store.
           </td>
         </tr>
         <tr>
           <td>Production UI</td>
           <td>
             Clean-context browser journey: create link, question-only portal,
-            answer, refresh, apply, revoke and withdrawn state; no console or page
-            errors.
+            answer, refresh, apply, revoke and withdrawn state; no console or
+            page errors.
           </td>
         </tr>
         <tr>
@@ -1227,13 +1256,27 @@
 
       <h2>What the seven journeys cover</h2>
       <ol class="tight">
-        <li>Full paste-to-copy flow, including quote selection, brief edit, checklist add, reply update and download.</li>
-        <li>Example gallery and decision coverage, from 2 of 10 to 10 of 10 settled.</li>
-        <li>Cross-source evidence: both source panels and both sides of a budget conflict.</li>
+        <li>
+          Full paste-to-copy flow, including quote selection, brief edit,
+          checklist add, reply update and download.
+        </li>
+        <li>
+          Example gallery and decision coverage, from 2 of 10 to 10 of 10
+          settled.
+        </li>
+        <li>
+          Cross-source evidence: both source panels and both sides of a budget
+          conflict.
+        </li>
         <li>Workspace persistence across refresh and confirmed erase.</li>
-        <li>Complete client link: create, portal answer, manager refresh, apply, revoke and terminal state.</li>
+        <li>
+          Complete client link: create, portal answer, manager refresh, apply,
+          revoke and terminal state.
+        </li>
         <li>Keyboard-only analyse and tab flow with no pointer input.</li>
-        <li>Axe WCAG 2.2 A/AA scan on the initial, review and questions screens.</li>
+        <li>
+          Axe WCAG 2.2 A/AA scan on the initial, review and questions screens.
+        </li>
       </ol>
 
       <h2>Reliability and limitations</h2>
@@ -1241,23 +1284,36 @@
         <div>
           <h3>Tested failure paths</h3>
           <ul class="tight">
-            <li>Empty, whitespace-only and over-limit input are rejected inline.</li>
-            <li>Repeated actions disable controls and never show false success.</li>
+            <li>
+              Empty, whitespace-only and over-limit input are rejected inline.
+            </li>
+            <li>
+              Repeated actions disable controls and never show false success.
+            </li>
             <li>Failed share requests keep the form usable.</li>
             <li>Blocked or full local storage leaves the screen intact.</li>
             <li>Expired, revoked and unknown tokens each get a clear state.</li>
-            <li>A second reply replaces the reply box rather than accumulating.</li>
+            <li>
+              A second reply replaces the reply box rather than accumulating.
+            </li>
           </ul>
         </div>
         <div>
           <h3>Honest limits</h3>
           <ul class="tight">
-            <li>English-only heuristic extraction; unusual phrasing can be missed.</li>
-            <li>Conflict detection covers common values and polarity, not everything.</li>
+            <li>
+              English-only heuristic extraction; unusual phrasing can be missed.
+            </li>
+            <li>
+              Conflict detection covers common values and polarity, not
+              everything.
+            </li>
             <li>History is browser-local and not synced across devices.</li>
             <li>Client links depend on the configured Blob store.</li>
             <li>Share rate limits are best-effort per serverless instance.</li>
-            <li>No structured external user testing was collected in Round 3.</li>
+            <li>
+              No structured external user testing was collected in Round 3.
+            </li>
           </ul>
         </div>
       </div>
@@ -1298,8 +1354,8 @@
         <tr>
           <td>Paste a client reply</td>
           <td>
-            Public question-only portal with expiring links, answer import, apply
-            and revoke.
+            Public question-only portal with expiring links, answer import,
+            apply and revoke.
           </td>
         </tr>
         <tr>
@@ -1312,17 +1368,17 @@
         <tr>
           <td>512 tests / 22 files</td>
           <td>
-            636 tests / 30 files, 7 Playwright journeys and a production share API
-            smoke check.
+            664 tests / 30 files, 7 Playwright journeys and a production share
+            API smoke check.
           </td>
         </tr>
       </table>
 
       <h2>Roadmap</h2>
       <p class="small">
-        These are realistic next steps, not commitments. Every item preserves the
-        core guardrails: exact quotes, no invented facts, no silent storage, no
-        analytics, AI off by default and explicit control over sharing.
+        These are realistic next steps, not commitments. Every item preserves
+        the core guardrails: exact quotes, no invented facts, no silent storage,
+        no analytics, AI off by default and explicit control over sharing.
       </p>
       <div class="two-col">
         <div>
@@ -1353,13 +1409,13 @@
         The public flow needs only GitHub for the repository and Vercel for
         hosting, serverless functions and the private Blob share store. Groq is
         optional for AI assist and is configured with a server-side key. No
-        database, account system, email service, analytics service or paid design
-        tool is required for the judged flow.
+        database, account system, email service, analytics service or paid
+        design tool is required for the judged flow.
       </p>
       <p>
         No structured external user testing was collected in Round 3. The team
-        tested the deployed journeys internally; no feedback or metrics have been
-        invented.
+        tested the deployed journeys internally; no feedback or metrics have
+        been invented.
       </p>
 
       <div class="callout warn">

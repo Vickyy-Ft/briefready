@@ -8,6 +8,7 @@ import {
 } from '../sources';
 import { analyze } from '../analyze';
 import { verifyQuote } from '../verify';
+import { getDecisionCoverage } from '../../lib/coverage';
 import type { Item, SourceInput } from '../types';
 
 const EMAIL: SourceInput = {
@@ -144,16 +145,56 @@ describe('analyzeSources', () => {
   it('lets the latest reply supersede older conflicting confirmed values', () => {
     const analysis = analyzeSources([EMAIL, CALL, REPLY]);
     const cross = crossConflicts(analysis.items);
-    expect(
-      cross.some((item) => item.decisionKey === 'budget'),
-    ).toBe(false);
+    expect(cross.some((item) => item.decisionKey === 'budget')).toBe(false);
     const budgets = analysis.items.filter(
-      (item) =>
-        item.label === 'confirmed' && item.decisionKey === 'budget',
+      (item) => item.label === 'confirmed' && item.decisionKey === 'budget',
     );
     expect(budgets).toHaveLength(1);
     expect(budgets[0]?.sourceId).toBe('reply');
     expect(budgets[0]?.resolvedByReply).toBe(true);
+  });
+
+  it('keeps unrelated feature questions when a reply answers one feature', () => {
+    const first: SourceInput = {
+      id: 'first',
+      label: 'Client email',
+      kind: 'email',
+      text: 'Build a website. Maybe login.',
+    };
+    const second: SourceInput = {
+      id: 'second',
+      label: 'Call notes',
+      kind: 'call',
+      text: 'Build a website. Maybe online payments.',
+    };
+    const reply: SourceInput = {
+      id: 'reply',
+      label: 'Client reply',
+      kind: 'reply',
+      text: 'Please include login.',
+    };
+
+    const analysis = analyzeSources([first, second, reply]);
+    expect(
+      analysis.items.some(
+        (item) =>
+          item.label === 'unclear' &&
+          /online payments/i.test(item.quote?.text ?? ''),
+      ),
+    ).toBe(true);
+    expect(
+      analysis.items.some(
+        (item) => item.label === 'unclear' && item.title === 'Login',
+      ),
+    ).toBe(false);
+    expect(
+      analysis.items.some(
+        (item) =>
+          item.label === 'confirmed' &&
+          item.title === 'Login' &&
+          item.sourceId === 'reply',
+      ),
+    ).toBe(true);
   });
 
   it('keeps every quote valid against the source it names', () => {
@@ -175,10 +216,148 @@ describe('analyzeSources', () => {
     expect(analysis.brief).toContain('To be confirmed');
   });
 
+  it('never reports a conflicting decision as settled or as a confirmed fact', () => {
+    const analysis = analyzeSources([EMAIL, CALL]);
+    const filled = analysis.brief.split('## Needs clarification')[0] ?? '';
+    const coverage = getDecisionCoverage(analysis.items);
+
+    for (const key of [
+      'budget',
+      'deadline',
+      'pages_screens',
+      'platform_tech',
+    ] as const) {
+      expect(
+        analysis.items.some(
+          (item) => item.label === 'confirmed' && item.decisionKey === key,
+        ),
+        `${key} should still have evidence`,
+      ).toBe(true);
+      expect(coverage.find((row) => row.key === key)?.status).toBe('unclear');
+    }
+
+    expect(filled).not.toContain('₹80,000');
+    expect(filled).not.toContain('₹1,20,000');
+    expect(filled).not.toContain('5-page');
+    expect(filled).not.toContain('8-page');
+    expect(filled).not.toContain('15 March');
+    expect(filled).not.toContain('15 April');
+    expect(filled).not.toContain('WordPress');
+    expect(filled).not.toContain('Shopify');
+
+    expect(analysis.checklist.map((row) => row.text)).toEqual(
+      expect.arrayContaining([
+        'Budget: To be confirmed',
+        'Deadline: To be confirmed',
+        'Pages and screens: To be confirmed',
+        'Platform: To be confirmed',
+        'Features: To be confirmed',
+      ]),
+    );
+    expect(
+      analysis.checklist.some(
+        (row) =>
+          row.confirmed &&
+          /₹80,000|₹1,20,000|15 March|15 April|WordPress|Shopify/.test(
+            row.text,
+          ),
+      ),
+    ).toBe(false);
+    expect(analysis.brief).toContain('Budget conflict');
+  });
+
+  it('treats the same number in different currencies as a conflict', () => {
+    const dollars: SourceInput = {
+      id: 'dollars',
+      label: 'Dollar quote',
+      kind: 'email',
+      text: 'Budget is $5,000.',
+    };
+    const rupees: SourceInput = {
+      id: 'rupees',
+      label: 'Rupee quote',
+      kind: 'email',
+      text: 'Budget is ₹5,000.',
+    };
+
+    const conflicts = crossConflicts(analyzeSources([dollars, rupees]).items);
+    const budget = conflicts.find((item) => item.decisionKey === 'budget');
+    expect(budget).toBeDefined();
+    expect(budget?.reason).toContain('$5,000');
+    expect(budget?.reason).toContain('₹5,000');
+  });
+
+  it('does not treat a missing year as a different deadline', () => {
+    const shortDate: SourceInput = {
+      id: 'short-date',
+      label: 'First note',
+      kind: 'email',
+      text: 'Launch by 15 March.',
+    };
+    const longDate: SourceInput = {
+      id: 'long-date',
+      label: 'Second note',
+      kind: 'email',
+      text: 'Launch by 15 March 2027.',
+    };
+
+    const conflicts = crossConflicts(
+      analyzeSources([shortDate, longDate]).items,
+    );
+    expect(conflicts.some((item) => item.decisionKey === 'deadline')).toBe(
+      false,
+    );
+  });
+
+  it('compares every stated value in a source, not just the first', () => {
+    const first: SourceInput = {
+      id: 'first',
+      label: 'First note',
+      kind: 'email',
+      text: 'The budget is ₹80,000. A later budget is ₹1,20,000.',
+    };
+    const second: SourceInput = {
+      id: 'second',
+      label: 'Second note',
+      kind: 'email',
+      text: 'The budget is ₹80,000.',
+    };
+
+    const conflicts = crossConflicts(analyzeSources([first, second]).items);
+    expect(conflicts.some((item) => item.decisionKey === 'budget')).toBe(true);
+  });
+
+  it('attributes a polarity conflict to the source that asked for it', () => {
+    const negative: SourceInput = {
+      id: 'negative',
+      label: 'Call notes',
+      kind: 'call',
+      text: 'No online payments.',
+    };
+    const positive: SourceInput = {
+      id: 'positive',
+      label: 'Client email',
+      kind: 'email',
+      text: 'Accept UPI and cards.',
+    };
+
+    const conflict = analyzeSources([negative, positive]).items.find(
+      (item) => item.category === 'conflict' && item.decisionKey === 'features',
+    );
+    expect(conflict?.reason).toContain(
+      'Client email asks for online payments, while Call notes rules it out.',
+    );
+  });
+
   it('does not flag an agreed budget written in different formats', () => {
     const items = detectCrossSourceConflicts([
       {
-        source: { id: 'a', label: 'A', kind: 'email', text: 'Budget is ₹80,000.' },
+        source: {
+          id: 'a',
+          label: 'A',
+          kind: 'email',
+          text: 'Budget is ₹80,000.',
+        },
         items: [
           {
             id: 'a:budget',

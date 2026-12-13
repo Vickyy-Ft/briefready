@@ -131,7 +131,9 @@ test('attributes quotes to sources and shows both sides of a contradiction', asy
   await expect(page.getByLabel('Client email text')).toHaveValue(
     /5-page website/,
   );
-  await expect(page.getByLabel('Discovery call text')).toHaveValue(/8-page site/);
+  await expect(page.getByLabel('Discovery call text')).toHaveValue(
+    /8-page site/,
+  );
 
   await page.getByRole('button', { name: 'Analyse' }).click();
 
@@ -187,13 +189,9 @@ test('keeps a workspace across a refresh and erases it on request', async ({
     page.getByRole('alertdialog', { name: 'Confirm erase' }),
   ).toContainText('Erase every local workspace');
 
-  await page
-    .getByRole('button', { name: 'Yes, erase permanently' })
-    .click();
+  await page.getByRole('button', { name: 'Yes, erase permanently' }).click();
 
-  await expect(
-    page.getByRole('button', { name: 'History' }),
-  ).not.toBeVisible();
+  await expect(page.getByRole('button', { name: 'History' })).not.toBeVisible();
   await expect(page.getByText('2 of 10 settled')).not.toBeVisible();
   await expect(
     page.getByText(/All local workspaces and saved link keys erased/),
@@ -222,10 +220,7 @@ test('shares only questions and applies the client answers', async ({
   await page.getByRole('button', { name: 'Create client link' }).click();
 
   await expect(page.getByText(/Link created · expires/)).toBeVisible();
-  const portalUrl = await page
-    .locator('p.link-created')
-    .first()
-    .innerText();
+  const portalUrl = await page.locator('p.link-created').first().innerText();
   expect(portalUrl).toContain('#/portal/');
 
   const portal = await context.newPage();
@@ -234,7 +229,9 @@ test('shares only questions and applies the client answers', async ({
   await expect(
     portal.getByRole('heading', { name: /A few details before/ }),
   ).toBeVisible();
-  await expect(portal.getByText('Project · Bakery clarification')).toBeVisible();
+  await expect(
+    portal.getByText('Project · Bakery clarification'),
+  ).toBeVisible();
   await expect(portal.getByText('Build a modern website quickly')).toHaveCount(
     0,
   );
