@@ -19,12 +19,14 @@ function formatDate(value: string): string {
 function Brand() {
   return (
     <div className="flex items-center gap-3">
-      <span
+      <img
+        src="/briefready-logo.jpg"
+        alt=""
         aria-hidden="true"
-        className="grid h-10 w-10 place-items-center rounded-[6px] border-[1.5px] border-ink bg-ink font-mono text-[13px] font-semibold tracking-widest text-paper"
-      >
-        BR
-      </span>
+        width={40}
+        height={40}
+        className="h-10 w-10 rounded-[6px] border-[1.5px] border-ink bg-paper-2 object-cover"
+      />
       <div>
         <p className="font-display text-lg font-semibold leading-tight tracking-tight text-ink">
           BriefReady

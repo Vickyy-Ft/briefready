@@ -914,7 +914,7 @@ export default function App() {
                 aria-hidden="true"
                 width={44}
                 height={44}
-                className="h-11 w-11 rounded-[6px] border-[1.5px] border-ink bg-ink object-cover"
+                className="h-11 w-11 rounded-[6px] border-[1.5px] border-ink bg-paper-2 object-cover"
               />
               <div>
                 <p className="font-sans text-xl font-semibold leading-none tracking-[-0.03em] text-ink">

@@ -64,6 +64,10 @@ describe('ClientPortal', () => {
         name: /A few details before we start/i,
       }),
     ).toBeInTheDocument();
+    const logo = document.querySelector('img[src="/briefready-logo.jpg"]');
+    expect(logo).toHaveAttribute('width', '40');
+    expect(logo).toHaveAttribute('height', '40');
+    expect(logo).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByText('Project · Bakery site')).toBeInTheDocument();
     expect(
       screen.getByText('These are the points we need to confirm.'),
