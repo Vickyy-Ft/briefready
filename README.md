@@ -1,3 +1,7 @@
+<p>
+  <img src="public/briefready-logo.jpg" alt="BriefReady logo" width="72" height="72" />
+</p>
+
 # BriefReady
 
 **Live demo:** [briefready-self.vercel.app](https://briefready-self.vercel.app) · **Source:** [github.com/Vickyy-Ft/briefready](https://github.com/Vickyy-Ft/briefready)
