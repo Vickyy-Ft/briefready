@@ -248,6 +248,6 @@ Built by **Team F12** for CodeAstra India 2026:
 - **Vignesh K** — Team Leader (product scope, rules-engine architecture, integration, deterministic prompt exporter, QA and release)
 - **Sivadharshan M** — Frontend / UI (responsive design, Sentinel themes, accessibility, client portal, prompt UI and export)
 - **Vishnu Priya R** — Testing / QA (rules edge cases, quote verification, multi-source fixtures, prompt tests and docs)
-- **Harish S** — Backend / Serverless AI (same-origin APIs, share store, validation, security headers and deployment)
+- **Harish S** — Backend (same-origin APIs, share store, validation, security headers and deployment)
 
 See [docs/CONTRIBUTIONS.md](docs/CONTRIBUTIONS.md) for ownership details.
