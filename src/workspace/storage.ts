@@ -13,6 +13,8 @@ export interface WorkspaceState {
   questions: Question[];
   showSourceQuotes: boolean;
   reply: string;
+  /** Optional so workspaces saved before the prompt exporter still load. */
+  buildGoal?: string;
 }
 
 export interface WorkspaceVersion {
@@ -45,6 +47,7 @@ export function emptyState(): WorkspaceState {
     questions: [],
     showSourceQuotes: false,
     reply: '',
+    buildGoal: '',
   };
 }
 
@@ -78,7 +81,8 @@ function validState(value: unknown): value is WorkspaceState {
     Array.isArray(state.checklist) &&
     Array.isArray(state.questions) &&
     typeof state.showSourceQuotes === 'boolean' &&
-    typeof state.reply === 'string'
+    typeof state.reply === 'string' &&
+    (state.buildGoal === undefined || typeof state.buildGoal === 'string')
   );
 }
 
@@ -265,6 +269,7 @@ function sameContent(left: WorkspaceState, right: WorkspaceState): boolean {
     left.brief === right.brief &&
     left.showSourceQuotes === right.showSourceQuotes &&
     left.reply === right.reply &&
+    (left.buildGoal ?? '') === (right.buildGoal ?? '') &&
     JSON.stringify(left.sources) === JSON.stringify(right.sources) &&
     JSON.stringify(left.analysis) === JSON.stringify(right.analysis) &&
     JSON.stringify(left.checklist) === JSON.stringify(right.checklist) &&

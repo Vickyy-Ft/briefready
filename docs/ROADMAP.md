@@ -30,6 +30,12 @@ All three Round 3 commitments are implemented and tested. They are documented he
 
 **Evidence:** multi-source engine suite, source-panel and card tests, an app-level conflict test and a Playwright contradiction journey.
 
+### Additional shipped in Round 3
+
+**Coding-agent prompt exporter:** the Prompt tab turns the reviewed brief and a stated build goal into a copyable/downloadable Markdown task. It is deterministic, uses no model or external API, lists only Confirmed requirements and keeps unresolved decisions, conflicts and questions in a separate "do not guess" section. The build goal is saved with the local workspace. **Evidence:** `src/lib/prompt.test.ts` covers Confirmed-only output, unresolved separation, determinism, empty goals, duplicate suppression and the goal cap; app tests cover copy/download/persistence; a Playwright journey covers the full flow.
+
+**Brand mark:** the supplied logo is used in the app header and as the favicon and touch icon, with a visible border in both themes. It is branding, not one of the three substantive Round 3 improvements.
+
 ## Near term
 
 | Item                                        | Why it matters                                                       | Approach and constraints                                                                                                               |

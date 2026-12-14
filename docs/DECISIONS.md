@@ -224,3 +224,13 @@ These corrections came from the second reliability review. Each has a regression
 8. **Edited work survives re-analysis.** Analysing changed source text keeps edited outputs and marks them for reset instead of silently replacing them. A debounced draft is tied to the workspace that scheduled it and is flushed before restoring, switching or creating a workspace, and a maximum portal reply fits the reply box.
 9. **Workspace and export gaps are closed.** Failed saves and damaged-store notices appear outside the hidden history drawer, version restore buttons and diff lines have screen-reader labels, and the existing combined export is exposed as Everything (.md/.txt).
 10. **AI cannot settle decisions or mis-place quotes.** Offsets use word-boundary-aware matching with successive occurrences for repeated quotes, the provider output budget is 4,000 tokens, and AI-only decisions, conflicts and hedged/negative quotes are Unclear.
+
+## 27. The coding-agent prompt is deterministic and client-side
+
+**Decision:** Build the coding-agent prompt with a pure TypeScript function, not a model call. It includes the user's build goal, only Confirmed and non-conflicted requirements with stable `R1…Rn` IDs, the checklist state, and a separate unresolved section for open decisions, conflicts and questions. The build goal is capped at 1,000 characters and saved with the workspace. Copy and Download use the same generated string.
+
+**Why:** A prompt generator that asks another model to summarise the brief can quietly add requirements or choose a side in a conflict, which would undermine the product's central guarantee. A deterministic exporter is reproducible, testable, works offline and adds no API key or privacy surface.
+
+**Trade-off:** The prompt cannot do creative planning or infer missing scope. It is deliberately a handoff of the reviewed brief, and the agent is told to ask about anything unresolved. The user still reviews the prompt before pasting it into OpenCode, Antigravity or another tool.
+
+**Alternative considered:** Reuse the optional AI endpoint to draft the prompt. Rejected because it would make a core Round 3 feature depend on configuration, send the brief to a provider and weaken the no-invention rule.

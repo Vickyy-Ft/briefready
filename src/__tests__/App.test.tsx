@@ -74,6 +74,15 @@ describe('BriefReady app', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('shows the BriefReady logo in the header', () => {
+    render(<App />);
+
+    const logo = document.querySelector('img[src="/briefready-logo.jpg"]');
+    expect(logo).toHaveAttribute('width', '44');
+    expect(logo).toHaveAttribute('height', '44');
+    expect(logo).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('loads the example, analyses it and shows the expected counts', async () => {
     const { user } = setupUser();
     render(<App />);
@@ -638,7 +647,7 @@ describe('BriefReady app', () => {
     expect(screen.getByRole('tab', { name: 'Brief' })).toHaveFocus();
 
     await user.keyboard('{End}');
-    expect(screen.getByRole('tab', { name: 'Questions' })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: 'Prompt' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -673,7 +682,7 @@ describe('BriefReady app', () => {
     });
     expect(sourcePanel.querySelector('img')).toBeNull();
     expect(sourcePanel.textContent).toContain(markup);
-    expect(document.querySelector('img')).toBeNull();
+    expect(document.querySelector('main img')).toBeNull();
 
     const card = screen.getByText('Website').closest('li');
     expect(card).not.toBeNull();
@@ -775,6 +784,91 @@ describe('BriefReady app', () => {
     expect(
       screen.getByRole('button', { name: 'Reset to generated' }),
     ).toBeInTheDocument();
+  });
+
+  it('builds and copies a coding-agent prompt from the reviewed brief', async () => {
+    const { user, writeText } = setupUser();
+    render(<App />);
+    analyseExample();
+
+    await user.click(screen.getByRole('tab', { name: 'Prompt' }));
+    expect(screen.getByRole('button', { name: 'Copy prompt' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Download prompt (.md)' }),
+    ).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText('What do you want to build?'), {
+      target: { value: 'Build the confirmed website only.' },
+    });
+
+    const preview = screen.getByLabelText('Generated coding-agent prompt');
+    expect(preview).toHaveTextContent('## Build goal');
+    expect(preview).toHaveTextContent('Build the confirmed website only.');
+    expect(preview).toHaveTextContent('## Confirmed requirements');
+    expect(preview).toHaveTextContent('Do not invent requirements');
+
+    await user.click(screen.getByRole('button', { name: 'Copy prompt' }));
+    expect(writeText).toHaveBeenCalledWith(preview.textContent);
+    expect(screen.getByText('Copied.')).toBeInTheDocument();
+  });
+
+  it('downloads the coding-agent prompt as Markdown', async () => {
+    const { user } = setupUser();
+    const createObjectURL = vi.fn(() => 'blob:prompt');
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: createObjectURL,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: revokeObjectURL,
+    });
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+
+    render(<App />);
+    analyseExample();
+    await user.click(screen.getByRole('tab', { name: 'Prompt' }));
+    fireEvent.change(screen.getByLabelText('What do you want to build?'), {
+      target: { value: 'Build the confirmed website only.' },
+    });
+    await user.click(
+      screen.getByRole('button', { name: 'Download prompt (.md)' }),
+    );
+
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:prompt');
+    expect(screen.getByText(/Prompt downloaded\./)).toBeInTheDocument();
+  });
+
+  it('keeps the build goal in the workspace after a refresh', async () => {
+    const first = render(<App />);
+    fireEvent.change(screen.getByLabelText('Client request'), {
+      target: { value: EXAMPLE },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Analyse' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Prompt' }));
+    fireEvent.change(screen.getByLabelText('What do you want to build?'), {
+      target: { value: 'Build only the confirmed pages.' },
+    });
+    fireEvent(window, new Event('pagehide'));
+
+    first.unmount();
+    render(<App />);
+
+    expect(
+      screen.getByText('1 Confirmed, 2 Unclear, 8 Missing'),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Prompt' }));
+    expect(screen.getByLabelText('What do you want to build?')).toHaveValue(
+      'Build only the confirmed pages.',
+    );
+    expect(
+      screen.getByLabelText('Generated coding-agent prompt'),
+    ).toHaveTextContent('Build only the confirmed pages.');
   });
 
   it('shows a damaged-store notice even before a workspace exists', () => {

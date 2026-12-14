@@ -28,6 +28,18 @@ If AI assist is enabled and the user selects Analyse:
 
 AI assist is limited to one non-empty source so the request/response stays attributable. The UI shows AI suggestions with an "AI-suggested" badge. Turning AI off at any time cancels the app's acceptance of an in-flight result and no further AI request is made until the user analyses again.
 
+### Coding-agent prompt
+
+The Prompt tab turns the reviewed brief and the user's build goal into a Markdown task for a coding agent. It is built by a pure client-side function:
+
+- no model or external API is called, and the brief or source text is not sent anywhere;
+- only Confirmed, verified and non-conflicted items become requirements;
+- unresolved decisions, conflicts and questions are listed separately and the agent is told to ask about them rather than guess;
+- the build goal is capped at 1,000 characters and saved with the local workspace;
+- the user copies or downloads the same string that is previewed, and is told to review it before use.
+
+The exporter is a drafting aid, not an autonomous planner. The agent's output still needs human review.
+
 ### Client clarification links
 
 Client links are opt-in per share and contain only ticked questions:
@@ -74,6 +86,7 @@ BriefReady is designed to support a human decision, not replace it.
 - Conflicts are surfaced as questions ("which matters more?") rather than resolved by guessing.
 - AI items are visibly marked and cannot remove, relabel or overwrite a rules item; a decision-bearing, conflict or hedged/negative suggestion stays Unclear. Any AI failure leaves the rules result in place.
 - Client answers are imported as reply text and pass through the same rules pipeline; they are never trusted as settled facts by themselves.
+- The coding-agent prompt contains only Confirmed requirements and keeps unresolved items in a separate "do not guess" section; the user reviews it before pasting it into an agent.
 - Nothing is auto-sent to a client. Creating a link requires an explicit action, and no output is presented as a contract or quotation.
 
 The team should treat generated text as a first draft, check the source request, and decide what to send.

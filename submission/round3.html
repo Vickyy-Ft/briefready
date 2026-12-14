@@ -55,7 +55,7 @@
         font-family: Georgia, 'Times New Roman', serif;
       }
       h1 {
-        font-size: 36pt;
+        font-size: 33pt;
         letter-spacing: -0.045em;
         line-height: 0.94;
       }
@@ -108,8 +108,8 @@
         background-size: 7mm 7mm;
         border: 1px solid var(--line);
         border-radius: 12px;
-        padding: 18px 24px 16px 32px;
-        margin-bottom: 10px;
+        padding: 14px 22px 12px 30px;
+        margin-bottom: 8px;
       }
       .cover::before {
         content: '';
@@ -120,6 +120,20 @@
         height: 52mm;
         background: var(--yellow);
         border-radius: 12px 0 0 0;
+      }
+      .cover-logo {
+        position: absolute;
+        top: 15px;
+        right: 22px;
+        width: 21mm;
+        height: 21mm;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 1px solid var(--ink);
+        box-shadow: 0 2px 0 rgba(29, 28, 24, 0.18);
+      }
+      .cover .eyebrow {
+        padding-right: 27mm;
       }
       .eyebrow {
         font-size: 8pt;
@@ -149,8 +163,8 @@
       .meta {
         display: flex;
         gap: 18px;
-        margin-top: 10px;
-        padding-top: 8px;
+        margin-top: 7px;
+        padding-top: 6px;
         border-top: 1px solid var(--line);
         font-size: 8.8pt;
       }
@@ -166,8 +180,8 @@
         margin-bottom: 2px;
       }
       .links {
-        margin-top: 8px;
-        padding: 7px 10px;
+        margin-top: 6px;
+        padding: 6px 10px;
         background: #fff;
         border: 1px solid var(--line);
         border-radius: 7px;
@@ -428,11 +442,28 @@
       .crop-bottom img {
         margin-top: -118mm;
       }
+      .prompt-excerpt {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 7px 9px;
+        font-family: 'Cascadia Code', Consolas, monospace;
+        font-size: 7.1pt;
+        line-height: 1.32;
+        white-space: pre-wrap;
+        margin: 3px 0 8px;
+        break-inside: avoid;
+      }
     </style>
   </head>
   <body>
     <section class="page">
       <div class="cover">
+        <img
+          class="cover-logo"
+          src="../public/briefready-logo.jpg"
+          alt="BriefReady logo"
+        />
         <p class="eyebrow">
           CodeAstra India 2026 · Round 3 Final Submission
           <span class="f12">TEAM F12</span>
@@ -440,8 +471,9 @@
         <h1>BriefReady</h1>
         <p class="tagline">
           Messy multi-source client intake becomes an
-          <mark>evidence-backed draft brief</mark>, a delivery checklist and the
-          questions that must be answered before a freelancer quotes.
+          <mark>evidence-backed draft brief</mark>, a delivery checklist, the
+          questions to ask before quoting, and a deterministic coding-agent
+          prompt.
         </p>
         <div class="meta">
           <div><strong>Team</strong>F12</div>
@@ -449,7 +481,7 @@
             <strong>Members</strong>Vignesh K · Sivadharshan M · Vishnu Priya R
             · Harish S
           </div>
-          <div><strong>Submitted by</strong>Vignesh K, Team Leader</div>
+          <div><strong>Prepared by</strong>Vignesh K, Team Leader</div>
         </div>
         <div class="links">
           <strong>Public product and source</strong>
@@ -501,16 +533,19 @@
         the correct source; disagreements remain Unclear with both sides
         visible; work is saved as local-first versions with diffs and restore;
         and the freelancer can ask only the outstanding questions through a
-        public, expiring client portal. The product still works with AI off,
-        never invents a missing fact, and never sends the internal brief or
-        source text to the share store.
+        public, expiring client portal. The reviewed brief can also be handed to
+        a coding agent as a deterministic prompt that contains only Confirmed
+        requirements and keeps every unresolved decision separate. The product
+        still works with AI off, never invents a missing fact, and never sends
+        the internal brief or source text to the share store.
       </p>
 
       <div class="callout warn">
         <strong>Round 3 commitments delivered.</strong> Client clarification
         portal · local-first versioned workspace with diffs · multi-source
         intake with cross-source conflict detection. All three are implemented,
-        tested and deployed.
+        tested and deployed. Also shipped: a deterministic coding-agent prompt
+        exporter and the supplied brand mark in the header and favicons.
       </div>
 
       <h2>The journey</h2>
@@ -555,7 +590,8 @@
             Create an expiring link containing selected questions only; the
             client answers without an account. Compare local versions, restore
             an earlier state, then copy, download or print the editable brief,
-            checklist and questions.
+            checklist and questions — or hand the reviewed brief to a coding
+            agent as a confirmed-only prompt.
           </p>
         </div>
       </div>
@@ -616,11 +652,22 @@
           </td>
         </tr>
         <tr>
+          <td>Coding-agent prompt</td>
+          <td>
+            A Prompt tab turns the reviewed brief and the user's build goal into
+            a deterministic Markdown task. Only Confirmed, non-conflicted items
+            become numbered requirements; conflicts, missing decisions and open
+            questions stay in a separate “do not guess” section. Copy, download
+            and workspace persistence included; no model call.
+          </td>
+        </tr>
+        <tr>
           <td>Sentinel UI</td>
           <td>
             Warm paper/ink light theme, matching dark theme, yellow highlights,
             red unresolved marks, green confirmed states, self-hosted
-            typography, responsive layouts and keyboard navigation.
+            typography, responsive layouts and keyboard navigation. The supplied
+            logo is used in the header, favicon and touch icon.
           </td>
         </tr>
         <tr>
@@ -635,7 +682,7 @@
         <tr>
           <td>Quality</td>
           <td>
-            693 Vitest tests across 30 files, 7 Playwright journeys, axe WCAG
+            709 Vitest tests across 31 files, 8 Playwright journeys, axe WCAG
             2.2 A/AA scans, strict TypeScript, ESLint, production build, CI and
             security headers.
           </td>
@@ -1007,6 +1054,105 @@
     </section>
 
     <section class="page">
+      <h2>From reviewed brief to a coding-agent task</h2>
+      <p>
+        After reviewing the brief, the freelancer states what they want to
+        build. BriefReady turns that goal and the verified item set into a
+        deterministic Markdown prompt for OpenCode, Antigravity or another
+        coding agent. Only Confirmed, non-conflicted items become requirements;
+        conflicts, missing decisions and open questions stay in a separate “do
+        not guess” section.
+      </p>
+      <div class="shot-wrap">
+        <img
+          class="shot"
+          style="max-height: 72mm"
+          src="../docs/screenshots/round3-prompt-light.png"
+          alt="Prompt tab with a build goal and the generated coding-agent prompt actions"
+        />
+        <p class="caption">
+          The Prompt tab after a conflicting-source review. Copy and Download
+          stay disabled until a build goal is entered. The goal is saved with
+          the local workspace.
+        </p>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <h3>What the prompt contains</h3>
+          <ul class="tight">
+            <li>The user's build goal, capped at 1,000 characters.</li>
+            <li>
+              Confirmed requirements with stable R1…Rn IDs, grouped by category
+              and source-labelled.
+            </li>
+            <li>
+              The acceptance checklist with unresolved rows marked “do not
+              implement without an answer”.
+            </li>
+            <li>
+              Open decisions, conflicts and questions in a separate unresolved
+              section.
+            </li>
+            <li>
+              Explicit rules against inventing pages, content, dates, budgets,
+              integrations, technology choices, analytics, authentication,
+              payments or dependencies.
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h3>What it never does</h3>
+          <ul class="tight">
+            <li>
+              It never calls a model or external API; it is a pure client-side
+              function.
+            </li>
+            <li>
+              It never turns an Unclear, Missing, conflicted or AI-only item
+              into a requirement.
+            </li>
+            <li>
+              It never fills a missing client decision or chooses a side in a
+              contradiction.
+            </li>
+            <li>It never sends the brief or source text anywhere.</li>
+          </ul>
+          <div class="callout warn" style="margin-top: 6px">
+            <strong>Why deterministic?</strong> A prompt generator that asks
+            another model to summarise the brief can quietly add requirements.
+            This one can only use the verified item set, so the output is
+            reproducible and directly testable.
+          </div>
+        </div>
+      </div>
+
+      <p class="caption">Excerpt from the generated prompt:</p>
+      <pre class="prompt-excerpt">
+# Coding task: Conflicting sources
+
+## Build goal
+Build the confirmed site and leave the budget and deadline to the client.
+
+## Rules for this build
+- Implement only the requirements listed under "Confirmed requirements".
+- Do not invent requirements, features, pages, content, dates, budgets, prices, integrations, technology choices or data collection.
+- Do not treat "Unresolved" items, conflicts or open questions as requirements. If a decision is needed, stop and ask the human instead of guessing.
+
+## Confirmed requirements
+### Deliverables
+- R1 [Deliverables] "website" (source: Client email)
+
+## Unresolved — do not guess
+### Conflicts
+- "Budget is ₹1,20,000" (Discovery call) vs "Budget is ₹80,000" (Client email). Ask the human which side is correct.</pre>
+      <div class="footer">
+        <span>BriefReady · Round 3</span>
+        <span>Page 7</span>
+      </div>
+    </section>
+
+    <section class="page">
       <h2>Architecture</h2>
       <div class="flow">
         <div class="flow-box"><strong>Sources</strong>1–5 labelled</div>
@@ -1123,7 +1269,7 @@
       </div>
       <div class="footer">
         <span>BriefReady · Round 3</span>
-        <span>Page 7</span>
+        <span>Page 8</span>
       </div>
     </section>
 
@@ -1179,22 +1325,23 @@
               Empty, error and in-flight states are written in plain language.
             </li>
             <li>
-              Review, Brief, Checklist and Questions remain one tab stop apart.
+              Review, Brief, Checklist, Questions and Prompt remain one tab stop
+              apart.
             </li>
             <li>Skip link and arrow/Home/End tab navigation are supported.</li>
             <li>Every label and control is keyboard reachable.</li>
           </ul>
           <div class="callout warn" style="margin-top: 6px">
             <strong>Automated accessibility:</strong> axe checks the initial
-            screen, analysed review and expanded questions view with WCAG 2.2
-            A/AA tags. A manual screen-reader and cross-browser pass remains on
-            the roadmap.
+            screen, analysed review, expanded questions view and populated
+            prompt view with WCAG 2.2 A/AA tags. A manual screen-reader and
+            cross-browser pass remains on the roadmap.
           </div>
         </div>
       </div>
       <div class="footer">
         <span>BriefReady · Round 3</span>
-        <span>Page 8</span>
+        <span>Page 9</span>
       </div>
     </section>
 
@@ -1207,11 +1354,11 @@
         </tr>
         <tr>
           <td><code>npm test</code></td>
-          <td><strong>693 tests passed</strong> across 30 files.</td>
+          <td><strong>709 tests passed</strong> across 31 files.</td>
         </tr>
         <tr>
           <td><code>npm run test:e2e</code></td>
-          <td><strong>7 Playwright journeys passed</strong> in Chromium.</td>
+          <td><strong>8 Playwright journeys passed</strong> in Chromium.</td>
         </tr>
         <tr>
           <td>Engine coverage</td>
@@ -1263,7 +1410,7 @@
         </tr>
       </table>
 
-      <h2>What the seven journeys cover</h2>
+      <h2>What the eight journeys cover</h2>
       <ol class="tight">
         <li>
           Full paste-to-copy flow, including quote selection, brief edit,
@@ -1284,7 +1431,13 @@
         </li>
         <li>Keyboard-only analyse and tab flow with no pointer input.</li>
         <li>
-          Axe WCAG 2.2 A/AA scan on the initial, review and questions screens.
+          Coding-agent prompt: disabled until a goal, confirmed-only preview,
+          exact clipboard read-back, Markdown download and persistence after
+          reload.
+        </li>
+        <li>
+          Axe WCAG 2.2 A/AA scan on the initial, review, questions and populated
+          prompt screens.
         </li>
       </ol>
 
@@ -1328,7 +1481,7 @@
       </div>
       <div class="footer">
         <span>BriefReady · Round 3</span>
-        <span>Page 9</span>
+        <span>Page 10</span>
       </div>
     </section>
 
@@ -1371,13 +1524,23 @@
           <td>Round 2 visual system</td>
           <td>
             Sentinel palette, self-hosted typography and matching light/dark
-            themes across every screen.
+            themes across every screen. The supplied logo is used in the header,
+            favicon and touch icon.
+          </td>
+        </tr>
+        <tr>
+          <td>Brief and checklist only</td>
+          <td>
+            Copyable and downloadable coding-agent prompt built
+            deterministically from confirmed requirements, with conflicts and
+            open questions kept separate and a stated build goal saved with the
+            workspace.
           </td>
         </tr>
         <tr>
           <td>512 tests / 22 files</td>
           <td>
-            693 tests / 30 files, 7 Playwright journeys and a production share
+            709 tests / 31 files, 8 Playwright journeys and a production share
             API smoke check.
           </td>
         </tr>
@@ -1432,8 +1595,10 @@
         <code>BriefReady-Round3-Project.pdf</code> to Google Drive, set the link
         to <em>Anyone with the link → Viewer</em>, open it in a private window,
         and replace the placeholder in
-        <code>submission/ROUND3_FORM_ANSWERS.md</code> before submitting once as
-        Vignesh K.
+        <code>submission/ROUND3_FORM_ANSWERS.md</code>. Every Team F12 member
+        files their own Round 3 entry for the same project, names their role and
+        states what they built; the team leader confirms all four entries are
+        filed before the deadline.
       </div>
 
       <div class="footer">

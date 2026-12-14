@@ -173,6 +173,7 @@ export function summarizeChange(
       JSON.stringify(before.analysis) === JSON.stringify(after.analysis) &&
       JSON.stringify(before.checklist) === JSON.stringify(after.checklist) &&
       JSON.stringify(before.questions) === JSON.stringify(after.questions) &&
+      (before.buildGoal ?? '') === (after.buildGoal ?? '') &&
       JSON.stringify(before.sources) === JSON.stringify(after.sources),
     briefAdded: diff.filter((line) => line.type === 'add').length,
     briefRemoved: diff.filter((line) => line.type === 'remove').length,

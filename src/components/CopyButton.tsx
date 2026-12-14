@@ -14,6 +14,7 @@ interface CopyButtonProps {
   label: string;
   variant?: Variant;
   className?: string;
+  disabled?: boolean;
 }
 
 /**
@@ -25,6 +26,7 @@ export function CopyButton({
   label,
   variant = 'secondary',
   className = '',
+  disabled = false,
 }: CopyButtonProps) {
   const [message, setMessage] = useState('');
 
@@ -40,6 +42,7 @@ export function CopyButton({
       <button
         type="button"
         className={VARIANT_CLASS[variant]}
+        disabled={disabled}
         onClick={() => {
           void handleCopy();
         }}

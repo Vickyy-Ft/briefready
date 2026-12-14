@@ -15,6 +15,7 @@ import {
 import { fetchAiItems } from './ai/client';
 import { mergeWithAi } from './ai/merge';
 import { BriefEditor } from './components/BriefEditor';
+import { BuildPrompt } from './components/BuildPrompt';
 import { ChecklistEditor } from './components/ChecklistEditor';
 import { ClientReplyBox } from './components/ClientReplyBox';
 import { DecisionCoverage } from './components/DecisionCoverage';
@@ -129,6 +130,7 @@ export default function App() {
     boot.state.showSourceQuotes,
   );
   const [reply, setReply] = useState(boot.state.reply);
+  const [buildGoal, setBuildGoal] = useState(boot.state.buildGoal ?? '');
   const [filter, setFilter] = useState<ReviewFilter>('all');
   const [activeTab, setActiveTab] = useState<TabKey>('review');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -159,6 +161,7 @@ export default function App() {
     questions,
     showSourceQuotes,
     reply,
+    buildGoal,
   });
   latestRef.current = {
     sources,
@@ -168,6 +171,7 @@ export default function App() {
     questions,
     showSourceQuotes,
     reply,
+    buildGoal,
   };
 
   const active = activeWorkspace(workspaceStore);
@@ -240,6 +244,7 @@ export default function App() {
     setQuestions(state.questions);
     setShowSourceQuotes(state.showSourceQuotes);
     setReply(state.reply);
+    setBuildGoal(state.buildGoal ?? '');
     setFilter('all');
     setSelectedId(null);
     setActiveTab('review');
@@ -277,6 +282,7 @@ export default function App() {
       questions: state.questions,
       showSourceQuotes: state.showSourceQuotes,
       reply: state.reply,
+      buildGoal: state.buildGoal ?? '',
     };
   }, []);
 
@@ -291,6 +297,7 @@ export default function App() {
     setActiveTab('review');
     setSelectedId(null);
     setReply('');
+    setBuildGoal('');
     setReplyError('');
     setReplyStatus('');
     setAiBusy(false);
@@ -361,6 +368,7 @@ export default function App() {
           questions: nextQuestions,
           showSourceQuotes: live.showSourceQuotes,
           reply: live.reply,
+          buildGoal: live.buildGoal ?? '',
         },
         'AI suggestions added',
       );
@@ -480,6 +488,7 @@ export default function App() {
         questions: nextQuestions,
         showSourceQuotes,
         reply: '',
+        buildGoal,
       },
       active ? 'Analysis updated' : 'Workspace created',
     );
@@ -507,6 +516,7 @@ export default function App() {
       questions: [],
       showSourceQuotes: false,
       reply: '',
+      buildGoal: '',
     };
     window.setTimeout(() => textareaRef.current?.focus(), 0);
   }
@@ -526,6 +536,7 @@ export default function App() {
       questions: [],
       showSourceQuotes: false,
       reply: '',
+      buildGoal: '',
     };
     if (activeWorkspace(workspaceStoreRef.current)) {
       recordSnapshot(
@@ -537,6 +548,7 @@ export default function App() {
           questions: [],
           showSourceQuotes: false,
           reply: '',
+          buildGoal: '',
         },
         'Workspace cleared',
       );
@@ -581,6 +593,10 @@ export default function App() {
     setReply(value);
     if (replyError) setReplyError('');
     if (replyStatus) setReplyStatus('');
+  }
+
+  function handleBuildGoalChange(value: string): void {
+    setBuildGoal(value);
   }
 
   function handleBriefChange(value: string): void {
@@ -712,6 +728,7 @@ export default function App() {
         questions: nextQuestions,
         showSourceQuotes,
         reply: replyText,
+        buildGoal,
       },
       'Client reply applied',
     );
@@ -877,6 +894,7 @@ export default function App() {
     questions,
     showSourceQuotes,
     reply,
+    buildGoal,
     recordSnapshot,
   ]);
 
@@ -890,12 +908,14 @@ export default function App() {
         <header className="sticky top-0 z-30 border-b-[1.5px] border-ink bg-paper/95 backdrop-blur">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <div className="flex items-center gap-3">
-              <span
+              <img
+                src="/briefready-logo.jpg"
+                alt=""
                 aria-hidden="true"
-                className="grid h-11 w-11 place-items-center rounded-[6px] border-[1.5px] border-ink bg-ink font-mono text-[11px] font-semibold tracking-[0.12em] text-paper"
-              >
-                BR
-              </span>
+                width={44}
+                height={44}
+                className="h-11 w-11 rounded-[6px] border-[1.5px] border-ink bg-ink object-cover"
+              />
               <div>
                 <p className="font-sans text-xl font-semibold leading-none tracking-[-0.03em] text-ink">
                   BriefReady
@@ -1077,6 +1097,17 @@ export default function App() {
                             onApplyReply={applyClientReply}
                           />
                         </>
+                      ) : null}
+
+                      {activeTab === 'prompt' ? (
+                        <BuildPrompt
+                          goal={buildGoal}
+                          onGoalChange={handleBuildGoalChange}
+                          projectName={active?.name ?? 'Client project'}
+                          items={analysis.items}
+                          checklist={checklist}
+                          questions={questions}
+                        />
                       ) : null}
                     </div>
                   </div>

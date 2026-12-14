@@ -52,6 +52,7 @@ function state(overrides: Partial<WorkspaceState> = {}): WorkspaceState {
     questions: [],
     showSourceQuotes: false,
     reply: '',
+    buildGoal: '',
     ...overrides,
   };
 }
@@ -151,6 +152,17 @@ describe('summarizeChange', () => {
     expect(summary.missingDelta).toBe(-1);
     expect(summary.questionDelta).toBe(1);
     expect(summary.checklistDelta).toBe(1);
+  });
+
+  it('reports a build goal change as a real change', () => {
+    const summary = summarizeChange(
+      state(),
+      state({ buildGoal: 'Build the confirmed pages.' }),
+    );
+
+    expect(summary.identical).toBe(false);
+    expect(summary.briefAdded).toBe(0);
+    expect(summary.briefRemoved).toBe(0);
   });
 
   it('lists source changes by label', () => {

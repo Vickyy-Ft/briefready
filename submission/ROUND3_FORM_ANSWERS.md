@@ -2,7 +2,7 @@
 
 Prepared for **Team F12** · CodeAstra India 2026 · 14 December 2026.
 
-Only the team leader, **Vignesh K**, submits. The public product and repository links are final. The Google Drive link must be replaced with the uploaded `BriefReady-Round3-Project.pdf` before the form is submitted.
+**Every member files their own Round 3 entry.** The official rule is one submission per participant per round, not one per team: each member files the same project, names the role they held and states the part they built in their own words. Vignesh K, the team leader, is responsible for checking that all four entries are filed before the deadline. Nobody submits on another member's behalf. The public product and repository links are final. The Google Drive link must be replaced with the uploaded `BriefReady-Round3-Project.pdf` before the entries are submitted.
 
 > **Do not submit until the Google Drive link is filled in.** Everything else in this pack is ready to copy.
 
@@ -34,6 +34,8 @@ Open the Drive link in a private window before submitting.
 
 ## 2. Copy-paste form answers
 
+Every member can reuse the shared project answers below (project name, description, links, features, technology, changes, testing, external services and AI disclosure). Each member must write their own role and contribution in the individual sections; do not submit identical personal answers for another person.
+
 ### Team name
 
 ```text
@@ -49,7 +51,7 @@ BriefReady
 ### Short description
 
 ```text
-BriefReady turns messy client intake into an evidence-backed draft brief, a delivery checklist and a prioritised clarification list before a freelancer quotes. It accepts up to five labelled sources — email, call notes, messages or documents — and keeps every Confirmed or Unclear item tied to an exact quote from the correct source. Cross-source contradictions are shown with both sides and never auto-resolved. Rules run privately in the browser; optional AI can add suggestions but cannot overrule the rules result. The freelancer can save local-first workspace versions, share only selected questions through an expiring client portal, import the answers and keep working without exposing the internal brief.
+BriefReady turns messy client intake into an evidence-backed draft brief, a delivery checklist and a prioritised clarification list before a freelancer quotes. It accepts up to five labelled sources — email, call notes, messages or documents — and keeps every Confirmed or Unclear item tied to an exact quote from the correct source. Cross-source contradictions are shown with both sides and never auto-resolved. Rules run privately in the browser; optional AI can add suggestions but cannot overrule the rules result. The freelancer can save local-first workspace versions, share only selected questions through an expiring client portal, import the answers and keep working without exposing the internal brief. A deterministic exporter then turns the reviewed brief and a stated build goal into a copyable or downloadable prompt for coding agents, with confirmed requirements separated from unresolved decisions and no external AI call.
 ```
 
 ### Working project link
@@ -84,7 +86,8 @@ The deployed product now covers the complete pre-quote journey.
 7. Client clarification portal: an opt-in, unguessable link that contains only the selected questions and project title. The client answers without an account and never sees the internal brief, source text or review items. Links expire in 1, 3 or 7 days, can be refreshed, applied to the brief or withdrawn immediately. The management key stays in the creator's browser.
 8. Optional AI assist: off by default, same-origin serverless call, provider key held server-side, exact-quote validation, conservative merge and a rules-only fallback on any failure.
 9. Sentinel UI: warm paper/ink light theme, matching dark theme, yellow highlights, red unresolved marks, green confirmed states, self-hosted Inter, IBM Plex Mono and Source Serif 4, keyboard navigation and responsive layouts.
-10. Reliability: empty, whitespace-only, over-limit, malformed, expired, revoked, duplicated and failed actions have visible states; in-flight controls disable; refresh restores the local workspace; failures never show a false success.
+10. Coding-agent prompt exporter: enter what you want to build and BriefReady generates a deterministic Markdown prompt with only Confirmed requirements, numbered R1…Rn, source labels, checklist state, unresolved decisions, conflicts and open questions. Copy or download it for OpenCode, Antigravity or another assistant. It calls no AI service and never invents a missing client decision.
+11. Reliability: empty, whitespace-only, over-limit, malformed, expired, revoked, duplicated and failed actions have visible states; in-flight controls disable; refresh restores the local workspace; failures never show a false success.
 ```
 
 ### Technology and implementation details
@@ -98,7 +101,9 @@ Workspace history is browser-local (`localStorage`): five workspaces, 30 version
 
 Optional AI runs through a same-origin Vercel function using an Anthropic or OpenAI-compatible adapter. The public deployment uses Groq. The API validates JSON with Zod, applies a 20-second provider timeout and a best-effort IP limit, and the browser maps quotes with word-boundary-aware, successive occurrences, drops unlocatable quotes, keeps only the part of an AI quote not already covered by rules evidence and demotes AI-only decisions, conflicts and hedged/negative wording to Unclear. The model ID and key are environment variables, never hardcoded.
 
-Testing uses Vitest, React Testing Library, Playwright, axe-core and V8 coverage. The final run has 693 unit/component/API tests across 30 files, 7 Playwright journeys, 96.39% statement / 87.18% branch / 97.58% function / 96.39% line coverage on the rules engine, and passing ESLint, strict typecheck and production build. The repository is MIT-licensed and deployed on Vercel with strict security headers.
+The coding-agent prompt exporter is a pure client-side function (`src/lib/prompt.ts`). It filters to Confirmed, verified, non-conflicted items, groups them by category, assigns stable R1…Rn IDs, keeps checklist state and lists unresolved decisions, conflicts and questions under a separate "do not guess" section. The user's build goal is capped at 1,000 characters and saved with the workspace. The preview, Copy and Download actions use the same generated string. It never calls a model or API and does not send the brief anywhere.
+
+Testing uses Vitest, React Testing Library, Playwright, axe-core and V8 coverage. The final run has 709 unit/component/API tests across 31 files, 8 Playwright journeys, 96.39% statement / 87.18% branch / 97.58% function / 96.39% line coverage on the rules engine, and passing ESLint, strict typecheck and production build. The repository is MIT-licensed and deployed on Vercel with strict security headers.
 ```
 
 ### Changes since Round 2
@@ -109,9 +114,10 @@ Round 2 delivered a single-source review with exact quotes, decision coverage, e
 1. Client clarification portal (new): opt-in expiring links, a public question-only page, answer submission, manager refresh/apply and immediate revoke. The internal brief and source text are never sent to the client or stored in the share record.
 2. Versioned local-first workspace (new): saved versions, line diffs, change summaries, restore, rename and visible erase. Work survives refresh and remains local to the browser.
 3. Multi-source intake and cross-source conflict detection (new): up to five labelled sources with independent offset spaces; contradictions remain Unclear with both sides visible.
-4. Sentinel UI redesign (new): the product was re-skinned in the supplied palette with warm paper, ink, yellow highlights, red unresolved marks and green confirmed states, in both light and dark themes, using self-hosted typography.
+4. Sentinel UI redesign (new): the product was re-skinned in the supplied palette with warm paper, ink, yellow highlights, red unresolved marks and green confirmed states, in both light and dark themes, using self-hosted typography. The supplied logo now appears in the app header and favicons.
 5. Share infrastructure hardening: the production store is now a private Vercel Blob store with an application-level expiry check, explicit nested routes and a fail-closed configuration instead of a silent in-memory fallback.
-6. Reliability and testing: 693 tests across 30 files, 7 Playwright journeys, production share API smoke coverage, and explicit empty/error/in-flight states for repeated actions.
+6. Coding-agent handoff (new): a deterministic prompt exporter turns the reviewed brief and a stated build goal into a copyable/downloadable Markdown task for coding agents. Only Confirmed requirements are listed as requirements; conflicts and open questions are kept separate and must be asked about, not guessed.
+7. Reliability and testing: 709 tests across 31 files, 8 Playwright journeys, production share API smoke coverage, and explicit empty/error/in-flight states for repeated actions.
 
 Round 2's core hard rules are unchanged: exact quotes, Confirmed-only brief and checklist, unresolved fields exactly "To be confirmed", no invented facts and rules-first AI.
 ```
@@ -124,28 +130,31 @@ Round 2's core hard rules are unchanged: exact quotes, Confirmed-only brief and 
 2. Versioned local-first workspace: explicit saved versions with a line diff and change summary. The user can see what changed after a reply, restore an earlier state, rename the workspace or erase all local data. Nothing is synced or silently stored on a server.
 
 3. Multi-source intake and contradiction handling: call notes, email and documents can be analysed together with a label on every quote. When sources disagree, the item stays Unclear and shows both sides, both source labels and a question; the product never auto-picks a winner.
+
+Additional shipped feature: a deterministic coding-agent prompt exporter. It converts the reviewed brief and the user's build goal into a copyable/downloadable prompt that contains only Confirmed requirements and keeps every unresolved decision, conflict and question in a separate "do not guess" section. It uses no external AI service; the supplied logo is also integrated into the app header and favicons.
 ```
 
 ### Evidence and testing
 
 ```text
-- 693 Vitest unit, component and API tests pass across 30 files.
-- 7 Playwright Chromium journeys pass: full paste-to-copy flow; examples and decision coverage; cross-source contradiction evidence; workspace persistence and erase; complete client-link/portal/import/revoke journey; keyboard-only navigation; axe WCAG 2.2 A/AA scan.
+- 709 Vitest unit, component and API tests pass across 31 files.
+- 8 Playwright Chromium journeys pass: full paste-to-copy flow; examples and decision coverage; cross-source contradiction evidence; workspace persistence and erase; complete client-link/portal/import/revoke journey; coding-agent prompt copy/download/persistence; keyboard-only navigation; axe WCAG 2.2 A/AA scan.
 - Engine coverage: 96.39% statements, 87.18% branches, 97.58% functions, 96.39% lines.
+- Prompt exporter tests cover Confirmed-only requirements, conflict/question separation, deterministic output, empty-goal safety, exact clipboard copy and Markdown download.
 - Lint, strict typecheck and production build pass on the final code.
 - Production share API smoke check against the deployed private Blob store: create 201, public read 200, answer submission 200, managed read 200, revoke 200, subsequent public read 410 with the terminal state. Only the selected questions and answers were stored.
 - Production browser journey passed in a clean context: create a link, verify the portal contains only questions, submit an answer, refresh the manager, apply to the brief, revoke the link and confirm the withdrawn state. No console or page errors.
 - Live production AI check: `/api/analyze` returned 200 with four exact-quote items, AI-suggested items appeared in Review, and a forced network failure kept the rules-only result with a non-blocking status.
 - The production API uses explicit nested routes for /api/share/<token>, /manage, /replies and /revoke; these were deployed and verified after the Round 2 catch-all route produced 404s.
 - GitHub Actions runs lint, typecheck, tests, build and the Playwright suite on the public repository.
-- Manual light/dark and narrow-mobile checks were performed in Chromium; the axe scan covers the initial screen, analysed review and expanded questions view. Automated checks are not a substitute for a screen-reader or cross-browser audit.
+- Manual light/dark and narrow-mobile checks were performed in Chromium; the axe scan covers the initial screen, analysed review, expanded questions view and populated prompt view. Automated checks are not a substitute for a screen-reader or cross-browser audit.
 - No structured external user testing was collected in Round 3. The team tested the deployed journeys internally; no feedback has been invented.
 ```
 
 ### Known limitations
 
 ```text
-English is the only supported language. Extractors are heuristic, so unusual phrasing can be missed or labelled incorrectly. Multi-source conflict detection covers common value and polarity disagreements, not every possible contradiction. Workspace history is browser-local: clearing site data or switching browsers loses it, and there is no account sync. Client links depend on the configured Vercel Blob store; if it is unavailable, link actions show an error while the local brief keeps working. The share rate limit is best-effort per serverless instance and is not a durable quota. A second client reply replaces the current reply rather than accumulating a conversation log. Client answers are untrusted text and may still remain Unclear or Missing after re-analysis. AI assist is optional, requires deployment configuration and is not part of the offline guarantee. Automated accessibility checks are not a full screen-reader, zoom or cross-browser audit. The brief is a drafting aid, not legal or commercial advice.
+English is the only supported language. Extractors are heuristic, so unusual phrasing can be missed or labelled incorrectly. Multi-source conflict detection covers common value and polarity disagreements, not every possible contradiction. The coding-agent prompt is only as good as the reviewed brief and the user's build goal; it is a deterministic handoff, not an autonomous planner. Workspace history is browser-local: clearing site data or switching browsers loses it, and there is no account sync. Client links depend on the configured Vercel Blob store; if it is unavailable, link actions show an error while the local brief keeps working. The share rate limit is best-effort per serverless instance and is not a durable quota. A second client reply replaces the current reply rather than accumulating a conversation log. Client answers are untrusted text and may still remain Unclear or Missing after re-analysis. AI assist is optional, requires deployment configuration and is not part of the offline guarantee. Automated accessibility checks are not a full screen-reader, zoom or cross-browser audit. The brief is a drafting aid, not legal or commercial advice.
 ```
 
 ### External services and accounts
@@ -169,14 +178,20 @@ Optional runtime AI: Groq's OpenAI-compatible API, model "openai/gpt-oss-120b". 
 
 ### Individual contributions
 
+The official form asks each participant to select one role — Backend, Frontend, AI / ML, Design / UI-UX, Product / Research or Presentation / Demo — and describe the part they built in their own words. These are the team's agreed ownership statements and suggested role selections. Each member should write their own answer in the first person.
+
 ```text
-Vignesh K (Team Leader): Product scope, rules-engine architecture, integration, QA and release. Set the Round 3 scope and hard rules, reviewed the multi-source conflict model and share privacy boundary, coordinated integration, ran final QA and deployment verification, and prepared the submission.
+Vignesh K (Team Leader) — suggested role: Product / Research
+Product scope, rules-engine architecture, integration, QA and release. Set the Round 3 scope and hard rules, reviewed the multi-source conflict model and share privacy boundary, coordinated integration, built the deterministic coding-agent prompt exporter, ran final QA and deployment verification, and prepared the submission.
 
-Sivadharshan M (Frontend / UI): Sentinel redesign, responsive and accessible layouts, light/dark themes, client portal presentation and export/print polish. Owned the React component structure and visual system.
+Sivadharshan M — suggested role: Frontend
+Sentinel redesign, responsive and accessible layouts, light/dark themes, client portal presentation, prompt UI and export/print polish. Owned the React component structure, visual system and logo integration.
 
-Vishnu Priya R (Testing / QA): Rules edge cases, quote verification, multi-source fixtures, workspace and share tests, and testing documentation. Owned the regression evidence and known-limitations review.
+Vishnu Priya R — suggested role: Product / Research
+Rules edge cases, quote verification, multi-source fixtures, workspace and share tests, prompt-exporter tests and testing documentation. Owned the regression evidence and known-limitations review.
 
-Harish S (Backend / Serverless AI): Same-origin APIs, Vercel Blob share store, Zod validation, management-key handling, security headers and deployment configuration. Owned the production share smoke check and fail-closed behaviour.
+Harish S — suggested role: Backend / AI / ML
+Same-origin APIs, Vercel Blob share store, Zod validation, management-key handling, security headers and deployment configuration. Owned the production share smoke check, optional AI adapter and fail-closed behaviour.
 ```
 
 These are the team's agreed ownership statements. Each member should be able to explain and demonstrate the area listed; see `docs/CONTRIBUTIONS.md`.
@@ -200,5 +215,7 @@ No structured external user testing was completed before the Round 3 deadline. T
 - [ ] Replace every `TODO` above with the final Drive link.
 - [ ] Confirm the deployed site is the latest build and AI fallback is non-blocking.
 - [ ] Confirm no API key, share token or management key appears in the PDF, README or repository.
-- [ ] Submit once as Vignesh K; do not submit duplicate forms.
+- [ ] Confirm every Team F12 member has filed their own Round 3 entry, with their own role and contribution.
+- [ ] Each member submits once; a second entry from the same person is not counted.
+- [ ] Vignesh K confirms all four entries are filed before the deadline.
 - [ ] Submit by the Round 3 deadline.

@@ -1,13 +1,14 @@
 import { useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 
-export type TabKey = 'review' | 'brief' | 'checklist' | 'questions';
+export type TabKey = 'review' | 'brief' | 'checklist' | 'questions' | 'prompt';
 
 const TABS: Array<{ key: TabKey; label: string }> = [
   { key: 'review', label: 'Review' },
   { key: 'brief', label: 'Brief' },
   { key: 'checklist', label: 'Checklist' },
   { key: 'questions', label: 'Questions' },
+  { key: 'prompt', label: 'Prompt' },
 ];
 
 interface TabsProps {

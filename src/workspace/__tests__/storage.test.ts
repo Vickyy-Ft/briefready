@@ -69,6 +69,7 @@ function state(overrides: Partial<WorkspaceState> = {}): WorkspaceState {
     questions: [QUESTION],
     showSourceQuotes: true,
     reply: '',
+    buildGoal: '',
     ...overrides,
   };
 }
@@ -135,6 +136,7 @@ describe('workspace storage', () => {
     });
     expect(emptyState().analysis).toBeNull();
     expect(emptyState().sources).toEqual([]);
+    expect(emptyState().buildGoal).toBe('');
   });
 
   it('round-trips a valid workspace without losing its latest version', () => {
@@ -148,6 +150,37 @@ describe('workspace storage', () => {
     expect(loaded.store.workspaces[0]?.versions[0]?.state.checklist).toEqual([
       CHECK,
     ]);
+  });
+
+  it('loads a workspace saved before the build goal existed', () => {
+    const legacy = workspace();
+    const legacyState = legacy.versions[0]?.state as Partial<WorkspaceState>;
+    delete legacyState.buildGoal;
+    window.localStorage.setItem(
+      WORKSPACE_KEY,
+      JSON.stringify(storeWith([legacy], 'workspace-a')),
+    );
+
+    const loaded = loadWorkspaceStore();
+    expect(loaded.notice).toBe('');
+    expect(
+      loaded.store.workspaces[0]?.versions[0]?.state.buildGoal,
+    ).toBeUndefined();
+  });
+
+  it('rejects a workspace whose build goal is not text', () => {
+    const broken = workspace();
+    (
+      broken.versions[0]!.state as unknown as Record<string, unknown>
+    ).buildGoal = 42;
+    window.localStorage.setItem(
+      WORKSPACE_KEY,
+      JSON.stringify(storeWith([broken], 'workspace-a')),
+    );
+
+    const loaded = loadWorkspaceStore();
+    expect(loaded.store.workspaces).toEqual([]);
+    expect(loaded.notice).toContain('damaged saved workspace');
   });
 
   it('falls back to the newest remaining workspace when the active id is missing', () => {
@@ -320,6 +353,17 @@ describe('workspace storage', () => {
       expect(changed.store.workspaces[0]?.updatedAt).toBe(
         '2026-01-02T10:00:00.000Z',
       );
+
+      const goalChanged = appendVersion(
+        original,
+        workspaceId,
+        state({ buildGoal: 'Build the confirmed pages.' }),
+        'Draft edited',
+      );
+      expect(goalChanged.version).not.toBeNull();
+      expect(
+        goalChanged.store.workspaces[0]?.versions[1]?.state.buildGoal,
+      ).toBe('Build the confirmed pages.');
 
       vi.setSystemTime(new Date('2026-01-02T10:00:20.000Z'));
       const coalesced = appendVersion(

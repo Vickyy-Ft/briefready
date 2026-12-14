@@ -318,10 +318,66 @@ test('supports a keyboard-only analyse and tab flow', async ({ page }) => {
   );
 
   await page.keyboard.press('End');
-  await expect(page.getByRole('tab', { name: 'Questions' })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'Prompt' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
+});
+
+test('turns the reviewed brief into a copyable and downloadable prompt', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+
+  await page.getByRole('button', { name: 'Conflicting sources' }).click();
+  await page.getByRole('button', { name: 'Analyse' }).click();
+  await page.getByRole('tab', { name: 'Prompt' }).click();
+
+  const copy = page.getByRole('button', { name: 'Copy prompt' });
+  await expect(copy).toBeDisabled();
+  await expect(
+    page.getByRole('button', { name: 'Download prompt (.md)' }),
+  ).toBeDisabled();
+
+  const goal = 'Build the confirmed site without choosing a budget.';
+  await page.getByLabel('What do you want to build?').fill(goal);
+  const preview = page.getByLabel('Generated coding-agent prompt');
+  await expect(preview).toContainText('## Build goal');
+  await expect(preview).toContainText(goal);
+  await expect(preview).toContainText('Budget (needs detail)');
+  await expect(preview).toContainText('Ask the human which side is correct.');
+
+  const promptText = (await preview.textContent()) ?? '';
+  const confirmed = promptText.slice(
+    promptText.indexOf('## Confirmed requirements'),
+    promptText.indexOf('## Acceptance checklist'),
+  );
+  expect(confirmed.length).toBeGreaterThan(0);
+  expect(confirmed).not.toContain('₹80,000');
+  expect(confirmed).not.toContain('₹1,20,000');
+
+  await copy.click();
+  await expect(page.getByText('Copied.', { exact: true })).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        navigator.clipboard
+          .readText()
+          .then((text) => text.replace(/\r\n/g, '\n')),
+      ),
+    )
+    .toBe(promptText.replace(/\r\n/g, '\n'));
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download prompt (.md)' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('briefready-coding-prompt.md');
+
+  await page.reload();
+  await page.getByRole('tab', { name: 'Prompt' }).click();
+  await expect(page.getByLabel('What do you want to build?')).toHaveValue(goal);
 });
 
 test('has no automatically detectable WCAG 2.2 AA violations', async ({
@@ -352,6 +408,13 @@ test('has no automatically detectable WCAG 2.2 AA violations', async ({
 
   await page.getByRole('tab', { name: 'Questions' }).click();
   await page.getByRole('button', { name: 'Show 2 more' }).click();
+
+  expect(await scan()).toEqual([]);
+
+  await page.getByRole('tab', { name: 'Prompt' }).click();
+  await page
+    .getByLabel('What do you want to build?')
+    .fill('Build the confirmed website.');
 
   expect(await scan()).toEqual([]);
 });

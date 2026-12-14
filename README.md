@@ -14,6 +14,7 @@ BriefReady turns messy client intake into an editable draft brief, a delivery ch
 4. **Work locally with history.** Brief, checklist and question edits are saved as local-first workspace versions. Browse a line diff, restore an earlier version, rename the workspace, or erase everything from the browser.
 5. **Ask the client without sharing the brief.** Create an expiring, unguessable client link that contains only selected questions. The client answers without an account; the manager refreshes, imports the answers as a reply, and re-runs the exact-quote rules pipeline. Links can be withdrawn at any time.
 6. **Edit and take it away.** Copy, download Markdown or plain text, or print a formatted draft. Unresolved fields always read exactly `To be confirmed`.
+7. **Hand it to a coding agent.** Enter what you want to build and BriefReady turns the reviewed brief into a deterministic prompt for OpenCode, Antigravity or another assistant. The prompt contains only Confirmed requirements, lists conflicts and open questions as things to ask about, and explicitly forbids inventing missing decisions. It is built in the browser; no AI service or API key is used.
 
 The default example is `Build a modern website quickly`: it produces **1 Confirmed, 2 Unclear, 8 Missing**, with “modern” and “quickly” quoted as unclear wording. **Conflicting sources** loads a client email and a discovery call that disagree about pages, budget, deadline, platform and payments. **Detailed brief** settles all ten decisions and removes every question.
 
@@ -30,6 +31,10 @@ Captured from the running product in the Sentinel light and dark themes. No mock
 ### Local workspace history
 
 ![Workspace history with a saved version and line diff](docs/screenshots/round3-history-dark.png)
+
+### Coding-agent handoff
+
+![Build goal and generated coding-agent prompt with confirmed requirements only](docs/screenshots/round3-prompt-light.png)
 
 ### Client clarification portal
 
@@ -117,8 +122,8 @@ flowchart LR
     X --> C[Cross-source conflicts]
     C --> O[Brief, checklist, questions]
     O --> W[Local-first workspace versions]
-    O --> U[Review / Brief / Checklist / Questions]
-    U --> A[Copy, export and print]
+    O --> U[Review / Brief / Checklist / Questions / Prompt]
+    U --> A[Copy, export, print and prompt download]
     U --> AI[Optional AI assist]
     AI --> M[Merge suggestions and re-finalise]
     M --> U
@@ -134,7 +139,7 @@ flowchart LR
   end
 ```
 
-The engine is synchronous and has no React, storage or network imports. Workspace versions live in `localStorage`. The optional AI layer sends one same-origin POST to `/api/analyze`; failures always leave the rules result intact. Client links are opt-in and contain no internal brief or source text. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The engine is synchronous and has no React, storage or network imports. Workspace versions live in `localStorage`. The coding-agent prompt is assembled deterministically from Confirmed items, the checklist, unresolved decisions and the user's build goal; it never calls a model. The optional AI layer sends one same-origin POST to `/api/analyze`; failures always leave the rules result intact. Client links are opt-in and contain no internal brief or source text. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Project structure
 
@@ -159,12 +164,13 @@ submission/           Round 3 form answers, project PDF and generators
 - **Both sides of a contradiction.** A cross-source conflict is Unclear, never resolved automatically, and keeps the primary and related quotes with their own source labels.
 - **No invention.** The brief and checklist use Confirmed items only. Unresolved fields read exactly `To be confirmed`; Unclear items appear only under Needs clarification.
 - **Cautious AI merge.** AI suggestions may add detail but never remove, relabel or overwrite a rules item. Rules evidence wins on overlap.
+- **Prompt, not invention.** The coding-agent prompt is deterministic and contains only Confirmed requirements. Conflicts and open questions are listed separately as things to ask about, never as requirements to implement.
 - **Privacy by default.** No accounts, analytics or third-party browser assets. Source text stays in the browser unless AI assist is enabled. Workspace data is visible, local and erasable. Client links share selected questions only.
 - **Human review.** Every output is editable, copyable and printable. The brief is a draft, not a contract.
 
 ## Data and privacy
 
-- **Local-first workspaces.** The latest workspace and up to 30 versions per workspace (five workspaces) are stored in `localStorage`. No silent save: the workspace bar shows the version count and save time, and **Erase everything** clears workspaces and saved link keys after confirmation.
+- **Local-first workspaces.** The latest workspace and up to 30 versions per workspace (five workspaces) are stored in `localStorage`. The optional build goal is saved with the workspace. No silent save: the workspace bar shows the version count and save time, and **Erase everything** clears workspaces and saved link keys after confirmation.
 - **Client links.** Creating a link stores the project title, optional message, selected question text, answers and link metadata in a private Vercel Blob record. It never stores the internal brief, source text or review items. Public links expire in 1, 3 or 7 days; the application checks the expiry on every read and Blob deletes the record automatically after its TTL. The management key stays in the creator's browser, not in the URL.
 - **AI assist.** When enabled, one source is sent to the configured provider through `/api/analyze`. Request bodies are not logged. Turning AI off keeps everything in the browser.
 
@@ -176,14 +182,14 @@ Final verification on **14 December 2026**:
 | ----------------------- | ----------------------------------------------------------------------------------------- |
 | `npm run lint`          | Passed                                                                                    |
 | `npm run typecheck`     | Passed                                                                                    |
-| `npm test`              | **693 tests passed** across 30 files                                                      |
-| `npm run test:e2e`      | **7 Playwright journeys passed** in Chromium                                              |
+| `npm test`              | **709 tests passed** across 31 files                                                      |
+| `npm run test:e2e`      | **8 Playwright journeys passed** in Chromium                                              |
 | `npm run test:coverage` | **96.39% statements / 87.18% branches / 97.58% functions / 96.39% lines** on `src/engine` |
 | `npm run build`         | Passed; production bundle built into `dist/`                                              |
 | Production journey      | Create link, portal answer, refresh, apply, revoke and terminal state passed              |
 | Production AI assist    | Live Groq call returned 200 and merged AI-suggested items; forced failure kept rules-only |
 
-The E2E suite covers the full paste-to-copy flow, examples and decision coverage, cross-source contradictions, workspace persistence and erase, the complete client-link/portal/import/revoke journey, keyboard-only navigation and axe WCAG 2.2 A/AA scans. The Vitest suite covers the engine, multi-source analysis, workspace storage and diffing, share client, share API, client portal, ShareManager and the full app. See [docs/TESTING.md](docs/TESTING.md).
+The E2E suite covers the full paste-to-copy flow, examples and decision coverage, cross-source contradictions, workspace persistence and erase, the complete client-link/portal/import/revoke journey, the coding-agent prompt copy/download/persistence flow, keyboard-only navigation and axe WCAG 2.2 A/AA scans. The Vitest suite covers the engine, multi-source analysis, workspace storage and diffing, share client, share API, client portal, ShareManager, the deterministic prompt builder and the full app. See [docs/TESTING.md](docs/TESTING.md).
 
 ## Limitations
 

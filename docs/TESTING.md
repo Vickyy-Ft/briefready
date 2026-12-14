@@ -1,6 +1,6 @@
 # Testing
 
-BriefReady uses Vitest for engine, workspace, share, API and UI tests, Playwright for seven end-to-end journeys and axe for automated accessibility checks.
+BriefReady uses Vitest for engine, workspace, share, API and UI tests, Playwright for eight end-to-end journeys and axe for automated accessibility checks.
 
 ## Commands
 
@@ -25,8 +25,8 @@ Last verified: **14 December 2026**.
 | ----------------------- | -------------------------------------------------------------------------------------- |
 | `npm run lint`          | Passed                                                                                 |
 | `npm run typecheck`     | Passed                                                                                 |
-| `npm test`              | **693 tests passed** across 30 files                                                   |
-| `npm run test:e2e`      | **7 tests passed** in Chromium                                                         |
+| `npm test`              | **709 tests passed** across 31 files                                                   |
+| `npm run test:e2e`      | **8 tests passed** in Chromium                                                         |
 | `npm run test:coverage` | **96.39% statements, 87.18% branches, 97.58% functions, 96.39% lines** on `src/engine` |
 | `npm run build`         | Passed                                                                                 |
 | Production journey      | Create link, portal answer, refresh, apply, revoke and terminal state passed           |
@@ -41,6 +41,7 @@ These numbers come from the commands above; they are not estimates. Coverage is 
 | Workspace        | `src/workspace/__tests__/storage.test.ts`, `diff.test.ts`                                                                                    |
 | Share client/API | `src/share/__tests__/client.test.ts`, `src/__tests__/shareApi.test.ts`, `src/__tests__/shareBlobStore.test.ts`                               |
 | UI and app       | `src/__tests__/App.test.tsx`, `ClientPortal.test.tsx`, `ShareManager.test.tsx`, `SourceText.test.tsx`, component suites                      |
+| Prompt exporter  | `src/lib/prompt.test.ts` — deterministic content, Confirmed-only requirements and unresolved separation                                      |
 | AI               | `src/ai/api.test.ts` plus client/merge suites                                                                                                |
 | End-to-end       | `e2e/smoke.spec.ts`                                                                                                                          |
 
@@ -119,6 +120,16 @@ For random slices of every fixture, every item's source slice equals `quote.text
 
 React Testing Library covers paste, analyse, summary counts, filters, source-highlight/card linking, tabs and arrow-key navigation, example loading, decision coverage, brief edit/copy/reset, source-quote toggle, checklist edit/add/delete/copy, question expansion, selected-question message, client-reply update, export download, print invocation, empty-input and whitespace-only errors, over-limit blocking, markup-as-text safety, and AI off/success/failure states.
 
+The prompt exporter suite covers:
+
+- the build goal appearing before the rules, with the no-invention instructions;
+- only Confirmed, non-conflicted items becoming requirements, with stable `R1…Rn` IDs and source labels;
+- conflicts, missing decisions and open questions staying in the unresolved section;
+- checklist state, including unresolved rows marked “do not implement without an answer”;
+- deterministic output, empty goals and duplicate-quote suppression;
+- the App tab: copy disabled until a goal exists, exact clipboard text, Markdown download filename and workspace persistence after a refresh;
+- the header logo rendering from the shipped asset.
+
 Round 3 additions cover:
 
 - multi-source intake, per-source labels/limits and conflicting-source analysis;
@@ -155,8 +166,9 @@ A live Groq call was run manually on 4 December 2026 through the real handler us
 3. **Cross-source evidence:** load the conflicting email/call pair, verify both source panels, both sides of the budget conflict, source labels and selection.
 4. **Persistence and erase:** analyse, reload, confirm the workspace and request text restore, then erase everything and confirm the screen is empty.
 5. **Client portal:** create a link, open the portal in a new page, verify no brief or source text is present, submit an answer, refresh the manager, apply the answer to the brief, revoke the link and confirm the portal shows “This link was withdrawn.”
-6. **Keyboard-only flow:** reach the skip link, focus the request, type, Tab to Analyse, submit with Enter, Tab to the review tabs, activate Brief with ArrowRight and Questions with End. No pointer input is used.
-7. **Accessibility:** run axe with `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags on the initial screen, the analysed review and the expanded questions view. The test fails on any violation.
+6. **Keyboard-only flow:** reach the skip link, focus the request, type, Tab to Analyse, submit with Enter, Tab to the review tabs, activate Brief with ArrowRight and Prompt with End. No pointer input is used.
+7. **Coding-agent prompt:** analyse conflicting sources, confirm copy/download are disabled without a goal, enter a goal, verify the preview separates confirmed requirements from the budget conflict and open questions, read the copied text back, download `briefready-coding-prompt.md`, and confirm the goal survives a reload.
+8. **Accessibility:** run axe with `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags on the initial screen, the analysed review, the expanded questions view and the populated prompt view. The test fails on any violation.
 
 The axe scan is an automated check, not a substitute for manual testing. Screen-reader behaviour, 200% zoom, high-contrast mode and real mobile devices still need a manual pass.
 
@@ -191,6 +203,7 @@ Round 3 spot checks, 11–14 December 2026:
 - [x] Client link creation, portal load, answer submission, manager refresh and apply-to-brief.
 - [x] Client link revoke and portal terminal state.
 - [x] Refresh persistence and local erase.
+- [x] Coding-agent prompt goal, preview, exact copy, Markdown download and persistence after refresh.
 - [x] Keyboard-only main flow and axe scans (automated).
 - [x] Production build succeeds and the bundle serves locally.
 

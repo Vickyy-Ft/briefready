@@ -1,6 +1,6 @@
 # Architecture
 
-BriefReady is a single-page React app with a pure TypeScript rules engine, local-first workspace history and an opt-in client clarification portal. The offline, rules-only path is the source of truth. AI can add suggestions but cannot weaken or remove a rules result, and the share store never receives the internal brief or source text.
+BriefReady is a single-page React app with a pure TypeScript rules engine, local-first workspace history and an opt-in client clarification portal. The offline, rules-only path is the source of truth. AI can add suggestions but cannot weaken or remove a rules result, and the share store never receives the internal brief or source text. The coding-agent prompt is assembled deterministically in the browser from verified data; it never calls a model.
 
 ## High-level flow
 
@@ -152,6 +152,20 @@ The brief template keeps the same hard rules:
 
 Manual brief, checklist and question edits and checklist tick states are preserved across AI, reply, source and quote-view changes, and are marked as edited. **Reset to generated** restores the regenerated version. Analysing changed source text keeps edited outputs and marks them for reset; loading another example starts clean.
 
+## Coding-agent prompt
+
+`src/lib/prompt.ts` converts the reviewed brief into a Markdown prompt for a coding agent such as OpenCode or Antigravity. It is a pure function with no network access and no model call:
+
+- the user's build goal is included verbatim, with a 1,000-character UI limit and a safety sentence when it is empty;
+- only Confirmed items whose quotes survive verification and are not part of a cross-source conflict become numbered `R1…Rn` requirements, grouped by category and labelled with their source;
+- duplicate confirmed quotes collapse to one requirement instead of being repeated;
+- the acceptance checklist keeps its confirmed/unresolved state, and unresolved rows say not to implement them without an answer;
+- open decisions, conflicts and unanswered questions appear only under **Unresolved — do not guess**, with an instruction to ask the human;
+- explicit rules forbid inventing features, pages, content, dates, budgets, integrations, technology choices, analytics, authentication, payments or dependencies;
+- the agent is asked to map its plan and final report back to requirement IDs.
+
+The build goal is stored as `buildGoal` in `WorkspaceState` and is optional on load, so workspaces saved before the field existed remain valid. The preview, Copy and Download actions all use the same generated string; nothing is regenerated differently at export time.
+
 ## Client-reply update
 
 The direct reply box and the portal import both produce a reply string.
@@ -277,7 +291,7 @@ AI can add a detail the rules missed. A decision-bearing, conflict or hedged/neg
 
 `App.tsx` owns:
 
-- labelled `sources`, `analysis`, `brief`, `checklist`, `questions` and `reply`;
+- labelled `sources`, `analysis`, `brief`, `checklist`, `questions`, `reply` and optional `buildGoal`;
 - source-dirty state after intake edits, with an explicit “Analyse again” notice;
 - manual-edit flags and checklist tick states;
 - the active tab, review filter and selected item;

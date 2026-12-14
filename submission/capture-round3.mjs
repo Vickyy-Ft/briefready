@@ -94,6 +94,24 @@ try {
 
   {
     const { context, page } = await open('light');
+    await page.getByRole('button', { name: 'Conflicting sources' }).click();
+    await page.getByRole('button', { name: 'Analyse' }).click();
+    await page.getByRole('tab', { name: 'Prompt' }).click();
+    await page
+      .getByLabel('What do you want to build?')
+      .fill(
+        'Build the confirmed site and leave the budget and deadline to the client.',
+      );
+    await page
+      .getByRole('heading', { name: 'Turn the brief into a coding task' })
+      .scrollIntoViewIfNeeded();
+    await settle(page);
+    await page.screenshot({ path: `${out}/round3-prompt-light.png` });
+    await context.close();
+  }
+
+  {
+    const { context, page } = await open('light');
     await page.getByRole('button', { name: 'Try example' }).click();
     await page.getByRole('button', { name: 'Analyse' }).click();
     await page.getByRole('tab', { name: 'Brief' }).click();
