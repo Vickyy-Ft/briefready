@@ -36,7 +36,7 @@ export function ItemCard({
   return (
     <li
       id={`item-${item.id}`}
-      className={`source-anchor item-card panel cursor-pointer p-4 transition-colors ${
+      className={`source-anchor item-card panel cursor-pointer p-4 ${
         selected ? 'item-card-selected' : ''
       }`}
       data-selected={selected ? 'true' : 'false'}
