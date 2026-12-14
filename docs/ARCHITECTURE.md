@@ -150,7 +150,7 @@ The brief template keeps the same hard rules:
 - no invented facts, dates, budgets or deliverables;
 - optional source labels/references use the source's own label.
 
-Manual brief, checklist and question edits and checklist tick states are preserved across AI, reply, source and quote-view changes, and are marked as edited. **Reset to generated** restores the regenerated version. A fresh analysis starts clean.
+Manual brief, checklist and question edits and checklist tick states are preserved across AI, reply, source and quote-view changes, and are marked as edited. **Reset to generated** restores the regenerated version. Analysing changed source text keeps edited outputs and marks them for reset; loading another example starts clean.
 
 ## Client-reply update
 
