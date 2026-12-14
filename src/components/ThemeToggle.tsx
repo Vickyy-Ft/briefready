@@ -7,7 +7,7 @@ import {
   type ThemeMode,
 } from '../lib/theme';
 
-/** Day-sky illustration (golden spiked sun behind a fluffy white cloud). */
+/** Day-sky illustration (amber-rimmed bright sun behind a crisp white cloud). */
 function DayScene({ active }: { active: boolean }) {
   return (
     <svg
@@ -19,7 +19,7 @@ function DayScene({ active }: { active: boolean }) {
       }`}
     >
       {/* Sunbeams */}
-      <g fill="#FBBF24">
+      <g fill="#A85806">
         <polygon points="24,1.5 22.3,5 25.7,5" />
         <polygon points="24,20.5 22.3,17 25.7,17" />
         <polygon points="14.5,11 18,9.3 18,12.7" />
@@ -30,15 +30,25 @@ function DayScene({ active }: { active: boolean }) {
         <polygon points="30.7,17.7 27.4,16.2 29.2,14.4" />
       </g>
       {/* Sun disc */}
-      <circle cx="24" cy="11" r="5.6" fill="#FFD21E" />
+      <circle
+        cx="24"
+        cy="11"
+        r="5.4"
+        fill="#FFF3B0"
+        stroke="#B86208"
+        strokeWidth="1"
+      />
       {/* Cloud silhouette */}
       <path
         d="M8.5 26.5h15.2a4.6 4.6 0 0 0 .4-9.18 6.4 6.4 0 0 0-12.2-1.85A5.3 5.3 0 0 0 8.5 26.5Z"
         fill="#FFFFFF"
+        stroke="#C47B16"
+        strokeWidth="0.7"
+        strokeLinejoin="round"
       />
       <path
-        d="M8.5 26.5h15.2a4.6 4.6 0 0 0 4.4-3.3c-1.1.8-2.5 1.3-4.1 1.3H8.5c-1.8 0-3.3-.6-4.4-1.6a5.28 5.28 0 0 0 4.4 3.6Z"
-        fill="#E5F2FD"
+        d="M8.6 26.1h15a4.2 4.2 0 0 0 4.2-2.9c-1 .7-2.4 1.1-3.9 1.1H8.6c-1.7 0-3.1-.5-4.1-1.4a4.9 4.9 0 0 0 4.1 3.2Z"
+        fill="#FDE8BC"
       />
     </svg>
   );
@@ -133,7 +143,7 @@ export function ThemeToggle() {
         className={`relative block h-full w-full overflow-hidden rounded-full transition-colors duration-300 ease-out ${
           isDark
             ? 'bg-gradient-to-b from-[#09124D] to-[#13247E] shadow-[inset_0_2px_5px_rgba(0,0,0,0.48)]'
-            : 'bg-gradient-to-b from-[#5AB3F6] to-[#74C5FA] shadow-[inset_0_2px_4px_rgba(12,48,88,0.18)]'
+            : 'bg-gradient-to-b from-[#EBA62D] to-[#F6C868] shadow-[inset_0_2px_4px_rgba(120,66,8,0.22)]'
         }`}
       >
         <DayScene active={!isDark} />
