@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   analyzeWithReply,
   analyzeSources,
+  collectBriefProvenance,
+  detectScopeChanges,
   generateBrief,
   normalizeSources,
   MAX_SOURCE_LENGTH,
@@ -10,6 +12,7 @@ import {
   type Analysis,
   type ChecklistRow,
   type Question,
+  type ScopeChangeReport,
   type SourceInput,
 } from './engine';
 import { reviewAnalysis, reviewKey, type ReviewChanges } from './engine/review';
@@ -28,6 +31,7 @@ import { PrivacyNote } from './components/PrivacyNote';
 import { PrintSheet } from './components/PrintSheet';
 import { QuestionsEditor } from './components/QuestionsEditor';
 import { ReviewList } from './components/ReviewList';
+import { ScopeChangePanel } from './components/ScopeChangePanel';
 import { ShareManager } from './components/ShareManager';
 import { SourceText } from './components/SourceText';
 import { SummaryBar, type ReviewFilter } from './components/SummaryBar';
@@ -145,6 +149,14 @@ export default function App() {
   const [replyError, setReplyError] = useState('');
   const [category, setCategory] = useState('Automatic');
   const [replyStatus, setReplyStatus] = useState('');
+  const [scopePreview, setScopePreview] = useState<{
+    replyText: string;
+    report: ScopeChangeReport;
+  } | null>(null);
+  const [lastScopeUpdate, setLastScopeUpdate] = useState<{
+    report: ScopeChangeReport;
+    previous: LatestState;
+  } | null>(null);
   const [aiEnabled, setAiEnabled] = useState(false);
   const [aiMessage, setAiMessage] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
@@ -185,6 +197,13 @@ export default function App() {
   const generatedBrief = analysis
     ? generateBrief(analysis.items, { showSourceQuotes })
     : '';
+  const provenance = analysis
+    ? collectBriefProvenance(analysis.items, {
+        briefEdited,
+        currentBrief: brief,
+        generatedBrief,
+      })
+    : [];
 
   function markBriefEdited(value: boolean): void {
     briefEditedRef.current = value;
@@ -262,6 +281,8 @@ export default function App() {
     setSourcesDirty(false);
     setReplyError('');
     setReplyStatus('');
+    setScopePreview(null);
+    setLastScopeUpdate(null);
     setAnalysisVersion((version) => version + 1);
 
     const generated =
@@ -666,26 +687,25 @@ export default function App() {
     recordSnapshot(state, 'Requirement verified');
   }
 
-  function applyClientReply(replyText: string): string {
+  function computeReplyAnalysis(
+    replyText: string,
+  ):
+    | { error: string }
+    | { updated: Analysis; nextSources: SourceInput[]; rounds: NonNullable<Analysis['replyRounds']> } {
     if (!analysis) {
-      return 'Analyse a request before applying a client reply.';
+      return { error: 'Analyse a request before applying a client reply.' };
     }
 
-    aiTokenRef.current += 1;
-    setAiBusy(false);
-    setAiMessage('');
-
     if (replyText.trim().length === 0) {
-      setReplyError('Paste the client reply before updating.');
-      return 'Paste the client reply before updating.';
+      return { error: 'Paste the client reply before updating.' };
     }
 
     if (replyText.length > MAX_REPLY_LENGTH) {
-      const message = `The reply is too long. Keep it to ${MAX_REPLY_LENGTH.toLocaleString(
-        'en-GB',
-      )} characters or fewer.`;
-      setReplyError(message);
-      return message;
+      return {
+        error: `The reply is too long. Keep it to ${MAX_REPLY_LENGTH.toLocaleString(
+          'en-GB',
+        )} characters or fewer.`,
+      };
     }
 
     let updated: Analysis;
@@ -718,10 +738,10 @@ export default function App() {
         replyText.length > MAX_SOURCE_LENGTH ||
         baselineSources.some((source) => source.text.length > MAX_SOURCE_LENGTH)
       ) {
-        const message =
-          'Each source in a multi-round review must fit within 6,000 characters. Shorten the reply or start a new workspace.';
-        setReplyError(message);
-        return message;
+        return {
+          error:
+            'Each source in a multi-round review must fit within 6,000 characters. Shorten the reply or start a new workspace.',
+        };
       }
       if (
         baselineSources.length >= MAX_SOURCES ||
@@ -730,10 +750,10 @@ export default function App() {
           replyText.length,
         ) > MAX_TOTAL_SOURCE_LENGTH
       ) {
-        const message =
-          'This reply would exceed the workspace source limit. Save this version and start a new workspace.';
-        setReplyError(message);
-        return message;
+        return {
+          error:
+            'This reply would exceed the workspace source limit. Save this version and start a new workspace.',
+        };
       }
       const replySource: SourceInput = {
         id: crypto.randomUUID(),
@@ -749,12 +769,51 @@ export default function App() {
       nextSources = updated.sources ?? nextSources;
     }
 
-    if (analysis.reviewChanges)
+    if (analysis.reviewChanges) {
       updated = reviewAnalysis(
         updated,
         analysis.reviewChanges,
         showSourceQuotes,
       );
+    }
+    return { updated, nextSources, rounds };
+  }
+
+  function handlePreviewScopeChanges(): void {
+    if (!analysis) return;
+    const computed = computeReplyAnalysis(reply);
+    if ('error' in computed) {
+      setReplyError(computed.error);
+      return;
+    }
+    setReplyError('');
+    setScopePreview({
+      replyText: reply,
+      report: detectScopeChanges(analysis, computed.updated),
+    });
+  }
+
+  function applyClientReply(replyText: string): string {
+    if (!analysis) {
+      return 'Analyse a request before applying a client reply.';
+    }
+
+    aiTokenRef.current += 1;
+    setAiBusy(false);
+    setAiMessage('');
+
+    const computed = computeReplyAnalysis(replyText);
+    if ('error' in computed) {
+      setReplyError(computed.error);
+      return computed.error;
+    }
+
+    const { updated, nextSources, rounds } = computed;
+    const previousSnapshot: LatestState = {
+      ...latestRef.current,
+      sources: latestRef.current.sources.map((source) => ({ ...source })),
+    };
+    const scopeReport = detectScopeChanges(analysis, updated);
     const before = getDecisionCoverage(analysis.items);
     const after = getDecisionCoverage(updated.items);
     const percent = (rows: typeof before) =>
@@ -816,6 +875,8 @@ export default function App() {
     setSelectedId(null);
     setActiveTab('brief');
     setAnalysisVersion((version) => version + 1);
+    setScopePreview(null);
+    setLastScopeUpdate({ report: scopeReport, previous: previousSnapshot });
     setReplyError('');
     setReplyStatus(
       keptEdits
@@ -841,6 +902,14 @@ export default function App() {
 
   function handleUpdateFromReply(): void {
     applyClientReply(reply);
+  }
+
+  function handleUndoScopeUpdate(): void {
+    if (!lastScopeUpdate) return;
+    const { previous } = lastScopeUpdate;
+    applyWorkspaceState(previous);
+    recordSnapshot(previous, 'Undid scope update');
+    setReplyStatus('Scope update undone. Previous brief restored.');
   }
 
   function handleManualSave(): void {
@@ -1146,6 +1215,7 @@ export default function App() {
                       brief={brief}
                       checklist={checklist}
                       questions={questions}
+                      provenance={provenance}
                     />
                   }
                 />
@@ -1258,6 +1328,7 @@ export default function App() {
                           generatedBrief={generatedBrief}
                           showSourceQuotes={showSourceQuotes}
                           edited={briefEdited}
+                          provenance={provenance}
                           onBriefChange={handleBriefChange}
                           onToggleSourceQuotes={handleToggleSourceQuotes}
                           onReset={resetBrief}
@@ -1307,10 +1378,31 @@ export default function App() {
                   </div>
                 </div>
 
+                {scopePreview ? (
+                  <ScopeChangePanel
+                    mode="preview"
+                    report={scopePreview.report}
+                    canUndo={false}
+                    onApply={() => applyClientReply(scopePreview.replyText)}
+                    onDismiss={() => setScopePreview(null)}
+                  />
+                ) : lastScopeUpdate ? (
+                  <ScopeChangePanel
+                    mode="applied"
+                    report={lastScopeUpdate.report}
+                    canUndo
+                    onUndo={handleUndoScopeUpdate}
+                  />
+                ) : null}
+
                 <ClientReplyBox
                   value={reply}
-                  onChange={handleReplyChange}
+                  onChange={(value) => {
+                    handleReplyChange(value);
+                    if (scopePreview) setScopePreview(null);
+                  }}
                   onUpdate={handleUpdateFromReply}
+                  onPreview={handlePreviewScopeChanges}
                   error={replyError}
                   status={replyStatus}
                 />

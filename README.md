@@ -241,6 +241,12 @@ Try “Build a logo for my bakery” and compare its questions with the website 
 
 The [usability study worksheet](docs/USER_TESTING.md) records the protocol for collecting genuine participant feedback.
 
+## Recent improvements
+
+1. **Scope change detection:** Compares an updated client reply against the agreed brief (`detectScopeChanges` in `src/engine/scope.ts`, rendered in `src/components/ScopeChangePanel.tsx`) to flag already agreed, new, conflicting, removed, and answered requirements with preview-before-apply and undo.
+2. **Requirement provenance:** Tags every brief entry as `Client said`, `You added`, `To be confirmed`, or `Edited by you` in the Brief editor and in Markdown, text, Word, and PDF exports while keeping `To be confirmed` verbatim.
+3. **Trust evidence:** Displays live `Brief verification` counts in the Review summary bar showing how many exact quotes were re-checked against source text, confirming missing items carry no quote, and reporting any blocked AI suggestions.
+
 ## Contributors
 
 Built by **Team F12** for CodeAstra India 2026:

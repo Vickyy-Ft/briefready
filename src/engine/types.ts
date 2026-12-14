@@ -113,6 +113,8 @@ export interface Analysis {
   brief: string;
   checklist: ChecklistRow[];
   stats: { confirmed: number; unclear: number; missing: number };
+  /** Count of AI-suggested items dropped or blocked by conservative merge. */
+  aiBlockedCount?: number;
   /** Present when the analysis was built from more than one source. */
   sources?: SourceInput[];
 }

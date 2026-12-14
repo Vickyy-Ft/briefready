@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Analysis, Label } from '../engine';
+import { verifyQuote, type Analysis, type Label } from '../engine';
 
 export type ReviewFilter = Label | 'all';
 
@@ -26,6 +26,17 @@ export function SummaryBar({
   const { confirmed, unclear, missing } = analysis.stats;
   const countFor = (key: ReviewFilter): number =>
     key === 'all' ? analysis.items.length : analysis.stats[key];
+
+  const sourceById = new Map(
+    (analysis.sources ?? []).map((source) => [source.id, source.text]),
+  );
+  const verifiedQuotes = analysis.items.filter((item) => {
+    if (!item.quote) return false;
+    const text = item.sourceId
+      ? (sourceById.get(item.sourceId) ?? analysis.input)
+      : analysis.input;
+    return verifyQuote(text, item.quote);
+  }).length;
 
   return (
     <section
@@ -73,6 +84,27 @@ export function SummaryBar({
             </span>
           </button>
         ))}
+      </div>
+
+      <div
+        className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-hairline bg-paper-2 px-3.5 py-2.5 text-xs"
+        aria-label="Brief verification"
+      >
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-2">
+            Brief verification
+          </span>
+          <span className="badge badge-confirmed">
+            {verifiedQuotes} Exact quote{verifiedQuotes === 1 ? '' : 's'} verified
+          </span>
+        </div>
+        <p className="text-ink-2">
+          {verifiedQuotes} exact quote{verifiedQuotes === 1 ? '' : 's'}{' '}
+          re-checked against the source text. Missing items carry no quote.
+          {analysis.aiBlockedCount !== undefined
+            ? ` AI suggestions blocked: ${analysis.aiBlockedCount}.`
+            : ''}
+        </p>
       </div>
     </section>
   );

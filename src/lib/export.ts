@@ -1,3 +1,7 @@
+import {
+  formatProvenanceLines,
+  type BriefProvenanceEntry,
+} from '../engine/brief';
 import type { ChecklistRow, Question } from '../engine/types';
 
 export type ExportFormat = 'markdown' | 'text';
@@ -51,6 +55,7 @@ export function buildExport(
     brief: string;
     checklist: ChecklistRow[];
     questions: Question[];
+    provenance?: BriefProvenanceEntry[];
   },
 ): string {
   const checklist = checklistToMarkdown(input.checklist);
@@ -58,9 +63,18 @@ export function buildExport(
     format === 'markdown'
       ? questionsToMarkdown(input.questions)
       : questionsToPlainText(input.questions);
+  const provenanceSection =
+    input.provenance && input.provenance.length > 0
+      ? formatProvenanceLines(input.provenance)
+      : '';
+  const briefWithProvenance = provenanceSection
+    ? `${input.brief}\n\n${provenanceSection}`
+    : input.brief;
 
   if (kind === 'brief') {
-    return format === 'markdown' ? input.brief : toPlainText(input.brief);
+    return format === 'markdown'
+      ? briefWithProvenance
+      : toPlainText(briefWithProvenance);
   }
   if (kind === 'checklist') {
     return format === 'markdown'
@@ -75,7 +89,7 @@ export function buildExport(
     '# BriefReady export',
     '',
     '## Brief',
-    input.brief,
+    briefWithProvenance,
     '',
     '## Checklist',
     checklist,

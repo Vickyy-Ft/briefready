@@ -1,8 +1,22 @@
+import {
+  formatProvenanceLines,
+  type BriefProvenanceEntry,
+} from '../engine/brief';
 import { downloadBlob } from './export';
-export async function downloadDocument(format: 'docx' | 'pdf', brief: string) {
+
+export async function downloadDocument(
+  format: 'docx' | 'pdf',
+  brief: string,
+  provenance?: BriefProvenanceEntry[],
+) {
+  const provenanceSection =
+    provenance && provenance.length > 0
+      ? formatProvenanceLines(provenance)
+      : '';
+  const content = provenanceSection ? `${brief}\n\n${provenanceSection}` : brief;
   if (format === 'docx') {
     const { Document, Paragraph, Packer, HeadingLevel } = await import('docx');
-    const children = brief
+    const children = content
       .split('\n')
       .map(
         (line) =>
@@ -33,7 +47,7 @@ export async function downloadDocument(format: 'docx' | 'pdf', brief: string) {
   pdf.addFont('inter.ttf', 'Inter', 'normal');
   pdf.setFont('Inter');
   let y = 20;
-  for (const line of brief.split('\n')) {
+  for (const line of content.split('\n')) {
     const heading = line.startsWith('#');
     pdf.setFontSize(heading ? 15 : 10);
     const lines: string[] = pdf.splitTextToSize(

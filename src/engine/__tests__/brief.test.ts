@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { analyze } from '../analyze';
-import { generateBrief } from '../brief';
+import {
+  collectBriefProvenance,
+  formatProvenanceLines,
+  generateBrief,
+} from '../brief';
 
 const SECTIONS = [
   '## Overview',
@@ -130,5 +134,32 @@ describe('generateBrief', () => {
       'A 5-page website on WordPress by 15 January. Pages: Home, About. We will send the photos. Logo provided. Budget is $5,000. Two revisions. Done when the owner signs off. Hosting included. Features: login, payments.',
     );
     expect(settled.brief).toContain('None. Every tracked decision is settled');
+  });
+
+  it('collects Client said, You added, To be confirmed, and Edited by you provenance', () => {
+    const base = analyze('Build a website quickly.');
+    const items = base.items.map((item) =>
+      item.title === 'Timing wording'
+        ? {
+            ...item,
+            label: 'confirmed' as const,
+            category: 'date' as const,
+            reviewedText: '20 May 2026',
+          }
+        : item,
+    );
+    const generated = generateBrief(items);
+    const edited = `${generated}\n- Custom note added manually`;
+    const entries = collectBriefProvenance(items, {
+      briefEdited: true,
+      currentBrief: edited,
+      generatedBrief: generated,
+    });
+
+    expect(entries.some((entry) => entry.tag === 'Client said')).toBe(true);
+    expect(entries.some((entry) => entry.tag === 'You added')).toBe(true);
+    expect(entries.some((entry) => entry.tag === 'To be confirmed')).toBe(true);
+    expect(entries.some((entry) => entry.tag === 'Edited by you')).toBe(true);
+    expect(formatProvenanceLines(entries)).toContain('## Requirement provenance');
   });
 });

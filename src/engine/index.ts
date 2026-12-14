@@ -6,7 +6,14 @@ export {
   itemQuoteIsValid,
   REPLY_SEPARATOR,
 } from './analyze';
-export { generateBrief } from './brief';
+export {
+  collectBriefProvenance,
+  formatProvenanceLines,
+  generateBrief,
+  provenanceTagForItem,
+  type BriefProvenanceEntry,
+  type ProvenanceTag,
+} from './brief';
 export { buildChecklist } from './checklist';
 export {
   baseQuestionForItem,
@@ -43,3 +50,9 @@ export {
   parseNumber,
 } from './extract';
 export { findAll, makeQuote } from './text';
+export {
+  detectScopeChanges,
+  type ScopeChangeEntry,
+  type ScopeChangeKind,
+  type ScopeChangeReport,
+} from './scope';

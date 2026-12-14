@@ -1,10 +1,19 @@
+import type { BriefProvenanceEntry, ProvenanceTag } from '../engine';
 import { CopyButton } from './CopyButton';
+
+const PROVENANCE_BADGE: Record<ProvenanceTag, string> = {
+  'Client said': 'badge badge-confirmed',
+  'You added': 'badge badge-ai',
+  'To be confirmed': 'badge badge-missing',
+  'Edited by you': 'badge badge-medium',
+};
 
 interface BriefEditorProps {
   brief: string;
   generatedBrief: string;
   showSourceQuotes: boolean;
   edited: boolean;
+  provenance?: BriefProvenanceEntry[];
   onBriefChange: (value: string) => void;
   onToggleSourceQuotes: (value: boolean) => void;
   onReset: () => void;
@@ -15,6 +24,7 @@ export function BriefEditor({
   generatedBrief,
   showSourceQuotes,
   edited,
+  provenance = [],
   onBriefChange,
   onToggleSourceQuotes,
   onReset,
@@ -84,6 +94,52 @@ export function BriefEditor({
           {generatedBrief}
         </pre>
       </details>
+
+      {provenance.length > 0 ? (
+        <section
+          className="mt-4 rounded-[8px] border border-hairline bg-paper-2 p-3 sm:p-4"
+          aria-labelledby="provenance-heading"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3
+              id="provenance-heading"
+              className="text-sm font-semibold text-ink"
+            >
+              Requirement provenance
+            </h3>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  'Client said',
+                  'You added',
+                  'To be confirmed',
+                  'Edited by you',
+                ] as const
+              ).map((tag) => (
+                <span key={tag} className={PROVENANCE_BADGE[tag]}>
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
+          <ul className="mt-3 space-y-1.5 text-xs">
+            {provenance.map((entry) => (
+              <li
+                key={entry.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-hairline bg-paper px-2.5 py-1.5"
+              >
+                <span className="text-ink">
+                  <strong className="font-semibold">{entry.section}:</strong>{' '}
+                  {entry.text}
+                </span>
+                <span className={PROVENANCE_BADGE[entry.tag]}>
+                  {entry.tag}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </section>
   );
 }

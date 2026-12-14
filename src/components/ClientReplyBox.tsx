@@ -6,6 +6,7 @@ interface ClientReplyBoxProps {
   value: string;
   onChange: (value: string) => void;
   onUpdate: () => void;
+  onPreview?: () => void;
   error: string;
   status: string;
 }
@@ -14,6 +15,7 @@ export function ClientReplyBox({
   value,
   onChange,
   onUpdate,
+  onPreview,
   error,
   status,
 }: ClientReplyBoxProps) {
@@ -71,6 +73,15 @@ export function ClientReplyBox({
         <button type="button" className="btn btn-primary" onClick={onUpdate}>
           Update brief
         </button>
+        {onPreview ? (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onPreview}
+          >
+            Preview scope changes
+          </button>
+        ) : null}
         <span className="text-sm text-muted" role="status" aria-live="polite">
           {status}
         </span>

@@ -1062,4 +1062,50 @@ describe('BriefReady app', () => {
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(window.localStorage.getItem('briefready.theme.v1')).toBe('light');
   });
+
+  it('previews scope changes before applying and allows undo, plus shows verification and provenance', async () => {
+    const { user } = setupUser();
+    render(<App />);
+
+    await user.type(
+      screen.getByLabelText('Client request'),
+      'The website will have 5 pages.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Analyse' }));
+
+    expect(screen.getByLabelText('Brief verification')).toHaveTextContent(
+      /Exact quotes? verified/,
+    );
+
+    await user.click(screen.getByRole('tab', { name: 'Brief' }));
+    expect(screen.getByLabelText('Requirement provenance')).toBeInTheDocument();
+
+    await user.type(
+      screen.getByLabelText("Paste the client's reply"),
+      'Can you also add an admin dashboard?',
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Preview scope changes' }),
+    );
+
+    expect(
+      screen.getByRole('heading', {
+        name: /New scope detected — preview before applying/,
+      }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Apply scope changes' }),
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Scope changes applied' }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Undo scope update' }),
+    );
+    expect(
+      screen.getByText('Scope update undone. Previous brief restored.'),
+    ).toBeInTheDocument();
+  });
 });

@@ -4,11 +4,25 @@ import type { BriefOptions, Item } from './types';
 
 const TO_BE_CONFIRMED = 'To be confirmed';
 
+export type ProvenanceTag =
+  | 'Client said'
+  | 'You added'
+  | 'To be confirmed'
+  | 'Edited by you';
+
+export interface BriefProvenanceEntry {
+  id: string;
+  section: string;
+  text: string;
+  tag: ProvenanceTag;
+  sourceLabel?: string;
+}
+
 function confirmed(items: Item[]): Item[] {
   return items.filter(
     (item) =>
       item.label === 'confirmed' &&
-      item.quote !== null &&
+      (item.quote !== null || Boolean(item.reviewedText)) &&
       !isItemConflicted(item, items),
   );
 }
@@ -199,4 +213,147 @@ export function generateBrief(
       ),
     ),
   ].join('\n');
+}
+
+const SECTION_MAP: Array<{
+  section: string;
+  match: (item: Item) => boolean;
+}> = [
+  { section: 'Deliverables', match: (item) => item.category === 'deliverable' },
+  { section: 'Scope details', match: (item) => item.category === 'quantity' },
+  { section: 'Features', match: (item) => item.category === 'feature' },
+  {
+    section: 'Out of scope',
+    match: (item) =>
+      item.category === 'constraint' && item.title.endsWith(' excluded'),
+  },
+  {
+    section: 'Platform and constraints',
+    match: (item) =>
+      item.category === 'platform' ||
+      (item.category === 'constraint' && !item.title.endsWith(' excluded')),
+  },
+  { section: 'Timeline', match: (item) => item.category === 'date' },
+  {
+    section: 'Responsibilities',
+    match: (item) => item.category === 'responsibility',
+  },
+  { section: 'Budget', match: (item) => item.category === 'budget' },
+  {
+    section: 'Definition of done',
+    match: (item) =>
+      item.category === 'decision' && item.decisionKey === 'definition_of_done',
+  },
+];
+
+/** Return the provenance tag for a single analysed item. */
+export function provenanceTagForItem(
+  item: Item,
+  allItems: Item[] = [],
+): ProvenanceTag {
+  if (
+    item.label !== 'confirmed' ||
+    (item.quote === null && !item.reviewedText) ||
+    isItemConflicted(item, allItems)
+  ) {
+    return TO_BE_CONFIRMED;
+  }
+  if (item.reviewedText) return 'You added';
+  return 'Client said';
+}
+
+/** Collect provenance entries for the brief, keeping "To be confirmed" exact. */
+export function collectBriefProvenance(
+  items: Item[],
+  options: {
+    briefEdited?: boolean;
+    currentBrief?: string;
+    generatedBrief?: string;
+  } = {},
+): BriefProvenanceEntry[] {
+  const entries: BriefProvenanceEntry[] = [];
+  const confirmedItems = confirmed(items);
+  const seen = new Set<string>();
+
+  for (const { section, match } of SECTION_MAP) {
+    const matched = confirmedItems.filter(match);
+    if (matched.length === 0) {
+      if (section === 'Out of scope') continue;
+      entries.push({
+        id: `tbc:${section}`,
+        section,
+        text: TO_BE_CONFIRMED,
+        tag: TO_BE_CONFIRMED,
+      });
+      continue;
+    }
+
+    for (const item of matched) {
+      const text = quote(item);
+      const dedupeKey = `${section}|${text}`;
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+      entries.push({
+        id: item.id,
+        section,
+        text,
+        tag: provenanceTagForItem(item, items),
+        sourceLabel: item.sourceLabel,
+      });
+    }
+  }
+
+  for (const item of items) {
+    if (item.label === 'confirmed' && !isItemConflicted(item, items)) continue;
+    entries.push({
+      id: `open:${item.id}`,
+      section: 'Needs clarification',
+      text: item.quote ? quote(item) : `${item.title}: ${TO_BE_CONFIRMED}`,
+      tag: TO_BE_CONFIRMED,
+      sourceLabel: item.sourceLabel,
+    });
+  }
+
+  if (
+    options.briefEdited &&
+    options.currentBrief &&
+    options.generatedBrief &&
+    options.currentBrief !== options.generatedBrief
+  ) {
+    const generatedLines = new Set(
+      options.generatedBrief.split('\n').map((line) => line.trim()),
+    );
+    const editedLines = options.currentBrief
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(
+        (line) =>
+          line.length > 0 &&
+          !line.startsWith('#') &&
+          line !== TO_BE_CONFIRMED &&
+          !generatedLines.has(line),
+      );
+    for (const [index, line] of editedLines.entries()) {
+      entries.push({
+        id: `edited:${index}`,
+        section: 'Edited line',
+        text: line.replace(/^- /, ''),
+        tag: 'Edited by you',
+      });
+    }
+  }
+
+  return entries;
+}
+
+/** Render a Markdown Requirement provenance appendix for exports. */
+export function formatProvenanceLines(
+  entries: BriefProvenanceEntry[],
+): string {
+  if (entries.length === 0) return '';
+  const rows = entries.map((entry) => {
+    const src = entry.sourceLabel ? ` (${entry.sourceLabel})` : '';
+    return `- [${entry.tag}] ${entry.section}: ${entry.text}${src}`;
+  });
+  return ['## Requirement provenance', ...rows].join('\n');
 }

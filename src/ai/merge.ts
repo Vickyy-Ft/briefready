@@ -196,16 +196,26 @@ export function mergeWithAi(
 
   const additions: Item[] = [];
   const seen = new Set<string>();
+  let blocked = 0;
 
   for (const item of aiItems) {
-    if (!item.quote) continue;
+    if (!item.quote) {
+      blocked += 1;
+      continue;
+    }
 
     const quotes = uncoveredQuotes(input, item.quote, rulesQuotes);
+    if (quotes.length === 0) {
+      blocked += 1;
+      continue;
+    }
+    let keptForItem = 0;
     for (const [index, quote] of quotes.entries()) {
       const key = `${item.label}|${item.category}|${quote.text}`;
       if (seen.has(key)) continue;
       seen.add(key);
 
+      keptForItem += 1;
       additions.push(
         cautiousSuggestion({
           ...item,
@@ -214,7 +224,11 @@ export function mergeWithAi(
         }),
       );
     }
+    if (keptForItem === 0) blocked += 1;
   }
 
-  return finalizeAnalysis(input, [...rules.items, ...additions]);
+  return {
+    ...finalizeAnalysis(input, [...rules.items, ...additions]),
+    aiBlockedCount: blocked,
+  };
 }

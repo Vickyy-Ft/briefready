@@ -1,12 +1,17 @@
 import { downloadDocument } from '../lib/documentExport';
 import { useRef, useState } from 'react';
-import type { ChecklistRow, Question } from '../engine';
+import type {
+  BriefProvenanceEntry,
+  ChecklistRow,
+  Question,
+} from '../engine';
 import { buildExport, downloadText, type ExportFormat } from '../lib/export';
 
 interface ExportMenuProps {
   brief: string;
   checklist: ChecklistRow[];
   questions: Question[];
+  provenance?: BriefProvenanceEntry[];
 }
 
 const DOWNLOADS: Array<{
@@ -50,7 +55,12 @@ const DOWNLOADS: Array<{
   { kind: 'all', format: 'text', label: 'Everything (.txt)', extension: 'txt' },
 ];
 
-export function ExportMenu({ brief, checklist, questions }: ExportMenuProps) {
+export function ExportMenu({
+  brief,
+  checklist,
+  questions,
+  provenance,
+}: ExportMenuProps) {
   const [error, setError] = useState(false);
   const detailsRef = useRef<HTMLDetailsElement>(null);
 
@@ -63,7 +73,12 @@ export function ExportMenu({ brief, checklist, questions }: ExportMenuProps) {
     format: ExportFormat,
     extension: string,
   ): void {
-    const content = buildExport(kind, format, { brief, checklist, questions });
+    const content = buildExport(kind, format, {
+      brief,
+      checklist,
+      questions,
+      provenance,
+    });
     downloadText(`briefready-${kind}.${extension}`, content);
     close();
   }
@@ -84,7 +99,7 @@ export function ExportMenu({ brief, checklist, questions }: ExportMenuProps) {
                 onClick={async () => {
                   try {
                     setError(false);
-                    await downloadDocument(format, brief);
+                    await downloadDocument(format, brief, provenance);
                     close();
                   } catch {
                     setError(true);

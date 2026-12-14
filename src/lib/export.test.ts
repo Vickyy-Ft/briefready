@@ -120,4 +120,27 @@ describe('buildExport', () => {
     expect(text).toContain('BriefReady export');
     expect(text).not.toContain('## ');
   });
+
+  it('includes requirement provenance in brief and all exports when provided', () => {
+    const markdown = buildExport('brief', 'markdown', {
+      ...data,
+      provenance: [
+        {
+          id: 'p1',
+          section: 'Deliverables',
+          text: 'website',
+          tag: 'Client said',
+        },
+        {
+          id: 'p2',
+          section: 'Budget',
+          text: 'To be confirmed',
+          tag: 'To be confirmed',
+        },
+      ],
+    });
+    expect(markdown).toContain('## Requirement provenance');
+    expect(markdown).toContain('[Client said] Deliverables: website');
+    expect(markdown).toContain('[To be confirmed] Budget: To be confirmed');
+  });
 });
