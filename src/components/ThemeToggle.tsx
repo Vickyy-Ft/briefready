@@ -142,7 +142,7 @@ export function ThemeToggle() {
         aria-hidden="true"
         className={`relative block h-full w-full overflow-hidden rounded-full transition-colors duration-300 ease-out ${
           isDark
-            ? 'bg-gradient-to-b from-[#09124D] to-[#13247E] shadow-[inset_0_2px_5px_rgba(0,0,0,0.48)]'
+            ? 'bg-gradient-to-b from-[#162C44] via-[#1E3B5C] to-[#2C537D] shadow-[inset_0_2px_5px_rgba(10,18,30,0.52)]'
             : 'bg-gradient-to-b from-[#EBA62D] to-[#F6C868] shadow-[inset_0_2px_4px_rgba(120,66,8,0.22)]'
         }`}
       >
