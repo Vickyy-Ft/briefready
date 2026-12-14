@@ -4,7 +4,7 @@
 
 # BriefReady
 
-**Live demo:** [briefready-self.vercel.app](https://briefready-self.vercel.app) · **Source:** [github.com/Vickyy-Ft/briefready](https://github.com/Vickyy-Ft/briefready)
+**Live app:** [briefready-self.vercel.app](https://briefready-self.vercel.app) · **Demo video:** [youtu.be/pPnwKe4AUFU](https://youtu.be/pPnwKe4AUFU) · **Source:** [github.com/Vickyy-Ft/briefready](https://github.com/Vickyy-Ft/briefready)
 
 BriefReady turns messy client intake into an editable draft brief, a delivery checklist and a prioritised set of clarification questions. Paste an email, call notes and a requirements document together, and every conclusion stays tied to the source it came from. The rules engine runs in the browser and never invents a missing fact. Optional AI assist is off by default and never required.
 
@@ -21,6 +21,18 @@ BriefReady turns messy client intake into an editable draft brief, a delivery ch
 7. **Hand it to a coding agent.** Enter what you want to build and BriefReady turns the reviewed brief into a deterministic prompt for OpenCode, Antigravity or another assistant. The prompt contains only Confirmed requirements, lists conflicts and open questions as things to ask about, and explicitly forbids inventing missing decisions. It is built in the browser; no AI service or API key is used.
 
 The default example is `Build a modern website quickly`: it produces **1 Confirmed, 2 Unclear, 8 Missing**, with “modern” and “quickly” quoted as unclear wording. **Conflicting sources** loads a client email and a discovery call that disagree about pages, budget, deadline, platform and payments. **Detailed brief** settles all ten decisions and removes every question.
+
+## Demo video
+
+Watch the live walkthrough of BriefReady on YouTube: [youtu.be/pPnwKe4AUFU](https://youtu.be/pPnwKe4AUFU)
+
+- `0:00` — Intro and multi-source intake
+- `0:16` — Vague request analysis, live quote verification (`Brief verification`), and 10-point decision coverage
+- `0:30` — Cross-source contradiction review (`Budget conflict` and exact source quotes)
+- `0:41` — Editable draft brief (`To be confirmed`), `Requirement provenance`, and exports (`.docx`, PDF, `.md`, `.txt`)
+- `0:54` — Scope change detection (`Preview scope changes`, `Apply scope changes`, and `Undo scope update`)
+- `1:03` — Private question-only Client Clarification Portal
+- `1:13` — Deterministic coding-agent prompt, light/dark theme switch, and local-first workspace history
 
 ## Screenshots
 
