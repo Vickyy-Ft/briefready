@@ -30,7 +30,7 @@ try {
     const { context, page } = await open('light');
     await page.getByRole('button', { name: 'Conflicting sources' }).click();
     await settle(page);
-    await page.screenshot({ path: `${out}/round3-intake-light.png` });
+    await page.screenshot({ path: `${out}/intake-light.png` });
 
     await page.getByRole('button', { name: 'Analyse' }).click();
     const card = page
@@ -41,7 +41,7 @@ try {
     await card.click();
     await card.scrollIntoViewIfNeeded();
     await settle(page);
-    await page.screenshot({ path: `${out}/round3-conflict-light.png` });
+    await page.screenshot({ path: `${out}/conflict-review-light.png` });
     await context.close();
   }
 
@@ -62,7 +62,7 @@ try {
     await settle(page);
     await page
       .locator('#workspace-drawer')
-      .screenshot({ path: `${out}/round3-history-dark.png` });
+      .screenshot({ path: `${out}/workspace-history-dark.png` });
     await context.close();
   }
 
@@ -86,7 +86,7 @@ try {
       .waitFor();
     await settle(portal);
     await portal.screenshot({
-      path: `${out}/round3-portal.png`,
+      path: `${out}/client-portal.png`,
       fullPage: true,
     });
     await context.close();
@@ -106,7 +106,7 @@ try {
       .getByRole('heading', { name: 'Turn the brief into a coding task' })
       .scrollIntoViewIfNeeded();
     await settle(page);
-    await page.screenshot({ path: `${out}/round3-prompt-light.png` });
+    await page.screenshot({ path: `${out}/coding-agent-prompt-light.png` });
     await context.close();
   }
 
@@ -117,7 +117,7 @@ try {
     await page.getByRole('tab', { name: 'Brief' }).click();
     await page.getByLabel('Brief (editable Markdown)').waitFor();
     await settle(page);
-    await page.screenshot({ path: `${out}/round3-brief-light.png` });
+    await page.screenshot({ path: `${out}/brief-light.png` });
     await context.close();
   }
 
@@ -128,7 +128,7 @@ try {
     await page.getByRole('tab', { name: 'Questions' }).click();
     await page.getByLabel(/Question 1 text/).waitFor();
     await settle(page);
-    await page.screenshot({ path: `${out}/round3-questions-dark.png` });
+    await page.screenshot({ path: `${out}/questions-dark.png` });
     await context.close();
   }
 
@@ -138,11 +138,11 @@ try {
     await page.getByRole('button', { name: 'Analyse' }).click();
     await page.getByText('1 Confirmed, 2 Unclear, 8 Missing').waitFor();
     await settle(page);
-    await page.screenshot({ path: `${out}/round3-mobile.png` });
+    await page.screenshot({ path: `${out}/mobile-layout.png` });
     await context.close();
   }
 } finally {
   await browser.close();
 }
 
-console.log('Round 3 screenshots captured in', out);
+console.log('Screenshots captured in', out);

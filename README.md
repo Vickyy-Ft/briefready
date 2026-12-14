@@ -28,29 +28,29 @@ Captured from the running product in the Sentinel light and dark themes. No mock
 
 ### Intake and evidence
 
-![Multi-source intake with labelled client email and discovery call](docs/screenshots/round3-intake-light.png)
+![Multi-source intake with labelled client email and discovery call](docs/screenshots/intake-light.png)
 
-![Review showing both sides of a cross-source budget contradiction](docs/screenshots/round3-conflict-light.png)
+![Review showing both sides of a cross-source budget contradiction](docs/screenshots/conflict-review-light.png)
 
 ### Local workspace history
 
-![Workspace history with a saved version and line diff](docs/screenshots/round3-history-dark.png)
+![Workspace history with a saved version and line diff](docs/screenshots/workspace-history-dark.png)
 
 ### Coding-agent handoff
 
-![Build goal and generated coding-agent prompt with confirmed requirements only](docs/screenshots/round3-prompt-light.png)
+![Build goal and generated coding-agent prompt with confirmed requirements only](docs/screenshots/coding-agent-prompt-light.png)
 
 ### Client clarification portal
 
-![Client portal containing only selected questions and answers](docs/screenshots/round3-portal.png)
+![Client portal containing only selected questions and answers](docs/screenshots/client-portal.png)
 
 ### Themes and mobile
 
-| Brief, light theme                                                                                        | Questions, dark theme                                                                                |
-| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| ![Editable brief with unresolved fields reading To be confirmed](docs/screenshots/round3-brief-light.png) | ![Prioritised clarification questions in the dark theme](docs/screenshots/round3-questions-dark.png) |
+| Brief, light theme                                                                             | Questions, dark theme                                                                     |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| ![Editable brief with unresolved fields reading To be confirmed](docs/screenshots/brief-light.png) | ![Prioritised clarification questions in the dark theme](docs/screenshots/questions-dark.png) |
 
-![Narrow mobile layout with the source panel above the review](docs/screenshots/round3-mobile.png)
+![Narrow mobile layout with the source panel above the review](docs/screenshots/mobile-layout.png)
 
 ## Quick start
 
