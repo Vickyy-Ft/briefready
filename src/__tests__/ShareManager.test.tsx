@@ -155,9 +155,7 @@ describe('ShareManager', () => {
     expect(
       screen.getAllByText(/abcdefghijklmnopqrstuvwx/).length,
     ).toBeGreaterThan(0);
-    expect(
-      screen.getByText(/the brief and source text stay here/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Anyone with the active link/)).toBeInTheDocument();
 
     const stored = JSON.parse(
       window.localStorage.getItem('briefready.shares.v1') ?? '[]',
@@ -248,6 +246,35 @@ describe('ShareManager', () => {
     expect(
       screen.getByRole('button', { name: 'Create client link' }),
     ).toBeEnabled();
+  });
+
+  it('warns and blocks link creation when a selected question exceeds 300 characters', async () => {
+    const user = userEvent.setup();
+    const longQuestion = `Please confirm ${'x'.repeat(305)}`;
+    renderManager({
+      questions: [
+        {
+          id: 'q-long',
+          text: longQuestion,
+          priority: 'high',
+          itemId: 'item-long',
+          include: true,
+        },
+      ],
+    });
+
+    expect(
+      screen.getByText(`(${longQuestion.length}/300)`),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Create client link' }),
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Shorten selected questions to 300 characters each in the Questions tab.',
+    );
+    expect(createClientLinkMock).not.toHaveBeenCalled();
   });
 
   it('lists saved links with their status and collected answers', async () => {

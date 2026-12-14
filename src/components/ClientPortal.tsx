@@ -5,6 +5,7 @@ import {
   type PublicShare,
   type ShareAnswer,
 } from '../share/client';
+import { ThemeToggle } from './ThemeToggle';
 
 const MAX_ANSWER = 600;
 
@@ -160,9 +161,12 @@ export function ClientPortal({ token }: { token: string }) {
       <header className="border-b-[1.5px] border-ink bg-paper">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <Brand />
-          <span className="hidden text-right font-mono text-[10px] uppercase tracking-[0.16em] text-muted sm:block">
-            No account needed
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-right font-mono text-[10px] uppercase tracking-[0.16em] text-muted sm:block">
+              No account needed
+            </span>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 

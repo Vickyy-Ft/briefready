@@ -11,7 +11,9 @@ test('paste-to-copy flow works end to end', async ({ page, context }) => {
     page.getByRole('heading', { name: 'What did the client ask for?' }),
   ).toBeVisible();
   await expect(
-    page.getByText('Your text stays in this browser tab.'),
+    page.getByText(
+      'Analysis runs locally and drafts are saved in this browser.',
+    ),
   ).toBeVisible();
   await expect(page.getByLabel('AI assist')).not.toBeChecked();
 
@@ -63,8 +65,8 @@ test('paste-to-copy flow works end to end', async ({ page, context }) => {
 
   await page.getByRole('tab', { name: 'Questions' }).click();
   const questions = page.getByLabel(/Question \d+ text/);
-  await expect(questions).toHaveCount(8);
-  await page.getByRole('button', { name: 'Show 2 more' }).click();
+  await expect(questions).toHaveCount(3);
+  await page.getByRole('button', { name: 'Show 7 more' }).click();
   await expect(questions).toHaveCount(10);
 
   await page
@@ -158,7 +160,7 @@ test('attributes quotes to sources and shows both sides of a contradiction', asy
   await expect(card).toContainText('₹1,20,000');
   await expect(card).toContainText('Contradiction');
 
-  await card.click();
+  await card.getByRole('button', { name: 'Show quote in source' }).click();
   await expect(page.locator('li[data-selected="true"]')).toContainText(
     'Budget conflict',
   );
@@ -407,7 +409,7 @@ test('has no automatically detectable WCAG 2.2 AA violations', async ({
   expect(await scan()).toEqual([]);
 
   await page.getByRole('tab', { name: 'Questions' }).click();
-  await page.getByRole('button', { name: 'Show 2 more' }).click();
+  await page.getByRole('button', { name: 'Show 7 more' }).click();
 
   expect(await scan()).toEqual([]);
 
@@ -417,4 +419,36 @@ test('has no automatically detectable WCAG 2.2 AA violations', async ({
     .fill('Build the confirmed website.');
 
   expect(await scan()).toEqual([]);
+
+  await page.getByRole('button', { name: 'Dark theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await scan()).toEqual([]);
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'Light theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
+test('reviews a creative brief and compares two clarification rounds', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('textbox',{name:'Client request'}).fill('Build a logo for my bakery.');
+  await page.getByRole('button',{name:'Analyse'}).click();
+  await expect(page.getByLabel('Decision statuses')).not.toContainText('Hosting and maintenance');
+  const budget = page.locator('li.item-card').filter({has:page.getByRole('heading',{name:'Budget',exact:true})});
+  await budget.getByText('Verify requirement').click();
+  await budget.getByLabel('Review status').selectOption('confirmed');
+  await budget.getByLabel('Requirement or reason').fill('The owner approved ₹50,000.');
+  await budget.getByRole('button',{name:'Save verification'}).click();
+  await expect(page.getByText('User confirmed',{exact:true})).toBeVisible();
+  await page.getByRole('tab',{name:'Brief',exact:true}).click();
+  await expect(page.getByLabel('Brief (editable Markdown)')).toHaveValue(/approved ₹50,000/);
+  for(const reply of ['Deadline is 15 March 2027.','Two revisions.']){
+    await page.getByRole('tab',{name:'Questions'}).click();
+    await page.getByLabel("Paste the client's reply").fill(reply);
+    await page.getByRole('button',{name:'Update brief'}).click();
+  }
+  await expect(page.getByText(/Round 2 · Decision coverage/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/Round 1 · Decision coverage/)).toBeVisible();
 });

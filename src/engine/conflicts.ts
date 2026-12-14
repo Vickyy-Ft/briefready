@@ -1,14 +1,23 @@
-import { findAll, makeQuote, uniqueBy } from './text';
+import { findAll, makeQuote, rangesOverlap, uniqueBy } from './text';
 import {
   findPolarityMentions,
   pageListCount,
   parseNumber,
   type PolarityMention,
 } from './extract';
+import {
+  canonicalDate,
+  canonicalMoney,
+  datesConflict,
+  numericValue,
+  platformFamily,
+  valuesConflict,
+} from './valueCompare';
 import type { DecisionKey, Item, Quote } from './types';
 
 interface ConflictDraft {
   type: string;
+  title?: string;
   start: number;
   end: number;
   reason: string;
@@ -87,14 +96,20 @@ function conflictItem(
   draft: ConflictDraft,
   index: number,
 ): Item {
-  const quote = makeQuote(input, draft.start, draft.end, 120, 'clause');
+  const clauseQuote = makeQuote(input, draft.start, draft.end, 120, 'clause');
+  const overlapsRelated =
+    draft.type.startsWith('revision-') &&
+    draft.related.some((other) => rangesOverlap(clauseQuote, other));
+  const quote = overlapsRelated
+    ? makeQuote(input, draft.start, draft.end, 120, 'phrase')
+    : clauseQuote;
 
   return {
     id: `conflict-${draft.type}-${draft.start}-${index}`,
     label: 'unclear',
     category: 'conflict',
     decisionKey: draft.decisionKey,
-    title: 'Conflict',
+    title: draft.title ?? 'Conflict',
     quote,
     relatedQuotes: uniqueQuotes(draft.related),
     reason: draft.reason,
@@ -122,6 +137,197 @@ function pageCount(items: Item[]): number {
   return count;
 }
 
+const REVISION_MARKER =
+  /\b(?:actually|revised|instead|correction|changed\s+to|updated\s+to|pushed\s+to|moved\s+to|delayed\s+to|make\s+it)\b/i;
+const MILESTONE_MARKER =
+  /\b(?:phase\s*(?:\d+|one|two|three)|milestone\s*(?:\d+|one|two|three)|stage\s*(?:\d+|one|two|three)|sprint\s*\d+|part\s*(?:\d+|one|two|three)|release\s*\d+|version\s*\d+|v\d+|alpha|beta|mvp|prototype|first\s+draft|initial\s+draft|wireframes?|soft\s+launch)\b/i;
+
+function sentenceAround(input: string, quote: Quote): string {
+  let start = quote.start;
+  while (start > 0 && !/[.!?\n]/.test(input[start - 1] ?? '')) start -= 1;
+  let end = quote.end;
+  while (end < input.length && !/[.!?\n]/.test(input[end] ?? '')) end += 1;
+  return input.slice(start, end);
+}
+
+function compatiblePagePair(
+  left: Item,
+  right: Item,
+  hasRevision: boolean,
+): boolean {
+  if (left.title === 'Section count' || right.title === 'Section count') {
+    return left.title === 'Section count' && right.title === 'Section count';
+  }
+  if (left.title === right.title) return true;
+  if (hasRevision) return true;
+  // A short partial page list alongside a larger total page count (e.g. "5-page
+  // website ... Pages: Home, About") is not treated as a contradiction.
+  if (left.title === 'Page count' && right.title === 'Page list') {
+    const count = parseNumber(left.quote?.text ?? '') ?? 0;
+    const listed = pageListCount(right.quote?.text ?? '');
+    return count > 0 && listed > count;
+  }
+  if (left.title === 'Page list' && right.title === 'Page count') {
+    const listed = pageListCount(left.quote?.text ?? '');
+    const count = parseNumber(right.quote?.text ?? '') ?? 0;
+    return count > 0 && listed > count;
+  }
+  return false;
+}
+
+function valuesDisagree(
+  decisionKey: DecisionKey,
+  left: Item,
+  right: Item,
+  hasRevision: boolean,
+): boolean {
+  if (!left.quote || !right.quote) return false;
+  if (decisionKey === 'budget') {
+    const a = canonicalMoney(left.quote.text);
+    const b = canonicalMoney(right.quote.text);
+    return Boolean(a && b && valuesConflict(a, b));
+  }
+  if (decisionKey === 'deadline') {
+    const a = canonicalDate(left.quote.text);
+    const b = canonicalDate(right.quote.text);
+    return Boolean(a && b && datesConflict(a, b));
+  }
+  if (decisionKey === 'pages_screens') {
+    if (!compatiblePagePair(left, right, hasRevision)) return false;
+    const a = numericValue(left);
+    const b = numericValue(right);
+    return Boolean(a && b && valuesConflict(a, b));
+  }
+  if (decisionKey === 'revisions') {
+    const a = numericValue(left);
+    const b = numericValue(right);
+    return Boolean(a && b && valuesConflict(a, b));
+  }
+  if (decisionKey === 'platform_tech') {
+    return (
+      hasRevision &&
+      left.title.toLowerCase() !== right.title.toLowerCase() &&
+      platformFamily(left.title) === platformFamily(right.title)
+    );
+  }
+  return false;
+}
+
+function collectWithinSourceValueConflicts(
+  input: string,
+  items: Item[],
+  segmentStart: number,
+  segmentEnd: number,
+  drafts: ConflictDraft[],
+): void {
+  const inSegment = (item: Item): boolean =>
+    Boolean(
+      item.quote &&
+        item.quote.start >= segmentStart &&
+        item.quote.end <= segmentEnd,
+    );
+
+  const scalarKeys: Array<{
+    key: DecisionKey;
+    title: string;
+    noun: string;
+  }> = [
+    { key: 'pages_screens', title: 'Pages and screens conflict', noun: 'page/screen count' },
+    { key: 'budget', title: 'Budget conflict', noun: 'budget' },
+    { key: 'deadline', title: 'Deadline conflict', noun: 'deadline' },
+    { key: 'revisions', title: 'Revisions conflict', noun: 'revision count' },
+    { key: 'platform_tech', title: 'Platform conflict', noun: 'platform' },
+  ];
+
+  for (const { key, title, noun } of scalarKeys) {
+    const values = items
+      .filter(
+        (item) =>
+          item.label === 'confirmed' &&
+          item.decisionKey === key &&
+          inSegment(item),
+      )
+      .sort((a, b) => (a.quote?.start ?? 0) - (b.quote?.start ?? 0));
+
+    if (values.length < 2) continue;
+
+    let anchor = values[0]!;
+    let latest: Item | null = null;
+    const related: Quote[] = [];
+    let sawRevision = false;
+
+    for (let index = 1; index < values.length; index += 1) {
+      const candidate = values[index]!;
+      const prevQuote = anchor.quote!;
+      const nextQuote = candidate.quote!;
+      if (
+        prevQuote.start <= nextQuote.start &&
+        nextQuote.end <= prevQuote.end
+      ) {
+        continue;
+      }
+      const context = input.slice(
+        Math.max(segmentStart, prevQuote.start),
+        Math.min(segmentEnd, nextQuote.end),
+      );
+      const hasRevision = REVISION_MARKER.test(context);
+      if (!valuesDisagree(key, anchor, candidate, hasRevision)) continue;
+
+      if (
+        key === 'deadline' &&
+        !hasRevision &&
+        (MILESTONE_MARKER.test(sentenceAround(input, prevQuote)) ||
+          MILESTONE_MARKER.test(sentenceAround(input, nextQuote)))
+      ) {
+        continue;
+      }
+
+      if (related.length === 0) related.push(prevQuote);
+      if (latest?.quote) related.push(latest.quote);
+      latest = candidate;
+      anchor = candidate;
+      if (hasRevision) sawRevision = true;
+    }
+
+    if (!latest?.quote) continue;
+    const primaryQuote = latest.quote;
+    const firstQuote = related[0]!;
+    const clauseText = makeQuote(
+      input,
+      primaryQuote.start,
+      primaryQuote.end,
+      120,
+      'clause',
+    );
+    const usePhrase = related.some((other) => rangesOverlap(clauseText, other));
+    const displayNext = usePhrase ? primaryQuote.text : clauseText.text;
+
+    let reason: string;
+    let question: string;
+    if (key === 'deadline' && !sawRevision) {
+      reason = `The request gives two different dates ("${firstQuote.text}" and "${displayNext}").`;
+      question = `Are these separate milestones, or which deadline applies: "${firstQuote.text}" or "${displayNext}"?`;
+    } else if (sawRevision) {
+      reason = `The request revises an earlier ${noun} ("${firstQuote.text}" vs "${displayNext}").`;
+      question = `Which ${noun} should be used for the quote: "${firstQuote.text}" or "${displayNext}"?`;
+    } else {
+      reason = `The request gives conflicting ${noun} values ("${firstQuote.text}" and "${displayNext}").`;
+      question = `Which ${noun} should be used for the quote: "${firstQuote.text}" or "${displayNext}"?`;
+    }
+
+    drafts.push({
+      type: `revision-${key}`,
+      title,
+      start: primaryQuote.start,
+      end: primaryQuote.end,
+      decisionKey: key,
+      related,
+      reason,
+      question,
+    });
+  }
+}
+
 /**
  * Detect tensions without choosing a side. Every condition produces an Unclear
  * conflict item with verified quotes and a question asking the client to decide.
@@ -140,6 +346,19 @@ export function detectConflicts(input: string, items: Item[]): Item[] {
     (item) => item.title.toLowerCase(),
   );
   const drafts: ConflictDraft[] = [];
+  const replyMarker = input.indexOf('\n\n[Client reply]\n\n');
+  if (replyMarker === -1) {
+    collectWithinSourceValueConflicts(input, items, 0, input.length, drafts);
+  } else {
+    collectWithinSourceValueConflicts(input, items, 0, replyMarker, drafts);
+    collectWithinSourceValueConflicts(
+      input,
+      items,
+      replyMarker,
+      input.length,
+      drafts,
+    );
+  }
   const scopeQuotes = [...features, ...deliverables]
     .map((item) => item.quote)
     .filter((quote): quote is Quote => quote !== null);

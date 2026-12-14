@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { downloadDocument } from '../lib/documentExport';
+import { useRef, useState } from 'react';
 import type { ChecklistRow, Question } from '../engine';
 import { buildExport, downloadText, type ExportFormat } from '../lib/export';
 
@@ -50,6 +51,7 @@ const DOWNLOADS: Array<{
 ];
 
 export function ExportMenu({ brief, checklist, questions }: ExportMenuProps) {
+  const [error, setError] = useState(false);
   const detailsRef = useRef<HTMLDetailsElement>(null);
 
   function close(): void {
@@ -74,6 +76,30 @@ export function ExportMenu({ brief, checklist, questions }: ExportMenuProps) {
       <div className="absolute right-0 z-20 mt-2 w-64 rounded-xl border border-line bg-surface p-2 shadow-lg">
         <p className="px-2 py-1 text-xs font-semibold text-muted">Download</p>
         <ul>
+          {(['pdf', 'docx'] as const).map((format) => (
+            <li key={format}>
+              <button
+                className="btn btn-ghost w-full justify-start"
+                type="button"
+                onClick={async () => {
+                  try {
+                    setError(false);
+                    await downloadDocument(format, brief);
+                    close();
+                  } catch {
+                    setError(true);
+                  }
+                }}
+              >
+                Brief (.{format})
+              </button>
+            </li>
+          ))}
+          {error && (
+            <li role="alert" className="px-2 py-1 text-xs font-medium text-mark-text">
+              Download failed. Try again or use Print / Save as PDF.
+            </li>
+          )}
           {DOWNLOADS.map((entry) => (
             <li key={entry.label}>
               <button

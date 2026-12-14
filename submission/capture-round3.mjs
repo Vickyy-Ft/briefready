@@ -6,7 +6,12 @@ const base = 'http://127.0.0.1:5175';
 
 await mkdir(out, { recursive: true });
 
-const browser = await chromium.launch();
+let browser;
+try {
+  browser = await chromium.launch();
+} catch {
+  browser = await chromium.launch({ channel: 'msedge' });
+}
 
 async function open(
   colorScheme = 'light',
@@ -38,7 +43,7 @@ try {
       .filter({ hasText: 'Budget conflict' })
       .first();
     await card.waitFor();
-    await card.click();
+    await card.getByRole('button', { name: 'Show quote in source' }).click();
     await card.scrollIntoViewIfNeeded();
     await settle(page);
     await page.screenshot({ path: `${out}/conflict-review-light.png` });
@@ -137,6 +142,7 @@ try {
     await page.getByRole('button', { name: 'Try example' }).click();
     await page.getByRole('button', { name: 'Analyse' }).click();
     await page.getByText('1 Confirmed, 2 Unclear, 8 Missing').waitFor();
+    await page.locator('#source-panel').scrollIntoViewIfNeeded();
     await settle(page);
     await page.screenshot({ path: `${out}/mobile-layout.png` });
     await context.close();

@@ -54,6 +54,8 @@ export interface Item {
   label: Label;
   category: Category;
   decisionKey?: DecisionKey;
+  projectCategory?: string;
+  reviewedText?: string;
   /** Short category name, for example "Deadline". Never a paraphrase of the request. */
   title: string;
   /** Null only for Missing items. */
@@ -93,6 +95,18 @@ export interface ChecklistRow {
 }
 
 export interface Analysis {
+  originalItems?: Item[];
+  reviewChanges?: Record<
+    string,
+    { status: Label | 'irrelevant'; text: string }
+  >;
+  replyRounds?: {
+    text: string;
+    appliedAt: string;
+    before: number;
+    after: number;
+    changes: string[];
+  }[];
   input: string;
   items: Item[];
   questions: Question[];
@@ -104,6 +118,7 @@ export interface Analysis {
 }
 
 export interface BriefOptions {
+  projectCategory?: string;
   showSourceQuotes?: boolean;
   multiSource?: boolean;
 }

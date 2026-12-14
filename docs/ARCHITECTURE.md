@@ -64,7 +64,7 @@ Every source has its own offset space. An item carries `sourceId`, `sourceLabel`
 4. **Optional AI.** AI assist works only when exactly one source is non-empty. The browser posts that source to `/api/analyze`; rules output remains usable while the request is in flight, and any failure leaves it intact.
 5. **Editing.** Brief, checklist and question text live in React state. Editing does not mutate source text or the generated engine result.
 6. **Workspace history.** A version is appended after an analysis, AI merge, client reply, manual save or debounced edit. Versions are local-only and visible in the workspace drawer.
-7. **Client reply.** A reply can be pasted directly or imported from the client portal. Single-source projects use `analyzeWithReply`; multi-source projects add or replace a `kind: 'reply'` source and re-run `analyzeSources`.
+7. **Client reply.** A reply can be pasted directly or imported from the client portal. Round 1 on a single source uses `analyzeWithReply`; multi-source projects and subsequent clarification rounds add labelled `kind: 'reply'` sources and re-run `analyzeSources` within the workspace limits, recording before-and-after decision coverage.
 8. **Share.** Creating a link sends only the selected question text and link metadata to the share API. The management key stays in the creator's browser.
 
 ## Engine modules
@@ -79,10 +79,12 @@ Every source has its own offset space. An item carries `sourceId`, `sourceLabel`
 | `vagueTerms.ts` | Plain-data dictionary of 30+ vague words and phrases with reasons and priorities.                                                                                                                                                                                                  |
 | `decisions.ts`  | Ten tracked decisions, their labels, question text, priority, decision order and settlement predicate.                                                                                                                                                                             |
 | `resolve.ts`    | Adds Missing items for decisions never settled. If an Unclear item already links to a decision, that item represents the gap instead of creating a duplicate Missing item. Existing Missing items are removed when a later pass settles them.                                      |
-| `conflicts.ts`  | Detects tensions within one source, such as urgency vs. scope, single page vs. page list, and login vs. no-login. Emits an Unclear item with a primary quote, related quotes and a “which matters more” question.                                                                  |
+| `conflicts.ts`  | Detects tensions within one source, such as urgency vs. scope, single page vs. page list, login vs. no-login, and incompatible/revised page counts, budgets and deadlines. Emits an Unclear item with a primary quote, related quotes and a targeted question. |
+| `valueCompare.ts` | Shared canonical money, date, numeric-range and platform-layer comparison helpers used by both within-source and cross-source conflict detection. |
+| `review.ts`     | Applies and removes human verification overrides (`Confirmed`, `Unclear`, `Missing`, `Irrelevant`) while keeping original extracted items and quote provenance intact. |
 | `verify.ts`     | The final gate. Removes Confirmed/Unclear items without exact in-range quotes, removes Missing items that carry a quote, and drops invalid related quotes. For multi-source analyses it verifies against the item's own source.                                                    |
 | `questions.ts`  | One question per Unclear/Missing item, deduplicated, sorted by priority then decision order. Injects `You wrote "…":` for Unclear items. Builds the ready-to-send message from included questions only.                                                                            |
-| `brief.ts`      | Renders the Markdown brief, with optional source labels and inline source references. Filled sections use Confirmed quotes only; empty fields read `To be confirmed`; Unclear items appear only under Needs clarification.                                                         |
+| `brief.ts`      | Renders the Markdown brief, with optional source labels and inline source references. Filled sections use Confirmed quotes only; empty fields read `To be confirmed`; exclusions appear under `Out of scope`, and hedged possibilities appear under `Future considerations`. |
 | `checklist.ts`  | Confirmed deliverable/feature rows plus `<Decision>: To be confirmed` rows for unresolved decisions, with source labels where known.                                                                                                                                               |
 | `analyze.ts`    | Public orchestration for the single-source path: `analyze`, `analyzeWithReply`, `finalizeAnalysis`. Re-runs verification and resolution after any item-set change.                                                                                                                 |
 
@@ -136,11 +138,11 @@ Unclear items linked to a decision suppress the corresponding Missing item. This
 
 ## Decision coverage
 
-The Review screen renders a read-only coverage panel derived from the verified item set. `src/lib/coverage.ts` asks, for each of the ten decisions, whether any Confirmed item satisfies the decision's settlement predicate. If not, a linked Unclear item marks the decision as needing detail; otherwise it is missing. A decision is never marked settled by an Unclear, Missing, conflicting or AI-suggested item alone. The panel shows the next included question and a shortcut to the Questions tab; it never changes the analysis.
+The Review screen renders a read-only coverage panel derived from the verified item set. `src/lib/coverage.ts` asks, for each applicable tracked decision (`applicableDecisions` based on automatic or selected project category), whether any Confirmed item satisfies the decision's settlement predicate. If not, a linked Unclear item marks the decision as needing detail; otherwise it is missing. A decision is never marked settled by an Unclear, Missing, conflicting or AI-suggested item alone. The panel shows readiness percentage, pending critical decisions, the next included question and a shortcut to the Questions tab; it never changes the analysis.
 
 ## Questions and brief
 
-Questions are generated from Unclear and Missing items only. Sorting is stable: high priority first, then `DECISION_ORDER`, then quote position and item id. Duplicate question text is removed case-insensitively. The UI shows the first eight and a “Show N more” control; the ready-to-send message and client link use only questions whose `include` flag is true.
+Questions are generated from Unclear and Missing items only. Sorting is stable: high priority first, then `DECISION_ORDER`, then quote position and item id. Duplicate question text is removed case-insensitively. The UI shows the first three and a “Show N more” control; the ready-to-send message and client link use only questions whose `include` flag is true.
 
 The brief template keeps the same hard rules:
 
@@ -171,11 +173,11 @@ The build goal is stored as `buildGoal` in `WorkspaceState` and is optional on l
 The direct reply box and the portal import both produce a reply string.
 
 - **Single source:** `analyzeWithReply(original, reply)` joins the two texts with `REPLY_SEPARATOR`, analyses the original alone as a baseline and the combined text as the updated result. Offsets remain valid in the combined string.
-- **Multiple sources:** the reply becomes a separate `kind: 'reply'` source. An existing client-reply source is replaced, not duplicated. `analyzeSources` then maps quotes back to the request, the reply and any other sources.
+- **Multiple sources or subsequent rounds:** additional clarification rounds become labelled `kind: 'reply'` sources (`Client reply 1`, `Client reply 2`, ...) within the 5-source and 18,000-character workspace limits, and `analyzeSources` maps quotes back to each source.
 
-A reply-origin Confirmed item that settles an earlier Unclear/Missing item is marked `resolvedByReply: true`, gets `origin: 'reply'`, and the stale unresolved item is removed. This also removes its duplicate question. Every item whose quote starts at or after the reply start is marked `origin: 'reply'`; everything earlier is `origin: 'request'`.
+A reply-origin Confirmed item that settles an earlier Unclear/Missing/conflicted item is marked `resolvedByReply: true`, gets `origin: 'reply'`, and the stale unresolved item is removed. This also removes its duplicate question. Every item whose quote starts at or after the reply start is marked `origin: 'reply'`; everything earlier is `origin: 'request'`.
 
-The UI shows an “Updated from client reply” badge. The brief is regenerated from the updated item set, so a newly confirmed budget or deadline moves into the brief. The reply box is not an accumulating conversation log; a later reply replaces the current one.
+The UI shows an “Updated from client reply” badge, records round-by-round coverage deltas (`replyRounds`), and regenerates the brief from the updated item set so newly confirmed budgets or deadlines move into the brief.
 
 ## Local-first workspace history
 

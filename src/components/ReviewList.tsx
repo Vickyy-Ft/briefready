@@ -10,6 +10,11 @@ const FILTER_EMPTY: Record<ReviewFilter, string> = {
 };
 
 interface ReviewListProps {
+  onReview?: (
+    id: string,
+    status: Item['label'] | 'irrelevant',
+    text: string,
+  ) => void;
   items: Item[];
   filter: ReviewFilter;
   selectedId: string | null;
@@ -20,6 +25,7 @@ export function ReviewList({
   items,
   filter,
   selectedId,
+  onReview,
   onSelect,
 }: ReviewListProps) {
   const visible =
@@ -43,6 +49,7 @@ export function ReviewList({
         {visible.map((item) => (
           <ItemCard
             key={item.id}
+            onReview={onReview}
             item={item}
             selected={selectedId === item.id}
             onSelect={onSelect}

@@ -143,3 +143,80 @@ export const DECISION_ORDER: Record<DecisionKey, number> = Object.fromEntries(
 export function settlesDecision(item: Item, key: DecisionKey): boolean {
   return DECISION_BY_KEY[key].settles(item);
 }
+
+export const PROJECT_CATEGORIES = [
+  'Automatic',
+  'Website',
+  'Mobile app',
+  'Logo design',
+  'Graphic design',
+  'Video editing',
+  'Content writing',
+] as const;
+
+export function applicableDecisions(items: Item[], override?: string) {
+  const titles = items
+    .filter(
+      (item) => item.category === 'deliverable' && item.label === 'confirmed',
+    )
+    .map((item) => item.title);
+  const explicit = override ?? items.find((item) => item.projectCategory)?.projectCategory;
+  const category =
+    explicit ??
+    (titles.some((title) => /website|app|store|site/i.test(title))
+      ? 'Website'
+      : titles.includes('Video')
+        ? 'Video editing'
+        : titles.includes('Writing')
+          ? 'Content writing'
+          : titles.includes('Graphic design')
+            ? 'Graphic design'
+            : titles.includes('Logo')
+              ? 'Logo design'
+              : 'Website');
+  const questions: Record<string, [string, string]> = {
+    'Video editing': [
+      'Video specifications',
+      'Which duration, resolution, footage and audio should the final edit use?',
+    ],
+    'Content writing': [
+      'Editorial requirements',
+      'What word count, target audience and tone should the writing use?',
+    ],
+    'Logo design': [
+      'Logo specifications',
+      'How many concepts, which colours and which file formats do you need?',
+    ],
+    'Graphic design': [
+      'Design specifications',
+      'Which dimensions, colours and delivery formats do you need?',
+    ],
+  };
+  const spec = questions[category];
+  if (category === 'Mobile app' || (!explicit && titles.includes('Mobile app')))
+    return DECISIONS.map((d) =>
+      d.key === 'platform_tech'
+        ? {
+            ...d,
+            question:
+              'Which mobile platforms and operating system versions must the app support?',
+          }
+        : d,
+    );
+  if (!spec) return DECISIONS;
+  return DECISIONS.filter(
+    (d) =>
+      !['hosting_maintenance', 'platform_tech', 'pages_screens'].includes(
+        d.key,
+      ),
+  ).map((d) =>
+    d.key === 'features'
+      ? {
+          ...d,
+          label: spec[0],
+          question: spec[1],
+          missingText: 'The production specifications need clarification.',
+        }
+      : d,
+  );
+}

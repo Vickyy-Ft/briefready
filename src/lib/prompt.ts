@@ -33,10 +33,12 @@ const COVERAGE_LABEL: Record<CoverageStatus, string> = {
 };
 
 function trimQuote(item: Item): string {
-  return item.quote?.text.trim() ?? '';
+  return item.reviewedText ?? item.quote?.text.trim() ?? '';
 }
 
 function sourceSuffix(item: Item): string {
+  if (item.reviewedText)
+    return ' (user verified, original evidence: "' + item.quote?.text + '")';
   if (!item.sourceId || !item.sourceLabel) return '';
   return ` (source: ${item.sourceLabel})`;
 }
@@ -126,7 +128,7 @@ function unresolvedLines(items: Item[], questions: Question[]): string[] {
     lines.push('### Open decisions');
     for (const row of coverage) {
       const status = COVERAGE_LABEL[row.status];
-      const question = DECISION_BY_KEY[row.key].question;
+      const question = items.find(item => item.decisionKey === row.key && item.label === "missing")?.suggestedQuestion ?? DECISION_BY_KEY[row.key].question;
       seenQuestions.add(question.toLowerCase());
       lines.push(`- ${row.label} (${status}): ${question}`);
     }

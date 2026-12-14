@@ -88,7 +88,13 @@ export function buildExport(
 }
 
 export function downloadText(filename: string, content: string): void {
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  downloadBlob(
+    filename,
+    new Blob([content], { type: 'text/plain;charset=utf-8' }),
+  );
+}
+
+export function downloadBlob(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;

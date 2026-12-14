@@ -46,6 +46,9 @@ for (const name of ['localStorage', 'sessionStorage'] as const) {
 
 afterEach(() => {
   cleanup();
+  if (typeof document !== 'undefined') {
+    delete document.documentElement.dataset.theme;
+  }
   if (typeof window === 'undefined') return;
   try {
     window.localStorage?.clear();

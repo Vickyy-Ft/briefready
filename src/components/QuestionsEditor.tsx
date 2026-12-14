@@ -3,7 +3,7 @@ import type { Question } from '../engine';
 import { buildClientMessage } from '../engine';
 import { CopyButton } from './CopyButton';
 
-const COLLAPSED_LIMIT = 8;
+const COLLAPSED_LIMIT = 3;
 
 const PRIORITY_CLASS = {
   high: 'badge badge-high',
@@ -77,6 +77,13 @@ export function QuestionsEditor({
             label="Copy selected as message"
             variant="primary"
           />
+          <CopyButton
+            text={buildClientMessage(
+              questions.filter((q) => q.include).slice(0, 3),
+            )}
+            label="Copy top questions"
+            variant="secondary"
+          />
           <CopyButton text={allMessage} label="Copy all" variant="secondary" />
           <button
             type="button"
@@ -109,15 +116,28 @@ export function QuestionsEditor({
               const index = questions.findIndex(
                 (entry) => entry.id === question.id,
               );
+              const trimmedLength = question.text.trim().length;
+              const overShareLimit = trimmedLength > 300;
               return (
                 <li key={question.id} className="panel p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-ink">
                       Question {index + 1}
                     </span>
-                    <span className={PRIORITY_CLASS[question.priority]}>
-                      {PRIORITY_TEXT[question.priority]}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`font-mono text-[10px] uppercase tracking-[0.08em] ${
+                          overShareLimit
+                            ? 'font-semibold text-mark-text'
+                            : 'text-ink-2'
+                        }`}
+                      >
+                        {trimmedLength} / 300
+                      </span>
+                      <span className={PRIORITY_CLASS[question.priority]}>
+                        {PRIORITY_TEXT[question.priority]}
+                      </span>
+                    </div>
                   </div>
 
                   <label
@@ -130,6 +150,7 @@ export function QuestionsEditor({
                     id={`question-${question.id}`}
                     className="input mt-2 min-h-20 resize-y text-sm leading-6"
                     rows={2}
+                    aria-invalid={overShareLimit ? true : undefined}
                     value={question.text}
                     onChange={(event) =>
                       updateQuestion(question.id, {
@@ -137,6 +158,16 @@ export function QuestionsEditor({
                       })
                     }
                   />
+
+                  {overShareLimit ? (
+                    <p
+                      role="alert"
+                      className="mt-2 text-xs font-medium text-mark-text"
+                    >
+                      Over the 300-character limit for client links. Shorten
+                      this question before sharing.
+                    </p>
+                  ) : null}
 
                   <label className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
                     <input

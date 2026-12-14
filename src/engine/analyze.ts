@@ -76,7 +76,15 @@ export function finalizeAnalysis(
   options: BriefOptions = {},
 ): Analysis {
   const verifiedOnce = verifyItems(input, items);
-  const resolved = resolveDecisions(verifiedOnce);
+  const resolved = resolveDecisions(
+    options.projectCategory
+      ? verifiedOnce.map((item) => ({
+          ...item,
+          projectCategory: options.projectCategory,
+        }))
+      : verifiedOnce,
+    options.projectCategory,
+  );
   const verified = verifyItems(input, resolved);
   const sorted = [...verified].sort(compareItems);
 
@@ -105,7 +113,29 @@ export function finalizeAnalysis(
 function runRules(input: string): Item[] {
   const extracted = extractAllItems(input);
   const conflicts = detectConflicts(input, extracted);
-  return [...extracted, ...conflicts];
+  const revisions = conflicts.filter((item) =>
+    item.id.startsWith('conflict-revision-'),
+  );
+  if (revisions.length === 0) return [...extracted, ...conflicts];
+
+  const replyIdx = input.indexOf(REPLY_SEPARATOR);
+  const segmentOf = (item: Item): 'reply' | 'request' =>
+    replyIdx !== -1 && item.quote && item.quote.start >= replyIdx
+      ? 'reply'
+      : 'request';
+
+  return [
+    ...extracted.filter(
+      (item) =>
+        !revisions.some(
+          (conflict) =>
+            item.label === 'confirmed' &&
+            item.decisionKey === conflict.decisionKey &&
+            segmentOf(item) === segmentOf(conflict),
+        ),
+    ),
+    ...conflicts,
+  ];
 }
 
 /**
@@ -134,10 +164,14 @@ function findPrior(confirmedItem: Item, prior: Item[]): Item | undefined {
   // cleared by a reply about that same subject. The decision fallback is for
   // missing rows and generic wording such as "Timing wording" or
   // "Style wording" that a settled reply replaces.
+  const decisionKey = confirmedItem.decisionKey;
   return candidates.find(
     (item) =>
-      item.decisionKey === confirmedItem.decisionKey &&
-      (item.label === 'missing' || /\bwording$/i.test(item.title)),
+      item.decisionKey === decisionKey &&
+      (item.label === 'missing' ||
+        /\bwording$/i.test(item.title) ||
+        (item.category === 'conflict' &&
+          REPLY_SUPERSEDING_DECISIONS.has(decisionKey))),
   );
 }
 
@@ -156,8 +190,12 @@ export function analyzeWithReply(
 
   const combinedInput = `${original}${REPLY_SEPARATOR}${reply}`;
   const replyStart = original.length + REPLY_SEPARATOR.length;
-  const baseline = analyze(original);
-  const combined = finalizeAnalysis(combinedInput, runRules(combinedInput));
+  const baseline = analyze(original, options);
+  const combined = finalizeAnalysis(
+    combinedInput,
+    runRules(combinedInput),
+    options,
+  );
   const prior = baseline.items;
 
   const resolvedReplyIds = new Set<string>();

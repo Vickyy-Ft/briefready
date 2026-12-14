@@ -19,9 +19,11 @@
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",
+    "docx": "^9.16.2",
+    "jspdf": "^4.2.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   },
   "overrides": {
     "@vercel/cli-config": "0.3.6"

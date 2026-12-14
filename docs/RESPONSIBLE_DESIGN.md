@@ -6,7 +6,7 @@ BriefReady is a drafting aid for the moment before a freelancer or small team qu
 
 ### What happens to pasted text
 
-- Sources and the client reply are held in React state in the current browser tab.
+- Sources and the client reply live in React state in the current browser tab and are saved locally in `localStorage` workspace snapshots.
 - Workspace versions are saved to `localStorage` only after an analysis, edit, AI merge, client reply or manual save. The workspace bar shows the version count and save time; **Erase everything** clears workspaces and saved link keys after confirmation.
 - There are no accounts, cookies, analytics or server-side request history.
 - The rules engine runs locally. It makes no network calls.
@@ -71,7 +71,7 @@ The tool is not intended for secrets, credentials, health data, financial accoun
 - **Share authorization:** A one-time 32-character management key is returned to the creator and stored as a SHA-256 hash server-side. Managed reads and revokes require that key; public reads never expose it.
 - **Storage limits:** Share records expire after at most 7 days, carry a matching Blob TTL and are capped at 64,000 bytes. Client links can be revoked immediately, and a revocation tombstone prevents a racing submit from restoring one.
 - **Secrets:** Provider keys and optional KVdb credentials live only in environment variables. The Blob connection uses Vercel OIDC by default, so no static share secret is required. `.env` files are git-ignored; `.env.example` contains placeholders. No model name or key is hardcoded.
-- **Dependency surface:** The runtime dependency set is small (React, React DOM, Zod). Development and test dependencies are listed in [DISCLOSURES.md](DISCLOSURES.md).
+- **Dependency surface:** The runtime dependency set is compact (React, React DOM, Zod, `@vercel/blob`, plus `docx` and `jsPDF` loaded dynamically for browser-local exports). Development and test dependencies are listed in [DISCLOSURES.md](DISCLOSURES.md).
 
 ## Human oversight
 
@@ -117,7 +117,7 @@ Implemented measures:
 - `aria-live` status messages for results and copy confirmations;
 - minimum 44px touch targets for interactive controls;
 - `prefers-reduced-motion` handling and no essential animation;
-- light and dark themes that follow the system setting;
+- light and dark themes that follow the system setting by default, with an explicit top-right toggle in the app and client portal;
 - a print stylesheet that hides app chrome and prints the current brief, checklist and questions in a formatted document;
 - automated axe checks in Playwright using WCAG 2.0/2.1/2.2 A and AA tags.
 
@@ -132,7 +132,7 @@ Limitations:
 
 The extractor and vague-term dictionary are English. The UI says:
 
-> English only: the extractor looks for English words, so requests in other languages may not be recognised. Your text stays in this browser tab.
+> English only: the extractor looks for English words, so requests in other languages may not be recognised. Analysis runs locally and drafts are saved in this browser.
 
 A non-English request must not crash. In the current fixtures, a French request produces no invented English facts and leaves the tracked decisions Missing. That is a safe failure, not multilingual support. More languages require new dictionaries, extractors and review, not machine translation of client text.
 

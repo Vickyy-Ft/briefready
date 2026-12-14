@@ -12,6 +12,9 @@ import {
   type Question,
   type SourceInput,
 } from './engine';
+import { reviewAnalysis, reviewKey, type ReviewChanges } from './engine/review';
+import { PROJECT_CATEGORIES } from './engine/decisions';
+import { getDecisionCoverage } from './lib/coverage';
 import { fetchAiItems } from './ai/client';
 import { mergeWithAi } from './ai/merge';
 import { BriefEditor } from './components/BriefEditor';
@@ -29,7 +32,9 @@ import { ShareManager } from './components/ShareManager';
 import { SourceText } from './components/SourceText';
 import { SummaryBar, type ReviewFilter } from './components/SummaryBar';
 import { Tabs, type TabKey } from './components/Tabs';
+import { ThemeToggle } from './components/ThemeToggle';
 import { WorkspaceBar } from './components/WorkspaceBar';
+import { saveTheme } from './lib/theme';
 import type { ExampleRequest } from './components/examples';
 import { MAX_REPLY_LENGTH } from './lib/limits';
 import {
@@ -138,6 +143,7 @@ export default function App() {
   const [sourcesDirty, setSourcesDirty] = useState(false);
   const [analysisVersion, setAnalysisVersion] = useState(0);
   const [replyError, setReplyError] = useState('');
+  const [category, setCategory] = useState('Automatic');
   const [replyStatus, setReplyStatus] = useState('');
   const [aiEnabled, setAiEnabled] = useState(false);
   const [aiMessage, setAiMessage] = useState('');
@@ -238,6 +244,10 @@ export default function App() {
     setAiBusy(false);
     setAiMessage('');
     setSources(nextSources);
+    setCategory(
+      state.analysis?.items.find((item) => item.projectCategory)
+        ?.projectCategory ?? 'Automatic',
+    );
     setAnalysis(state.analysis);
     setBrief(state.brief);
     setChecklist(state.checklist);
@@ -288,6 +298,7 @@ export default function App() {
 
   function resetOutputs(): void {
     aiTokenRef.current += 1;
+    setCategory('Automatic');
     setAnalysis(null);
     setBrief('');
     setChecklist([]);
@@ -425,7 +436,12 @@ export default function App() {
       return;
     }
 
-    const result = analyzeSources(normalized, { showSourceQuotes });
+    let result = analyzeSources(normalized, {
+      showSourceQuotes,
+      projectCategory: category === 'Automatic' ? undefined : category,
+    });
+    if (analysis?.reviewChanges)
+      result = reviewAnalysis(result, analysis.reviewChanges, showSourceQuotes);
     const generated = generateBrief(result.items, { showSourceQuotes });
     const keptEdits =
       briefEditedRef.current ||
@@ -631,6 +647,25 @@ export default function App() {
     markQuestionsEdited(false);
   }
 
+  function updateVerification(changes: ReviewChanges) {
+    if (!analysis) return;
+    aiTokenRef.current++;
+    setAiBusy(false);
+    const next = reviewAnalysis(analysis, changes, showSourceQuotes);
+    const state = {
+      ...latestRef.current,
+      analysis: next,
+      brief: briefEditedRef.current ? brief : next.brief,
+      checklist: checklistEditedRef.current ? checklist : next.checklist,
+      questions: questionsEditedRef.current ? questions : next.questions,
+    };
+    setAnalysis(next);
+    setBrief(state.brief);
+    setChecklist(state.checklist);
+    setQuestions(state.questions);
+    recordSnapshot(state, 'Requirement verified');
+  }
+
   function applyClientReply(replyText: string): string {
     if (!analysis) {
       return 'Analyse a request before applying a client reply.';
@@ -659,34 +694,103 @@ export default function App() {
       (source) => source.text.trim().length > 0,
     );
 
-    if (filledSources.length === 1) {
+    const rounds = analysis.replyRounds ?? [];
+    const profile = analysis.items.find(
+      (item) => item.projectCategory,
+    )?.projectCategory;
+    if (filledSources.length === 1 && rounds.length === 0) {
       updated = analyzeWithReply(
         filledSources[0]?.text ?? analysis.input,
         replyText,
-        { showSourceQuotes },
+        { showSourceQuotes, projectCategory: profile },
       );
     } else {
-      const withoutReply = filledSources.filter(
-        (source) => source.id !== 'client-reply',
-      );
-      const alreadyHasReply = withoutReply.length !== filledSources.length;
-      if (!alreadyHasReply && withoutReply.length >= MAX_SOURCES) {
+      const baselineSources = [...filledSources];
+      if (rounds.length === 1 && filledSources.length === 1) {
+        baselineSources.push({
+          id: 'reply-round-1',
+          kind: 'reply',
+          label: 'Client reply 1',
+          text: rounds[0]!.text,
+        });
+      }
+      if (
+        replyText.length > MAX_SOURCE_LENGTH ||
+        baselineSources.some((source) => source.text.length > MAX_SOURCE_LENGTH)
+      ) {
         const message =
-          'You already have 5 sources. Remove one before adding a client reply.';
+          'Each source in a multi-round review must fit within 6,000 characters. Shorten the reply or start a new workspace.';
+        setReplyError(message);
+        return message;
+      }
+      if (
+        baselineSources.length >= MAX_SOURCES ||
+        baselineSources.reduce(
+          (sum, source) => sum + source.text.length,
+          replyText.length,
+        ) > MAX_TOTAL_SOURCE_LENGTH
+      ) {
+        const message =
+          'This reply would exceed the workspace source limit. Save this version and start a new workspace.';
         setReplyError(message);
         return message;
       }
       const replySource: SourceInput = {
-        id: 'client-reply',
-        label: 'Client reply',
+        id: crypto.randomUUID(),
+        label: 'Client reply ' + (rounds.length + 1),
         kind: 'reply',
         text: replyText,
       };
-      nextSources = [...withoutReply, replySource];
-      updated = analyzeSources(nextSources, { showSourceQuotes });
+      nextSources = [...baselineSources, replySource];
+      updated = analyzeSources(nextSources, {
+        showSourceQuotes,
+        projectCategory: profile,
+      });
       nextSources = updated.sources ?? nextSources;
     }
 
+    if (analysis.reviewChanges)
+      updated = reviewAnalysis(
+        updated,
+        analysis.reviewChanges,
+        showSourceQuotes,
+      );
+    const before = getDecisionCoverage(analysis.items);
+    const after = getDecisionCoverage(updated.items);
+    const percent = (rows: typeof before) =>
+      Math.round(
+        (100 * rows.filter((row) => row.status === 'settled').length) /
+          rows.length,
+      );
+    updated.replyRounds = [
+      ...rounds,
+      {
+        text: replyText,
+        appliedAt: new Date().toISOString(),
+        before: percent(before),
+        after: percent(after),
+        changes: after.flatMap((row) => {
+          const prior = before.find((entry) => entry.key === row.key);
+          const value = (result: Analysis, status: string) =>
+            result.items
+              .filter(
+                (item) =>
+                  item.decisionKey === row.key &&
+                  item.quote &&
+                  (status === 'settled'
+                    ? item.label === 'confirmed'
+                    : item.label === 'unclear'),
+              )
+              .map((item) => item.reviewedText ?? item.quote!.text)
+              .join(' / ') || status;
+          const previous = value(analysis, prior?.status ?? 'missing');
+          const current = value(updated, row.status);
+          return previous !== current
+            ? [row.label + ' · ' + previous + ' → ' + current]
+            : [];
+        }),
+      },
+    ];
     const keptEdits =
       briefEditedRef.current ||
       checklistEditedRef.current ||
@@ -833,6 +937,8 @@ export default function App() {
     }
     clearManagedLinks();
     eraseAllWorkspaces();
+    saveTheme(null);
+    window.dispatchEvent(new Event('briefready:theme-change'));
     workspaceStoreRef.current = emptyStore();
     setWorkspaceStore(emptyStore());
     applyWorkspaceState(emptyState());
@@ -928,6 +1034,7 @@ export default function App() {
                 Local-first · no account
               </span>
               <PrivacyNote />
+              <ThemeToggle />
             </div>
           </div>
         </header>
@@ -976,6 +1083,25 @@ export default function App() {
 
         <main id="main" className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6">
           <div className="grid gap-6">
+            <details className="panel-quiet px-4 py-2.5 text-sm text-ink-2">
+              <summary className="cursor-pointer font-medium text-ink">
+                Project category
+              </summary>
+              <label className="mt-2 block text-xs font-medium text-ink-2">
+                Use for the next analysis
+                <select
+                  className="input mt-1 max-w-xs text-sm"
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                >
+                  {PROJECT_CATEGORIES.map((value) => (
+                    <option key={value} value={value}>
+                      {value === 'Website' ? 'Website development' : value}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </details>
             <InputPanel
               sources={sources}
               onChange={handleSourcesChange}
@@ -1024,6 +1150,39 @@ export default function App() {
                   }
                 />
 
+                {analysis.replyRounds?.length ? (
+                  <section className="panel p-4 sm:p-5">
+                    <h2 className="text-base font-semibold text-ink">
+                      Client clarification rounds
+                    </h2>
+                    <div className="mt-2 space-y-2">
+                      {analysis.replyRounds.map((round, index) => (
+                        <details
+                          key={`${index}-${round.appliedAt}`}
+                          className="rounded-[6px] border border-hairline bg-paper-2 px-3 py-2 text-sm"
+                        >
+                          <summary className="cursor-pointer font-medium text-ink">
+                            Round {index + 1} · Decision coverage{' '}
+                            {round.before}% → {round.after}%
+                          </summary>
+                          <p className="mt-1 font-mono text-[11px] text-ink-2">
+                            {new Date(round.appliedAt).toLocaleString()}
+                          </p>
+                          <blockquote className="mt-2 whitespace-pre-wrap border-l-2 border-ink pl-3 text-sm text-ink">
+                            {round.text}
+                          </blockquote>
+                          {round.changes.length > 0 ? (
+                            <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-ink-2">
+                              {round.changes.map((change) => (
+                                <li key={change}>{change}</li>
+                              ))}
+                            </ul>
+                          ) : null}
+                        </details>
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
                 <DecisionCoverage
                   analysis={analysis}
                   questions={questions}
@@ -1050,12 +1209,47 @@ export default function App() {
                       className="pt-5"
                     >
                       {activeTab === 'review' ? (
-                        <ReviewList
-                          items={analysis.items}
-                          filter={filter}
-                          selectedId={selectedId}
-                          onSelect={selectFromReview}
-                        />
+                        <>
+                          {Object.keys(analysis.reviewChanges ?? {}).length >
+                          0 ? (
+                            <div className="mb-3 flex flex-wrap gap-2">
+                              {Object.entries(analysis.reviewChanges ?? {}).map(
+                                ([key, change]) => (
+                                  <button
+                                    type="button"
+                                    className="btn btn-secondary min-h-9 px-3 py-1.5 text-xs"
+                                    key={key}
+                                    onClick={() => {
+                                      const restored = {
+                                        ...analysis.reviewChanges,
+                                      };
+                                      delete restored[key];
+                                      updateVerification(restored);
+                                    }}
+                                  >
+                                    Undo verification · {change.text}
+                                  </button>
+                                ),
+                              )}
+                            </div>
+                          ) : null}
+                          <ReviewList
+                            onReview={(id, status, text) => {
+                              const original = (
+                                analysis.originalItems ?? analysis.items
+                              ).find((item) => item.id === id);
+                              if (original)
+                                updateVerification({
+                                  ...analysis.reviewChanges,
+                                  [reviewKey(original)]: { status, text },
+                                });
+                            }}
+                            items={analysis.items}
+                            filter={filter}
+                            selectedId={selectedId}
+                            onSelect={selectFromReview}
+                          />
+                        </>
                       ) : null}
 
                       {activeTab === 'brief' ? (

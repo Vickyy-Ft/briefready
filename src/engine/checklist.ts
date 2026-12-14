@@ -1,5 +1,5 @@
 import { conflictedDecisionKeys, isItemConflicted } from './conflictState';
-import { DECISIONS } from './decisions';
+import { applicableDecisions } from './decisions';
 import type { ChecklistRow, Item } from './types';
 
 /**
@@ -22,7 +22,7 @@ export function buildChecklist(items: Item[]): ChecklistRow[] {
   for (const item of confirmed) {
     rows.push({
       id: `check-${item.id}`,
-      text: item.quote?.text ?? '',
+      text: item.reviewedText ?? item.quote?.text ?? '',
       done: false,
       confirmed: true,
       ...(item.sourceLabel && item.sourceId
@@ -31,7 +31,7 @@ export function buildChecklist(items: Item[]): ChecklistRow[] {
     });
   }
 
-  for (const decision of DECISIONS) {
+  for (const decision of applicableDecisions(items)) {
     if (conflicted.has(decision.key)) {
       rows.push({
         id: `check-decision-${decision.key}`,

@@ -69,6 +69,7 @@
   --mark-text: 179 37 25;
   --mark-tint: 253 236 234;
   --highlight: 255 224 102;
+  --highlight-ink: 17 19 24;
   --highlight-tint: 255 243 214;
   --pass: 20 96 70;
   --pass-graphic: 31 138 91;
@@ -81,8 +82,41 @@
   --grid-line-strong: 214 203 181;
 }
 
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  /* Sentinel dark palette */
+  --ink: 242 244 247;
+  --ink-2: 185 192 203;
+  --ink-3: 168 176 188;
+  --ink-faint: 108 118 131;
+  --paper: 16 20 26;
+  --paper-2: 22 27 34;
+  --canvas: 7 9 13;
+  --rail: 12 16 22;
+  --rail-edge: 29 36 45;
+  --rail-hover: 23 29 37;
+  --mark: 255 155 140;
+  --mark-text: 255 180 168;
+  --mark-tint: 42 23 20;
+  --highlight: 255 224 102;
+  --highlight-tint: 43 38 20;
+  --pass: 123 224 168;
+  --pass-graphic: 123 224 168;
+  --pass-tint: 18 36 27;
+  --warn: 240 192 112;
+  --hairline: 35 42 51;
+  --hairline-strong: 47 57 68;
+  --focus: 255 224 102;
+  --grid-line: 24 30 38;
+  --grid-line-strong: 35 42 51;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     /* Sentinel dark palette */
     --ink: 242 244 247;
     --ink-2: 185 192 203;
@@ -140,7 +174,7 @@
 
   ::selection {
     background: rgb(var(--highlight));
-    color: rgb(var(--ink));
+    color: rgb(var(--highlight-ink));
   }
 
   :focus-visible {
@@ -298,7 +332,12 @@
   }
 
   .chip[aria-pressed='true'] {
-    @apply border-[1.5px] border-ink bg-highlight text-ink;
+    @apply border-[1.5px] border-ink bg-highlight;
+    color: rgb(var(--highlight-ink));
+  }
+
+  .chip[aria-pressed='true'] > span {
+    color: rgb(var(--highlight-ink));
   }
 
   .tab {
@@ -351,6 +390,7 @@
   .quote-mark[data-active='true'] {
     box-shadow: 0 0 0 2px rgb(var(--ink));
     background: rgb(var(--highlight));
+    color: rgb(var(--highlight-ink));
   }
 
   .source-anchor {

@@ -1,6 +1,6 @@
 # Testing
 
-BriefReady uses Vitest for engine, workspace, share, API and UI tests, Playwright for eight end-to-end journeys and axe for automated accessibility checks.
+BriefReady uses Vitest for engine, workspace, share, API and UI tests, Playwright for nine end-to-end journeys and axe for automated accessibility checks.
 
 ## Commands
 
@@ -25,9 +25,9 @@ Last verified: **14 December 2026**.
 | ----------------------- | -------------------------------------------------------------------------------------- |
 | `npm run lint`          | Passed                                                                                 |
 | `npm run typecheck`     | Passed                                                                                 |
-| `npm test`              | **709 tests passed** across 31 files                                                   |
-| `npm run test:e2e`      | **8 tests passed** in Chromium                                                         |
-| `npm run test:coverage` | **96.39% statements, 87.18% branches, 97.58% functions, 96.39% lines** on `src/engine` |
+| `npm test`              | **724 tests passed** across 32 files                                                   |
+| `npm run test:e2e`      | **9 tests passed** in Microsoft Edge (Chromium)                                        |
+| `npm run test:coverage` | **95.88% statements, 86.11% branches, 97.76% functions, 95.88% lines** on `src/engine` |
 | `npm run build`         | Passed                                                                                 |
 | Production journey      | Create link, portal answer, refresh, apply, revoke and terminal state passed           |
 
@@ -83,9 +83,9 @@ The multi-source suite uses a client email and discovery call that disagree on p
 - Vague-term detection and normalisation.
 - Confirmed extractors: deliverable, feature, platform, date, budget, quantity, responsibility, definition of done and content ownership.
 - Decision settlement and Missing-item suppression when an Unclear item links to the same decision.
-- Conflict detection: urgency vs. scope, single page vs. page list, login vs. no-login.
+- Conflict detection: urgency vs. scope, single page vs. page list, login vs. no-login, and within-source revisions or conflicting page counts, budgets and dates (while keeping ranges, explicit phases and restated values separate).
 - Cross-source conflicts: value and polarity disagreements, both quotes retained, both source labels retained, no automatic winner.
-- Reply supersession: an existing reply source is replaced rather than duplicated, and resolved conflicts disappear.
+- Reply supersession: multi-round client replies share the workspace source limits, clear resolved conflicts and retain coverage comparisons.
 - Question generation, priority/decision ordering, bounded quote injection and deduplication.
 - Brief generation: every filled line contains a verbatim Confirmed quote; unresolved fields are exactly `To be confirmed`; Unclear items appear only under Needs clarification.
 - Checklist generation and client-reply resolution, including stale-item removal and `resolvedByReply` badges.
@@ -118,7 +118,7 @@ For random slices of every fixture, every item's source slice equals `quote.text
 
 ### UI components
 
-React Testing Library covers paste, analyse, summary counts, filters, source-highlight/card linking, tabs and arrow-key navigation, example loading, decision coverage, brief edit/copy/reset, source-quote toggle, checklist edit/add/delete/copy, question expansion, selected-question message, client-reply update, export download, print invocation, empty-input and whitespace-only errors, over-limit blocking, markup-as-text safety, and AI off/success/failure states.
+React Testing Library covers paste, analyse, summary counts, filters, source-highlight/card linking, tabs and arrow-key navigation, example loading, decision coverage, brief edit/copy/reset, source-quote toggle, checklist edit/add/delete/copy, question expansion (top 3 with 300-character link warning), Copy top questions, selected-question message, client-reply update, Word/PDF/Markdown/text export download, print invocation, empty-input and whitespace-only errors, over-limit blocking, markup-as-text safety, and AI off/success/failure states.
 
 The prompt exporter suite covers:
 
@@ -168,7 +168,8 @@ A live Groq call was run manually on 4 December 2026 through the real handler us
 5. **Client portal:** create a link, open the portal in a new page, verify no brief or source text is present, submit an answer, refresh the manager, apply the answer to the brief, revoke the link and confirm the portal shows “This link was withdrawn.”
 6. **Keyboard-only flow:** reach the skip link, focus the request, type, Tab to Analyse, submit with Enter, Tab to the review tabs, activate Brief with ArrowRight and Prompt with End. No pointer input is used.
 7. **Coding-agent prompt:** analyse conflicting sources, confirm copy/download are disabled without a goal, enter a goal, verify the preview separates confirmed requirements from the budget conflict and open questions, read the copied text back, download `briefready-coding-prompt.md`, and confirm the goal survives a reload.
-8. **Accessibility:** run axe with `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags on the initial screen, the analysed review, the expanded questions view and the populated prompt view. The test fails on any violation.
+8. **Accessibility:** run axe with `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags on the initial screen, the analysed review, the expanded questions view and both light and toggled dark prompt views. The test fails on any violation.
+9. **Creative brief and multi-round replies:** analyse a logo request, verify applicable project-category decisions, confirm a requirement via human verification, edit/check brief updates, apply two clarification rounds and confirm round coverage history survives refresh.
 
 The axe scan is an automated check, not a substitute for manual testing. Screen-reader behaviour, 200% zoom, high-contrast mode and real mobile devices still need a manual pass.
 

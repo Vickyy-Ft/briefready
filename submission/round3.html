@@ -682,7 +682,7 @@
         <tr>
           <td>Quality</td>
           <td>
-            709 Vitest tests across 31 files, 8 Playwright journeys, axe WCAG
+            724 Vitest tests across 32 files, 9 Playwright journeys, axe WCAG
             2.2 A/AA scans, strict TypeScript, ESLint, production build, CI and
             security headers.
           </td>
@@ -794,8 +794,7 @@
           in the email and point at the wrong document.
         </li>
         <li>
-          A client reply becomes a separate reply source, or replaces the
-          existing reply source, instead of corrupting the original offsets.
+          Applied replies keep their wording and timestamp. Additional rounds use separate source offsets.
         </li>
         <li>
           Source labels survive into the brief and checklist, so a reviewer can
@@ -1354,16 +1353,16 @@ Build the confirmed site and leave the budget and deadline to the client.
         </tr>
         <tr>
           <td><code>npm test</code></td>
-          <td><strong>709 tests passed</strong> across 31 files.</td>
+          <td><strong>724 tests passed</strong> across 32 files.</td>
         </tr>
         <tr>
           <td><code>npm run test:e2e</code></td>
-          <td><strong>8 Playwright journeys passed</strong> in Chromium.</td>
+          <td><strong>9 Playwright journeys passed</strong> in Microsoft Edge (Chromium).</td>
         </tr>
         <tr>
           <td>Engine coverage</td>
           <td>
-            96.39% statements · 87.18% branches · 97.58% functions · 96.39%
+            95.88% statements · 86.11% branches · 97.76% functions · 95.88%
             lines.
           </td>
         </tr>
@@ -1405,12 +1404,12 @@ Build the confirmed site and leave the budget and deadline to the client.
           <td>Manual UI</td>
           <td>
             Light/dark themes, narrow mobile, workspace history, conflict review
-            and portal states checked in Chromium.
+            and portal states checked in Microsoft Edge (Chromium).
           </td>
         </tr>
       </table>
 
-      <h2>What the eight journeys cover</h2>
+      <h2>What the nine journeys cover</h2>
       <ol class="tight">
         <li>
           Full paste-to-copy flow, including quote selection, brief edit,
@@ -1429,6 +1428,7 @@ Build the confirmed site and leave the budget and deadline to the client.
           Complete client link: create, portal answer, manager refresh, apply,
           revoke and terminal state.
         </li>
+        <li>Creative brief, human verification and two client clarification rounds across refresh.</li>
         <li>Keyboard-only analyse and tab flow with no pointer input.</li>
         <li>
           Coding-agent prompt: disabled until a goal, confirmed-only preview,
@@ -1456,7 +1456,7 @@ Build the confirmed site and leave the budget and deadline to the client.
             <li>Blocked or full local storage leaves the screen intact.</li>
             <li>Expired, revoked and unknown tokens each get a clear state.</li>
             <li>
-              A second reply replaces the reply box rather than accumulating.
+              Applied replies retain timestamps and before-and-after decision coverage.
             </li>
           </ul>
         </div>
@@ -1502,8 +1502,9 @@ Build the confirmed site and leave the budget and deadline to the client.
         <tr>
           <td>Within-source conflicts</td>
           <td>
-            Cross-source value and polarity conflicts with both quotes and both
-            labels, never auto-resolved.
+            Within-source revisions/incompatible values and cross-source value
+            and polarity conflicts with both quotes and labels, never
+            auto-resolved.
           </td>
         </tr>
         <tr>
@@ -1517,7 +1518,7 @@ Build the confirmed site and leave the budget and deadline to the client.
           <td>Paste a client reply</td>
           <td>
             Public question-only portal with expiring links, answer import,
-            apply and revoke.
+            multi-round reply tracking with coverage deltas, apply and revoke.
           </td>
         </tr>
         <tr>
@@ -1540,7 +1541,7 @@ Build the confirmed site and leave the budget and deadline to the client.
         <tr>
           <td>512 tests / 22 files</td>
           <td>
-            709 tests / 31 files, 8 Playwright journeys and a production share
+            724 tests / 32 files, 9 Playwright journeys and a production share
             API smoke check.
           </td>
         </tr>
@@ -1559,7 +1560,6 @@ Build the confirmed site and leave the budget and deadline to the client.
             <li>Manual screen-reader and cross-browser accessibility pass.</li>
             <li>Durable, store-backed rate limiting for share and AI.</li>
             <li>Non-sensitive share-store health monitoring.</li>
-            <li>Accumulating client replies with per-segment source IDs.</li>
             <li>Top-level error boundary with a brief-export escape hatch.</li>
             <li>Print/PDF layout audit in Chrome and Firefox.</li>
           </ul>
@@ -1590,16 +1590,7 @@ Build the confirmed site and leave the budget and deadline to the client.
         been invented.
       </p>
 
-      <div class="callout warn">
-        <strong>Submission reminder:</strong> upload
-        <code>BriefReady-Round3-Project.pdf</code> to Google Drive, set the link
-        to <em>Anyone with the link → Viewer</em>, open it in a private window,
-        and replace the placeholder in
-        <code>submission/ROUND3_FORM_ANSWERS.md</code>. Every Team F12 member
-        files their own Round 3 entry for the same project, names their role and
-        states what they built; the team leader confirms all four entries are
-        filed before the deadline.
-      </div>
+
 
       <div class="footer">
         <span>BriefReady · Team F12 · Round 3</span>

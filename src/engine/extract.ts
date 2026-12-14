@@ -33,6 +33,17 @@ function isCardPayment(input: string, start: number, end: number): boolean {
 
 const DELIVERABLE_RULES: ExtractRule[] = [
   ['web app', 'Web app', /\bweb\s?app\b/iu],
+  [
+    'video',
+    'Video',
+    /\b(?:promotional |promo |training |product )?video(?: editing)?\b/iu,
+  ],
+  [
+    'writing',
+    'Writing',
+    /\b(?:content writing|copywriting|article|blog post)\b/iu,
+  ],
+  ['graphic', 'Graphic design', /\b(?:poster|brochure|graphic design)\b/iu],
   ['mobile app', 'Mobile app', /\bmobile\s+app\b/iu],
   ['website', 'Website', /\bweb\s?site\b/iu],
   ['landing page', 'Landing page', /\blanding\s+page\b/iu],
@@ -308,6 +319,14 @@ const QUANTITY_NOUNS: Record<
   screens: { title: 'Screen count', decisionKey: 'pages_screens' },
   section: { title: 'Section count', decisionKey: 'pages_screens' },
   sections: { title: 'Section count', decisionKey: 'pages_screens' },
+  second: { title: 'Duration' },
+  seconds: { title: 'Duration' },
+  minute: { title: 'Duration' },
+  minutes: { title: 'Duration' },
+  word: { title: 'Word count' },
+  words: { title: 'Word count' },
+  concepts: { title: 'Concept count' },
+  concept: { title: 'Concept count' },
   language: { title: 'Language count' },
   languages: { title: 'Language count' },
   product: { title: 'Product count' },
@@ -445,7 +464,7 @@ const RESPONSIBILITY_RULE: ExtractRule = {
   category: 'responsibility',
   title: 'Responsibility',
   pattern:
-    /\b(?:I|we|you|client|they|customer|owner)\s*(?:'ll|’ll|will|can|shall|should|must|is going to|are going to)\s+(?:provide|send|supply|share|write|handle|manage|host|pay|approve|review)\b/giu,
+    /\b(?:I|we|you|client|developer|designer|they|customer|owner)\s*(?:'ll|’ll|will|can|shall|should|must|is going to|are going to)\s+(?:provide|send|supply|share|write|handle|manage|host|pay|approve|review)\b/giu,
   reason: 'The request assigns this responsibility.',
 };
 
@@ -528,7 +547,7 @@ const POSITIVE_CONTINUATION_AFTER =
 const DEFINITE_LIST_MARKER =
   /\b(?:definitely|certainly|instead|rather|surely|actually|separately|independently)\b/i;
 const HEDGE_PREFIX =
-  /\b(?:maybe|perhaps|possibly|probably|might|may\s+(?:also\s+)?(?:include|have|need|want)|could\s+(?:also\s+)?(?:include|have|need|want)|would\s+be\s+nice|nice\s+to\s+have|optional|optionally|if\s+possible|if\s+budget\s+allows|ideally|considering|thinking\s+about|not\s+sure|unsure|undecided|tbd|to\s+be\s+decided)\b/i;
+  /\b(?:maybe|perhaps|possibly|probably|might|may\s+(?:also\s+)?(?:add|include|have|need|want)|could\s+(?:also\s+)?(?:include|have|need|want)|would\s+be\s+nice|nice\s+to\s+have|optional|optionally|if\s+possible|if\s+budget\s+allows|ideally|considering|thinking\s+about|not\s+sure|unsure|undecided|tbd|to\s+be\s+decided)\b/i;
 const POSTFIX_HEDGE =
   /^\s*(?:is|are|would\s+be|will\s+be|could\s+be)?\s*(?:optional|a\s+nice[-\s]to[-\s]have|nice\s+to\s+have|if\s+possible|if\s+budget\s+allows|preferred|desirable)\b/i;
 const CREATION_INTENT =
@@ -634,6 +653,12 @@ export function isNegated(input: string, start: number, end: number): boolean {
 
 /** True when the matched phrase is presented as optional or undecided. */
 export function isHedged(input: string, start: number, end: number): boolean {
+  if (
+    /^\s*(?:integration\s+)?(?:may|might|could)\s+be\s+(?:added|included|required)\b/i.test(
+      input.slice(end, end + 60),
+    )
+  )
+    return true;
   if (POSTFIX_HEDGE.test(input.slice(end, end + 60))) return true;
 
   let from = start;
@@ -838,7 +863,7 @@ function buildRuleItems(input: string): Item[] {
       match.rule.category === 'deliverable'
         ? extendDeliverableStart(input, match.start)
         : match.start;
-    const quote = makeQuote(
+    let quote = makeQuote(
       input,
       quoteStart,
       match.end,
@@ -847,6 +872,22 @@ function buildRuleItems(input: string): Item[] {
     );
 
     if (match.rule === RESPONSIBILITY_RULE) {
+      const sentence = input.slice(match.start, quote.end);
+      const nextOwner = sentence.search(
+        /,\s*(?:the\s+)?(?:developer|designer|client|owner|we|they)\s+(?:will|must|should)\b/i,
+      );
+      const previousOwner = input.slice(quote.start, match.start);
+      if (
+        !match.hedged &&
+        !match.negated &&
+        (nextOwner >= 0 || /,\s*$/u.test(previousOwner))
+      ) {
+        quote = makeQuote(
+          input,
+          match.start,
+          nextOwner >= 0 ? match.start + nextOwner : quote.end,
+        );
+      }
       const text = quote.text;
       if (/content|text|copy|photos?|images?|videos?|menu/i.test(text)) {
         decisionKey = 'content_provider';
@@ -1234,7 +1275,23 @@ function mergeCautiousItems(confirmed: Item[], unclear: Item[]): Item[] {
 }
 
 export function extractAllItems(input: string): Item[] {
-  return dedupeItems(
-    mergeCautiousItems(buildRuleItems(input), extractVagueItems(input)),
-  );
+  const relativeDates: Item[] = findAll(
+    input,
+    /\b(?:before|by|on)\s+next\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/giu,
+  ).map((match) => ({
+    id: 'relative-date-' + match.start,
+    label: 'unclear',
+    category: 'date',
+    decisionKey: 'deadline',
+    title: 'Relative deadline',
+    quote: makeQuote(input, match.start, match.end),
+    reason: 'The calendar date depends on when the client wrote this request.',
+    suggestedQuestion: 'Which calendar date should we use for delivery?',
+    source: 'rules',
+    origin: 'request',
+  }));
+  return dedupeItems([
+    ...relativeDates,
+    ...mergeCautiousItems(buildRuleItems(input), extractVagueItems(input)),
+  ]);
 }

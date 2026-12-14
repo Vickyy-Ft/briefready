@@ -6,7 +6,12 @@ const here = dirname(fileURLToPath(import.meta.url));
 const htmlPath = join(here, 'round3.html');
 const pdfPath = join(here, 'BriefReady-Round3-Project.pdf');
 
-const browser = await chromium.launch();
+let browser;
+try {
+  browser = await chromium.launch();
+} catch {
+  browser = await chromium.launch({ channel: 'msedge' });
+}
 const page = await browser.newPage();
 await page.goto(pathToFileURL(htmlPath).href, { waitUntil: 'networkidle' });
 await page.pdf({

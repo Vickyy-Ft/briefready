@@ -101,7 +101,7 @@ describe('analyze', () => {
     ).toBe(BARE_APP_PLATFORM_QUESTION);
   });
 
-  it('keeps the default platform question for a mobile app', () => {
+  it('uses the mobile platform question for a mobile app', () => {
     const analysis = analyze('Build a mobile app');
     const platform = analysis.items.find(
       (item) =>
@@ -113,7 +113,9 @@ describe('analyze', () => {
     expect(
       analysis.questions.find((question) => question.itemId === platform?.id)
         ?.text,
-    ).toBe('Is there a required platform, framework or hosting environment?');
+    ).toBe(
+      'Which mobile platforms and operating system versions must the app support?',
+    );
   });
 
   it('drops an unverifiable item before display and still resolves decisions', () => {

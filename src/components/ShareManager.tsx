@@ -160,6 +160,12 @@ export function ShareManager({
       return;
     }
 
+    if (chosen.some((question) => question.text.trim().length > 300)) {
+      setFormError(
+        'Shorten selected questions to 300 characters each in the Questions tab.',
+      );
+      return;
+    }
     setCreating(true);
     setFormError('');
     setActionNotice('');
@@ -170,7 +176,7 @@ export function ShareManager({
         expiresInDays,
         questions: chosen.map((question) => ({
           id: question.id,
-          text: question.text.trim().slice(0, 300),
+          text: question.text.trim(),
           priority: question.priority,
         })),
       });
@@ -188,7 +194,7 @@ export function ShareManager({
       setFormOpen(false);
       setRefreshTick((value) => value + 1);
       setActionNotice(
-        'Client link created. Only the selected questions are shared; the brief and source text stay here.',
+        'Client link created. Anyone with the active link can read the selected questions.',
       );
     } catch (caught) {
       setFormError(
@@ -348,7 +354,8 @@ export function ShareManager({
               selected)
             </legend>
             <p className="mt-1 text-xs leading-5 text-ink-2">
-              Only ticked questions in the Questions tab appear here. Up to 12
+              Anyone with the active link can see the title, message and
+              selected questions, including any quotes they contain. Up to 12
               can be shared.
             </p>
             {shareable.length === 0 ? (
@@ -373,7 +380,12 @@ export function ShareManager({
                         <span className="mr-1 font-mono text-[10px] text-ink-2">
                           {String(index + 1).padStart(2, '0')}
                         </span>
-                        {question.text}
+                        {question.text}{' '}
+                        {question.text.trim().length > 300 && (
+                          <strong className="text-mark-text">
+                            ({question.text.trim().length}/300)
+                          </strong>
+                        )}
                       </span>
                     </label>
                   </li>
@@ -592,7 +604,12 @@ export function ShareManager({
                           return (
                             <li key={question.id}>
                               <p className="text-xs font-semibold leading-5 text-ink">
-                                {question.text}
+                                {question.text}{' '}
+                                {question.text.trim().length > 300 && (
+                                  <strong>
+                                    ({question.text.trim().length}/300)
+                                  </strong>
+                                )}
                               </p>
                               <p className="answer-mark mt-0.5 text-sm">
                                 {answer.answer}

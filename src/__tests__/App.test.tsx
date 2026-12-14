@@ -337,20 +337,28 @@ describe('BriefReady app', () => {
     expect(screen.getAllByLabelText(/Checklist item \d+/)).toHaveLength(11);
   });
 
-  it('shows eight questions first, then the rest, and copies a message', async () => {
+  it('shows three questions first, then the rest, and copies top or selected messages', async () => {
     const { user, writeText } = setupUser();
     render(<App />);
     analyseExample();
 
     await user.click(screen.getByRole('tab', { name: 'Questions' }));
 
-    expect(screen.getAllByLabelText(/Question \d+ text/)).toHaveLength(8);
+    expect(screen.getAllByLabelText(/Question \d+ text/)).toHaveLength(3);
     expect(
-      screen.getByRole('button', { name: 'Show 2 more' }),
+      screen.getByRole('button', { name: 'Show 7 more' }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Show 2 more' }));
+    await user.click(screen.getByRole('button', { name: 'Show 7 more' }));
     expect(screen.getAllByLabelText(/Question \d+ text/)).toHaveLength(10);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Copy top questions' }),
+    );
+    const topCall = writeText.mock.calls.at(-1)?.[0] as string;
+    expect(topCall).toContain('1.');
+    expect(topCall).toContain('3.');
+    expect(topCall).not.toContain('4.');
 
     await user.click(
       screen.getByRole('button', { name: 'Copy selected as message' }),
@@ -363,6 +371,17 @@ describe('BriefReady app', () => {
       /Question \d+ text/,
     )[0] as HTMLTextAreaElement;
     const firstQuestionText = firstQuestion.value;
+    fireEvent.change(firstQuestion, {
+      target: { value: 'a'.repeat(305) },
+    });
+    expect(
+      screen.getByText(
+        /Over the 300-character limit for client links\. Shorten this question before sharing\./,
+      ),
+    ).toBeInTheDocument();
+    fireEvent.change(firstQuestion, {
+      target: { value: firstQuestionText },
+    });
     const include = screen.getAllByLabelText('Include in the message')[0];
     if (!include) throw new Error('No include control found.');
     await user.click(include);
@@ -508,7 +527,9 @@ describe('BriefReady app', () => {
     render(<App />);
 
     expect(
-      screen.getByText(/Your text stays in this browser tab\./),
+      screen.getByText(
+        /Analysis runs locally and drafts are saved in this browser\./,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.queryByText(
@@ -524,13 +545,17 @@ describe('BriefReady app', () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText(/Your text stays in this browser tab\./),
+      screen.queryByText(
+        /Analysis runs locally and drafts are saved in this browser\./,
+      ),
     ).not.toBeInTheDocument();
 
     await user.click(screen.getByLabelText('AI assist'));
 
     expect(
-      screen.getByText(/Your text stays in this browser tab\./),
+      screen.getByText(
+        /Analysis runs locally and drafts are saved in this browser\./,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -1009,5 +1034,32 @@ describe('BriefReady app', () => {
     expect(
       screen.getByText(/All local workspaces and saved link keys erased/),
     ).toBeInTheDocument();
+  });
+
+  it('toggles light and dark themes from the header button and persists the choice', async () => {
+    const { user } = setupUser();
+    const first = render(<App />);
+
+    const toggle = screen.getByRole('button', { name: 'Dark theme' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(toggle);
+
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(window.localStorage.getItem('briefready.theme.v1')).toBe('dark');
+    expect(
+      screen.getByRole('button', { name: 'Light theme' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    first.unmount();
+    render(<App />);
+
+    expect(
+      screen.getByRole('button', { name: 'Light theme' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Light theme' }));
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(window.localStorage.getItem('briefready.theme.v1')).toBe('light');
   });
 });

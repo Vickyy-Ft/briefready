@@ -259,4 +259,18 @@ describe('ClientPortal', () => {
     await user.type(screen.getByLabelText(/Which pages are needed/), 'Home');
     expect(screen.getByText('1 of 2 answered')).toBeInTheDocument();
   });
+
+  it('toggles the theme from the portal header', async () => {
+    const user = userEvent.setup();
+    mockFetch(response(SHARE));
+
+    render(<ClientPortal token={TOKEN} />);
+    const toggle = screen.getByRole('button', { name: 'Dark theme' });
+    await user.click(toggle);
+
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(
+      screen.getByRole('button', { name: 'Light theme' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
 });

@@ -132,13 +132,13 @@ This file records ambiguous product and engineering choices, including trade-off
 
 **Trade-off:** The brief is less machine-readable and cannot sort by deadline. Human review is required, which matches the product's purpose.
 
-## 17. Theme follows the system, with no manual switch
+## 17. Theme follows the system by default, with a top-right manual toggle
 
-**Decision:** Use `prefers-color-scheme` and CSS custom properties. There is no theme toggle or stored preference.
+**Decision:** Follow `prefers-color-scheme` and CSS custom properties by default, and expose a top-right light/dark toggle button in both the main header and the client portal (`briefready.theme.v1` in `localStorage`, cleared by **Erase everything**).
 
-**Why:** A theme that follows the system needs no persistence and cannot drift from the user's OS setting. The light theme remains the design source of truth; the dark theme is a full token override.
+**Why:** Starting from the OS preference requires zero configuration, while an explicit top-right toggle lets any reviewer or user switch themes immediately without changing system settings. The light theme remains the design source of truth; the dark theme is a full token override.
 
-**Trade-off:** Users cannot override their OS theme inside the app. A manual switch would be a small future addition once a preference store is acceptable.
+**Trade-off:** Theme selection uses one local key alongside workspaces, though blocked storage still allows in-tab switching and **Erase everything** resets it cleanly.
 
 ## 18. Decision coverage is read-only and Confirmed-only
 

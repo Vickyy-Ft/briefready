@@ -186,14 +186,14 @@ Final verification on **14 December 2026**:
 | ----------------------- | ----------------------------------------------------------------------------------------- |
 | `npm run lint`          | Passed                                                                                    |
 | `npm run typecheck`     | Passed                                                                                    |
-| `npm test`              | **709 tests passed** across 31 files                                                      |
-| `npm run test:e2e`      | **8 Playwright journeys passed** in Chromium                                              |
-| `npm run test:coverage` | **96.39% statements / 87.18% branches / 97.58% functions / 96.39% lines** on `src/engine` |
+| `npm test`              | **724 tests passed** across 32 files                                                      |
+| `npm run test:e2e`      | **9 Playwright journeys passed** in Microsoft Edge (Chromium)                             |
+| `npm run test:coverage` | **95.88% statements / 86.11% branches / 97.76% functions / 95.88% lines** on `src/engine` |
 | `npm run build`         | Passed; production bundle built into `dist/`                                              |
 | Production journey      | Create link, portal answer, refresh, apply, revoke and terminal state passed              |
 | Production AI assist    | Live Groq call returned 200 and merged AI-suggested items; forced failure kept rules-only |
 
-The E2E suite covers the full paste-to-copy flow, examples and decision coverage, cross-source contradictions, workspace persistence and erase, the complete client-link/portal/import/revoke journey, the coding-agent prompt copy/download/persistence flow, keyboard-only navigation and axe WCAG 2.2 A/AA scans. The Vitest suite covers the engine, multi-source analysis, workspace storage and diffing, share client, share API, client portal, ShareManager, the deterministic prompt builder and the full app. See [docs/TESTING.md](docs/TESTING.md).
+The E2E suite covers the full paste-to-copy flow, examples and decision coverage, cross-source contradictions, workspace persistence and erase, the complete client-link/portal/import/revoke journey, creative brief verification with multi-round replies, the coding-agent prompt copy/download/persistence flow, keyboard-only navigation and axe WCAG 2.2 A/AA scans. The Vitest suite covers the engine, single-source and multi-source analysis, workspace storage and diffing, share client, share API, client portal, ShareManager, the deterministic prompt builder and the full app. See [docs/TESTING.md](docs/TESTING.md).
 
 ## Limitations
 
@@ -202,7 +202,7 @@ The E2E suite covers the full paste-to-copy flow, examples and decision coverage
 - Client links depend on Vercel Blob (or the optional KVdb fallback). If the store is unavailable or no store is connected, link creation fails with a visible error while the local brief keeps working.
 - The share rate limit is best-effort per serverless instance. At most 12 questions, 600 characters per answer and 64,000 bytes per record are accepted.
 - Client answers are untrusted text and still pass through the exact-quote rules engine. They can remain Unclear or Missing; BriefReady does not force them into the brief.
-- A second reply replaces the current reply box rather than accumulating a conversation log.
+- Additional clarification rounds share the five-source and total character limits.
 - AI assist requires deployment configuration and may be unavailable. It is not part of the offline guarantee.
 - Automated axe checks are one part of accessibility assurance; a manual screen-reader and cross-browser audit is still recommended.
 - No structured external user testing was collected. Do not infer feedback that was not gathered.
@@ -221,7 +221,7 @@ The E2E suite covers the full paste-to-copy flow, examples and decision coverage
 
 ## Libraries and services
 
-- **Runtime:** React 18, React DOM, Zod.
+- **Runtime:** React 18, React DOM, Zod, `@vercel/blob`, plus `docx` and `jsPDF` (loaded on demand for brief exports).
 - **Build and styling:** Vite 5, TypeScript (strict), Tailwind CSS, PostCSS, Autoprefixer. Inter, IBM Plex Mono and Source Serif 4 are self-hosted.
 - **Testing:** Vitest, React Testing Library, user-event, jest-dom, Playwright, axe-core/playwright, V8 coverage.
 - **Quality:** ESLint, typescript-eslint, Prettier.
@@ -232,3 +232,11 @@ The E2E suite covers the full paste-to-copy flow, examples and decision coverage
 ## Licence
 
 Released under the [MIT License](LICENSE).
+
+## Reviewing a brief before quoting
+
+Choose a project category or leave detection on Automatic. The coverage percentage is the number of settled applicable decisions divided by the number tracked for that project. Critical open decisions remain visible. Review cards support user verification and undo. The first three clarification questions are shown initially.
+
+Try “Build a logo for my bakery” and compare its questions with the website preset. Try “Need 5 pages. Actually, make it 8 pages.” to see an unresolved revision. Client replies record the before and after coverage and changed decisions. Additional rounds share the workspace's five-source and total character limits. The Export menu downloads the current brief as Word, PDF, Markdown or text. Browser print remains available.
+
+The [usability study worksheet](docs/USER_TESTING.md) records the protocol for collecting genuine participant feedback.

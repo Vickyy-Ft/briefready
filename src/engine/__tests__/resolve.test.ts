@@ -152,7 +152,7 @@ describe('resolveDecisions', () => {
     expect(platform?.reason).toBe(BARE_APP_PLATFORM_MISSING_TEXT);
   });
 
-  it('keeps the default platform question for a qualified app', () => {
+  it('uses the mobile platform question for a qualified app', () => {
     const result = resolveDecisions([
       base('confirmed', {
         category: 'deliverable',
@@ -165,7 +165,7 @@ describe('resolveDecisions', () => {
         item.label === 'missing' && item.decisionKey === 'platform_tech',
     );
     expect(platform?.suggestedQuestion).toBe(
-      'Is there a required platform, framework or hosting environment?',
+      'Which mobile platforms and operating system versions must the app support?',
     );
     expect(platform?.reason).toBe(
       'Not stated: the platform or technology to use.',

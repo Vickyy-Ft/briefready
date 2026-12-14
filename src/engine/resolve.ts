@@ -2,7 +2,7 @@ import {
   BARE_APP_PLATFORM_MISSING_TEXT,
   BARE_APP_PLATFORM_QUESTION,
   DECISION_BY_KEY,
-  DECISIONS,
+  applicableDecisions,
 } from './decisions';
 import type { DecisionKey, Item } from './types';
 
@@ -12,7 +12,7 @@ import type { DecisionKey, Item } from './types';
  * no duplicate Missing item or question is created. Existing Missing items are
  * removed when a later pass (AI merge or client reply) settles them.
  */
-export function resolveDecisions(items: Item[]): Item[] {
+export function resolveDecisions(items: Item[], projectCategory?: string): Item[] {
   const settled = new Set<DecisionKey>();
   const linked = new Set<DecisionKey>();
 
@@ -25,9 +25,10 @@ export function resolveDecisions(items: Item[]): Item[] {
     if (item.label === 'unclear') linked.add(item.decisionKey);
   }
 
+  const decisions = applicableDecisions(items,projectCategory);
   const kept = items.filter((item) => {
     if (item.label !== 'missing' || !item.decisionKey) return true;
-    return !settled.has(item.decisionKey) && !linked.has(item.decisionKey);
+    return decisions.some(d=>d.key === item.decisionKey) && !settled.has(item.decisionKey) && !linked.has(item.decisionKey);
   });
 
   const existingMissing = new Set(
@@ -51,7 +52,7 @@ export function resolveDecisions(items: Item[]): Item[] {
       /^(?:app|application)$/i.test(item.quote?.text.trim() ?? ''),
   );
 
-  for (const decision of DECISIONS) {
+  for (const decision of decisions) {
     if (settled.has(decision.key)) continue;
     if (linked.has(decision.key)) continue;
     if (existingMissing.has(decision.key)) continue;
@@ -68,6 +69,7 @@ export function resolveDecisions(items: Item[]): Item[] {
         : decision.missingText;
 
     output.push({
+      ...(projectCategory ? {projectCategory} : {}),
       id: `missing-${decision.key}`,
       label: 'missing',
       category: 'decision',

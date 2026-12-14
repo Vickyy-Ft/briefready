@@ -24,7 +24,7 @@ All three Round 3 commitments are implemented and tested. They are documented he
 
 ### 3. Multi-source intake and cross-source conflict detection
 
-**Shipped:** up to five labelled sources with independent offset spaces. Cross-source value and polarity disagreements become Unclear items with both quotes and both source labels. A reply becomes or replaces a dedicated reply source. The brief and checklist keep source labels.
+**Shipped:** up to five labelled sources with independent offset spaces. Cross-source value and polarity disagreements become Unclear items with both quotes and both source labels. Additional clarification rounds append reply sources and retain earlier answers. The brief and checklist keep source labels.
 
 **Guardrails in place:** every quote is verified against its own source; conflicts never auto-pick a winner; Missing items still carry no quote; unresolved fields remain exactly `To be confirmed`; AI assist is limited to a single non-empty source.
 
@@ -43,10 +43,8 @@ All three Round 3 commitments are implemented and tested. They are documented he
 | Manual accessibility and cross-browser pass | Automated axe cannot catch screen-reader, zoom or real-device issues | Recruit a reviewer, document evidence, fix findings. Keep the automated scan in CI.                                                    |
 | Durable share and AI rate limiting          | In-memory limits reset on cold starts                                | Add an edge or store-backed counter. Keep request bodies out of logs. Rate-limit create, reply and revoke separately if abuse appears. |
 | Production share-store monitoring           | Client links depend on the configured Vercel Blob store              | Add a non-sensitive health check and a clear “share unavailable” state. Never log tokens, answers or link contents.                    |
-| Accumulating client replies                 | A second reply replaces the current reply                            | Store reply segments with per-segment source IDs, or re-run from a combined transcript. Preserve exact offsets and origin badges.      |
 | Error boundary and recovery copy            | A component error should not blank the app                           | Add a top-level boundary with a plain-text recovery message and a “download my brief” escape hatch; do not log request content.        |
 | Better print/PDF layout                     | Print output is functional but not visually audited                  | Add print-focused manual tests, refine page breaks and heading hierarchy, avoid third-party PDF services.                              |
-| Upgrade Zod to 4.x                          | A high advisory affects constrained-collection validation in 3.x     | Move to `zod@4.6.7` with a full schema/api regression pass; keep body and array caps in place until the upgrade is verified.           |
 
 ## Medium term
 

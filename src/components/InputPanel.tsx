@@ -12,7 +12,8 @@ import { EXAMPLE_REQUEST, EXAMPLES, type ExampleRequest } from './examples';
 export const AI_NOTICE =
   'Your request text will be sent to an AI provider for analysis. Leave this off to keep everything in your browser.';
 
-export const PRIVACY_NOTICE_OFF = 'Your text stays in this browser tab.';
+export const PRIVACY_NOTICE_OFF =
+  'Analysis runs locally and drafts are saved in this browser.';
 export const PRIVACY_NOTICE_ON =
   'AI assist is on: your text is sent to an AI provider to be analysed.';
 

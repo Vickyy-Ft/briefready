@@ -14,10 +14,14 @@ function confirmed(items: Item[]): Item[] {
 }
 
 function quote(item: Item): string {
-  return item.quote?.text ?? '';
+  return item.reviewedText ?? item.quote?.text ?? '';
 }
 
 function sourceSuffix(item: Item, options: BriefOptions): string {
+  if (item.reviewedText)
+    return item.quote
+      ? ' (user verified, evidence: "' + item.quote.text + '")'
+      : ' (user verified)';
   const label = item.sourceLabel ?? 'request';
   if (options.showSourceQuotes) {
     return ` (from ${label}: "${quote(item)}")`;
@@ -63,6 +67,8 @@ export function generateBrief(
   items: Item[],
   options: BriefOptions = {},
 ): string {
+  const scopeSection = (title: string, entries: Item[]) =>
+    entries.length ? ['## ' + title, bullets(entries, options), ''] : [];
   const confirmedItems = confirmed(items);
   const deliverables = confirmedItems.filter(
     (item) => item.category === 'deliverable',
@@ -72,7 +78,9 @@ export function generateBrief(
     (item) => item.category === 'quantity',
   );
   const platformAndConstraints = confirmedItems.filter(
-    (item) => item.category === 'platform' || item.category === 'constraint',
+    (item) =>
+      item.category === 'platform' ||
+      (item.category === 'constraint' && !item.title.endsWith(' excluded')),
   );
   const timeline = confirmedItems.filter((item) => item.category === 'date');
   const responsibilities = confirmedItems.filter(
@@ -139,6 +147,11 @@ export function generateBrief(
     '## Features',
     bullets(features, options),
     '',
+    ...scopeSection(
+      'Out of scope',
+      confirmedItems.filter((item) => item.title.endsWith(' excluded')),
+    ),
+
     '## Platform and constraints',
     bullets(platformAndConstraints, options),
     '',
@@ -146,7 +159,30 @@ export function generateBrief(
     bullets(timeline, options),
     '',
     '## Responsibilities',
-    bullets(responsibilities, options),
+    ...(responsibilities.length &&
+    responsibilities.every((item) =>
+      /\b(?:client|developer|designer)\s+will\b/i.test(quote(item)),
+    )
+      ? []
+      : [
+          bullets(
+            responsibilities.filter(
+              (item) =>
+                !/\b(?:client|developer|designer)\s+will\b/i.test(quote(item)),
+            ),
+            options,
+          ),
+        ]),
+    ...scopeSection(
+      'Client responsibilities',
+      responsibilities.filter((item) => /\bclient\s+will\b/i.test(quote(item))),
+    ),
+    ...scopeSection(
+      'Developer responsibilities',
+      responsibilities.filter((item) =>
+        /\b(developer|designer)\s+will\b/i.test(quote(item)),
+      ),
+    ),
     '',
     '## Budget',
     bullets(budget, options),
@@ -156,5 +192,11 @@ export function generateBrief(
     '',
     '## Needs clarification',
     clarification,
+    ...scopeSection(
+      'Future considerations',
+      items.filter(
+        (item) => item.label === 'unclear' && item.id.includes('hedged'),
+      ),
+    ),
   ].join('\n');
 }

@@ -63,7 +63,8 @@ export function Tabs({ active, onChange }: TabsProps) {
             id={`tab-${tab.key}`}
             type="button"
             role="tab"
-            className="tab"
+            className={tab.key === 'prompt' ? 'tab ml-auto text-muted' : 'tab'}
+            title={tab.key === 'prompt' ? 'Optional developer tool' : undefined}
             aria-selected={selected}
             aria-controls={selected ? `panel-${tab.key}` : undefined}
             tabIndex={selected ? 0 : -1}

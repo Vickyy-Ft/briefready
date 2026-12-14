@@ -37,10 +37,18 @@ export function DecisionCoverage({
   const settled = rows.filter((row) => row.status === 'settled').length;
   const unclear = rows.filter((row) => row.status === 'unclear').length;
   const missing = rows.filter((row) => row.status === 'missing').length;
+  const criticalKeys = ['budget','deadline','content_provider','definition_of_done'];
+  const critical = rows.filter(row=>row.status !== 'settled' && criticalKeys.includes(row.key));
   const nextQuestion = questions.find((question) => question.include);
 
   return (
     <section className="panel p-4 sm:p-5" aria-labelledby="coverage-heading">
+      {analysis.items.every((item) => !item.quote) && (
+        <p className="mb-3 text-sm font-semibold">
+          More project information needed. Add the deliverable, intended
+          audience or an example of the work.
+        </p>
+      )}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p className="eyebrow">Decision coverage</p>
@@ -51,7 +59,8 @@ export function DecisionCoverage({
             What still needs an answer
           </h2>
           <p className="mt-1 text-sm text-ink-2">
-            Which decisions are settled, need detail, or are still missing.
+            Brief readiness · {Math.round((100 * settled) / rows.length)}%
+            decision coverage. Review open decisions before agreeing to build.
           </p>
         </div>
         <p className="text-sm font-semibold text-ink" role="status">
@@ -81,6 +90,7 @@ export function DecisionCoverage({
         <span>{missing} missing</span>
       </div>
 
+      {critical.length > 0 && <p className="mt-3 text-sm font-semibold">Critical decisions pending · {critical.map(row=>row.label).join(', ')}</p>}
       <ul className="mt-3 flex flex-wrap gap-2" aria-label="Decision statuses">
         {rows.map((row) => {
           const status = STATUS[row.status];
@@ -112,7 +122,9 @@ export function DecisionCoverage({
         </div>
       ) : (
         <p className="mt-4 rounded-lg border border-line bg-raised p-3 text-sm text-muted">
-          Every tracked decision is settled. No client questions are needed.
+          {settled === rows.length
+            ? 'Every tracked decision is settled. No client questions are needed.'
+            : 'Clarification required. Select a question to share.'}
         </p>
       )}
     </section>

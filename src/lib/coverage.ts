@@ -1,9 +1,5 @@
-import {
-  conflictedDecisionKeys,
-  DECISIONS,
-  settlesDecision,
-  type Item,
-} from '../engine';
+import { applicableDecisions } from '../engine/decisions';
+import { conflictedDecisionKeys, settlesDecision, type Item } from '../engine';
 import type { DecisionKey } from '../engine';
 
 export type CoverageStatus = 'settled' | 'unclear' | 'missing';
@@ -21,7 +17,7 @@ export interface DecisionCoverageRow {
 export function getDecisionCoverage(items: Item[]): DecisionCoverageRow[] {
   const conflicted = conflictedDecisionKeys(items);
 
-  return DECISIONS.map((decision) => {
+  return applicableDecisions(items).map((decision) => {
     if (conflicted.has(decision.key)) {
       return { key: decision.key, label: decision.label, status: 'unclear' };
     }

@@ -27,12 +27,14 @@ No application starter template or copied boilerplate was used. Configuration fo
 
 | Library        | Version range | Purpose                                          |
 | -------------- | ------------- | ------------------------------------------------ |
-| `react`        | ^18.3.1       | UI runtime.                                      |
-| `react-dom`    | ^18.3.1       | DOM renderer.                                    |
-| `zod`          | ^3.23.8       | AI response validation on the client and server. |
-| `@vercel/blob` | ^2.9.0        | Private, expiring share records on the server.   |
+| `react`        | ^18.3.1       | UI runtime.                                                   |
+| `react-dom`    | ^18.3.1       | DOM renderer.                                                 |
+| `zod`          | ^4.6.7        | AI and share validation on the client and server.             |
+| `@vercel/blob` | ^2.9.0        | Private, expiring share records on the server.                |
+| `docx`         | ^9.16.2       | Local Word (`.docx`) brief export, loaded dynamically on click. |
+| `jspdf`        | ^4.2.1        | Local PDF (`.pdf`) brief export, loaded dynamically on click.   |
 
-There are no other runtime dependencies. Tailwind CSS is compiled at build time and its output is a static CSS file; no Tailwind runtime is shipped.
+`docx` and `jsPDF` are dynamically imported only when the user exports a `.docx` or `.pdf` brief. Tailwind CSS is compiled at build time and its output is a static CSS file; no Tailwind runtime is shipped.
 
 ## Build, quality and test dependencies
 
@@ -68,7 +70,7 @@ Exact resolved versions are in `package-lock.json`.
 
 ### Dependency audit
 
-`npm audit --omit=dev` on 14 December 2026 reports one high advisory in the direct `zod@3.25.76` dependency: GHSA-mrhx-c7xc-m3w5, memory exhaustion while validating oversized constrained collections (`<4.6.6`). BriefReady caps request bodies and gives every validated array an explicit maximum, which limits exposure. The fix is a major upgrade to `zod@4.6.7`; it is on the roadmap and needs a full regression pass. The full audit also reports findings in build and test tooling that are not shipped in the browser bundle.
+The project upgraded Zod to 4.6.7 to address GHSA-mrhx-c7xc-m3w5. Request size and array limits remain in effect. Development tooling has additional audit findings.
 
 ## Services
 
@@ -101,3 +103,7 @@ The repository is released under the MIT License. The full text is in [LICENSE](
 ## Acknowledgements
 
 The product direction and hard requirements came from the project build brief. The implementation, wording and design were produced for this repository. Third-party libraries remain under their respective licences.
+
+## Final review improvements
+
+Codex and Antigravity assisted with the contextual review, single-source conflict detection, user verification controls, reply comparison, 300-character share guards and local exports. Word export uses `docx` and PDF export uses `jsPDF`, loaded when requested. The PDF font is a static instance of the self-hosted Inter font. These downloads run in the browser.

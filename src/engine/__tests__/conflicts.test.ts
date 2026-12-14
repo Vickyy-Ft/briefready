@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { analyze } from '../analyze';
+import { analyze, analyzeWithReply } from '../analyze';
 import { detectConflicts } from '../conflicts';
 import { extractAllItems } from '../extract';
 import { verifyQuote } from '../verify';
+import { buildAgentPrompt } from '../../lib/prompt';
+import { getDecisionCoverage } from '../../lib/coverage';
 import type { Item } from '../types';
 
 function conflictsFor(input: string): Item[] {
@@ -128,5 +130,109 @@ describe('detectConflicts', () => {
         expect(verifyQuote(input, related)).toBe(true);
       }
     }
+  });
+
+  it('flags conflicting page counts within a single request', () => {
+    const result = analyze('Build a 5-page website. Actually make it 8 pages.');
+    const conflict = result.items.find(
+      (item) =>
+        item.category === 'conflict' && item.decisionKey === 'pages_screens',
+    );
+
+    expect(conflict?.label).toBe('unclear');
+    expect(conflict?.quote?.text).toContain('8 pages');
+    expect(conflict?.relatedQuotes?.map((q) => q.text)).toContain('5-page');
+    expect(
+      getDecisionCoverage(result.items).find((row) => row.key === 'pages_screens')
+        ?.status,
+    ).toBe('unclear');
+    expect(result.brief).toMatch(/## Scope details\nTo be confirmed/);
+    expect(
+      result.checklist.some(
+        (row) => row.confirmed && /5-page|8 pages/i.test(row.text),
+      ),
+    ).toBe(false);
+    const prompt = buildAgentPrompt({
+      projectName: 'Bakery',
+      goal: 'Build confirmed scope.',
+      items: result.items,
+      checklist: result.checklist,
+      questions: result.questions,
+    });
+    const confirmedSection =
+      prompt.split('## Confirmed requirements')[1]?.split('## Acceptance')[0] ??
+      '';
+    expect(confirmedSection).not.toMatch(/5-page|8 pages/);
+    expect(prompt).toContain('## Unresolved — do not guess');
+  });
+
+  it('flags a revised budget within a single request', () => {
+    const result = analyze('Budget is $5000. Revised budget is $3000.');
+    const conflict = result.items.find(
+      (item) => item.category === 'conflict' && item.decisionKey === 'budget',
+    );
+
+    expect(conflict?.label).toBe('unclear');
+    expect(conflict?.quote?.text).toContain('$3000');
+    expect(conflict?.relatedQuotes?.map((q) => q.text).join(' ')).toContain(
+      '$5000',
+    );
+    expect(result.brief).toMatch(/## Budget\nTo be confirmed/);
+    expect(
+      result.checklist.some(
+        (row) => row.confirmed && /5000|3000/.test(row.text),
+      ),
+    ).toBe(false);
+  });
+
+  it('flags two unlabelled dates and asks if they are separate milestones', () => {
+    const result = analyze('Build a website by 15 March. Launch by 15 April.');
+    const conflict = result.items.find(
+      (item) => item.category === 'conflict' && item.decisionKey === 'deadline',
+    );
+
+    expect(conflict?.label).toBe('unclear');
+    expect(conflict?.quote?.text).toContain('15 April');
+    expect(conflict?.relatedQuotes?.map((q) => q.text)).toContain('15 March');
+    expect(conflict?.suggestedQuestion).toMatch(/separate milestones/i);
+    expect(result.brief).toMatch(/## Timeline\nTo be confirmed/);
+    expect(
+      result.checklist.some(
+        (row) => row.confirmed && /15 March|15 April/.test(row.text),
+      ),
+    ).toBe(false);
+  });
+
+  it('distinguishes ranges, explicit phases and restated values from conflicts', () => {
+    expect(
+      conflictsFor('We need 5-10 pages. Budget is $5000 to $8000.'),
+    ).toEqual([]);
+    expect(
+      conflictsFor('Phase 1 by 15 March. Phase 2 by 15 April.'),
+    ).toEqual([]);
+    expect(
+      conflictsFor('Launch by 15 March (15/03). Budget is ₹80,000 (80k).'),
+    ).toEqual([]);
+  });
+
+  it('clears a single-source revision conflict when a client reply settles it', () => {
+    const updated = analyzeWithReply(
+      'Build a 5-page website. Actually make it 8 pages.',
+      'We need 6 pages.',
+    );
+
+    expect(
+      updated.items.some(
+        (item) =>
+          item.category === 'conflict' && item.decisionKey === 'pages_screens',
+      ),
+    ).toBe(false);
+    const pages = updated.items.find(
+      (item) =>
+        item.label === 'confirmed' && item.decisionKey === 'pages_screens',
+    );
+    expect(pages?.quote?.text).toBe('6 pages');
+    expect(pages?.resolvedByReply).toBe(true);
+    expect(updated.brief).toContain('"6 pages"');
   });
 });

@@ -1,6 +1,8 @@
 import type { Analysis, ChecklistRow, Question, SourceInput } from '../engine';
 
 export const WORKSPACE_KEY = 'briefready.workspaces.v2';
+export const THEME_KEY = 'briefready.theme.v1';
+export type ThemePreference = 'light' | 'dark';
 const MAX_WORKSPACES = 5;
 const MAX_VERSIONS = 30;
 const COALESCE_MS = 30_000;
@@ -356,9 +358,36 @@ export function eraseWorkspace(
   };
 }
 
+export function readSavedTheme(): ThemePreference | null {
+  const storage = safeStorage();
+  if (!storage) return null;
+  try {
+    const value = storage.getItem(THEME_KEY);
+    return value === 'light' || value === 'dark' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeSavedTheme(theme: ThemePreference | null): void {
+  const storage = safeStorage();
+  if (!storage) return;
+  try {
+    if (theme) {
+      storage.setItem(THEME_KEY, theme);
+    } else {
+      storage.removeItem(THEME_KEY);
+    }
+  } catch {
+    // Ignore blocked storage; the in-tab theme override still applies.
+  }
+}
+
 export function eraseAllWorkspaces(): void {
   try {
-    safeStorage()?.removeItem(WORKSPACE_KEY);
+    const storage = safeStorage();
+    storage?.removeItem(WORKSPACE_KEY);
+    storage?.removeItem(THEME_KEY);
   } catch {
     // A blocked store is already empty from this app's point of view.
   }

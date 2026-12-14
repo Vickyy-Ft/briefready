@@ -101,8 +101,7 @@ describe('generateBrief', () => {
   it('does not repeat the same quote twice in one section', () => {
     const exclusion = analyze("Don't use WordPress and Shopify");
     const constraints =
-      exclusion.brief.split('## Platform and constraints')[1]?.split('##')[0] ??
-      '';
+      exclusion.brief.split('## Out of scope')[1]?.split('##')[0] ?? '';
     expect(constraints.match(/Don't use WordPress and Shopify/g)).toHaveLength(
       1,
     );
