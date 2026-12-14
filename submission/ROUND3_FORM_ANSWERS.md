@@ -135,6 +135,7 @@ Round 2's core hard rules are unchanged: exact quotes, Confirmed-only brief and 
 - Lint, strict typecheck and production build pass on the final code.
 - Production share API smoke check against the deployed private Blob store: create 201, public read 200, answer submission 200, managed read 200, revoke 200, subsequent public read 410 with the terminal state. Only the selected questions and answers were stored.
 - Production browser journey passed in a clean context: create a link, verify the portal contains only questions, submit an answer, refresh the manager, apply to the brief, revoke the link and confirm the withdrawn state. No console or page errors.
+- Live production AI check: `/api/analyze` returned 200 with four exact-quote items, AI-suggested items appeared in Review, and a forced network failure kept the rules-only result with a non-blocking status.
 - The production API uses explicit nested routes for /api/share/<token>, /manage, /replies and /revoke; these were deployed and verified after the Round 2 catch-all route produced 404s.
 - GitHub Actions runs lint, typecheck, tests, build and the Playwright suite on the public repository.
 - Manual light/dark and narrow-mobile checks were performed in Chromium; the axe scan covers the initial screen, analysed review and expanded questions view. Automated checks are not a substitute for a screen-reader or cross-browser audit.

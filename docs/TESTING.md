@@ -144,7 +144,7 @@ The mocked-fetch suite covers:
 
 The API function is tested separately for POST-only handling, same-origin checks, JSON content type, malformed/empty/oversized bodies, missing configuration, the 10-per-minute IP limit, Anthropic and OpenAI request shapes, custom base URL, provider failure without console logging, invalid provider JSON, and the 20-second abort.
 
-A live Groq call was run manually on 4 December 2026 through the real handler using the OpenAI-compatible adapter. It returned HTTP 200 with exact quotes. Later production checks confirmed the deployed path and the merge policy. Automated CI uses mocks only; no live key is stored in the repository or CI.
+A live Groq call was run manually on 4 December 2026 through the real handler using the OpenAI-compatible adapter. It returned HTTP 200 with exact quotes. Live production checks on 14 December 2026 again returned HTTP 200 with exact-quote items, merged AI-suggested items into Review, and kept the rules-only result with a non-blocking notice when the request was forced to fail. Automated CI uses mocks only; no live key is stored in the repository or CI.
 
 ### End-to-end and accessibility
 
@@ -204,3 +204,4 @@ TODO (team):
 - [ ] Cross-browser smoke in Firefox and Safari/WebKit.
 - [x] Production share API smoke check: create, public read, submit, managed read, revoke and terminal state against the deployed private Blob store.
 - [x] Production client-portal browser check in a clean context after the final deployment: create link, question-only portal, answer, refresh, apply, revoke and withdrawn state, with no console or page errors.
+- [x] Production live AI assist: HTTP 200 with exact-quote suggestions, merged AI-suggested items in Review, and rules-only fallback under a forced network failure.
