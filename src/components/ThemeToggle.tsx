@@ -7,47 +7,81 @@ import {
   type ThemeMode,
 } from '../lib/theme';
 
-/** Inline sun or moon glyph scaled to match standard `.btn` typography. */
-function ThemeIcon({ mode }: { mode: ThemeMode }) {
-  if (mode === 'dark') {
-    return (
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className="h-4 w-4 shrink-0"
-      >
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-      </svg>
-    );
-  }
-
+/** Day-sky illustration (golden spiked sun behind a fluffy white cloud). */
+function DayScene({ active }: { active: boolean }) {
   return (
     <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
+      viewBox="0 0 40 32"
       fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
       aria-hidden="true"
-      className="h-4 w-4 shrink-0"
+      className={`pointer-events-none absolute right-[4px] top-1/2 h-7 w-9 -translate-y-1/2 transition-all duration-300 ease-out ${
+        active ? 'scale-100 opacity-100' : 'scale-75 opacity-0'
+      }`}
     >
-      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+      {/* Sunbeams */}
+      <g fill="#FBBF24">
+        <polygon points="24,1.5 22.3,5 25.7,5" />
+        <polygon points="24,20.5 22.3,17 25.7,17" />
+        <polygon points="14.5,11 18,9.3 18,12.7" />
+        <polygon points="33.5,11 30,9.3 30,12.7" />
+        <polygon points="17.3,4.3 20.6,5.8 18.8,7.6" />
+        <polygon points="30.7,4.3 29.2,7.6 27.4,5.8" />
+        <polygon points="17.3,17.7 18.8,14.4 20.6,16.2" />
+        <polygon points="30.7,17.7 27.4,16.2 29.2,14.4" />
+      </g>
+      {/* Sun disc */}
+      <circle cx="24" cy="11" r="5.6" fill="#FFD21E" />
+      {/* Cloud silhouette */}
+      <path
+        d="M8.5 26.5h15.2a4.6 4.6 0 0 0 .4-9.18 6.4 6.4 0 0 0-12.2-1.85A5.3 5.3 0 0 0 8.5 26.5Z"
+        fill="#FFFFFF"
+      />
+      <path
+        d="M8.5 26.5h15.2a4.6 4.6 0 0 0 4.4-3.3c-1.1.8-2.5 1.3-4.1 1.3H8.5c-1.8 0-3.3-.6-4.4-1.6a5.28 5.28 0 0 0 4.4 3.6Z"
+        fill="#E5F2FD"
+      />
     </svg>
   );
 }
 
-/** Top-right button that switches between Sentinel light and dark themes. */
+/** Night-sky illustration (pale crescent moon with four-point stars). */
+function NightScene({ active }: { active: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 40 32"
+      fill="none"
+      aria-hidden="true"
+      className={`pointer-events-none absolute left-[4px] top-1/2 h-7 w-9 -translate-y-1/2 transition-all duration-300 ease-out ${
+        active ? 'scale-100 opacity-100' : 'scale-75 opacity-0'
+      }`}
+    >
+      {/* Crescent moon */}
+      <path
+        d="M19.23 8.06A9 9 0 1 0 19.23 23.94A8 8 0 0 1 19.23 8.06Z"
+        fill="#FFF078"
+      />
+      {/* Four-point stars */}
+      <path
+        d="M23.5 11.8 24.4 14.9 27.5 15.8 24.4 16.7 23.5 19.8 22.6 16.7 19.5 15.8 22.6 14.9 23.5 11.8Z"
+        fill="#FFFFFF"
+      />
+      <path
+        d="M19.8 3.2 20.3 5 22.1 5.5 20.3 6 19.8 7.8 19.3 6 17.5 5.5 19.3 5 19.8 3.2Z"
+        fill="#F8FAFC"
+      />
+      <path
+        d="M30.5 9.8 31 11.4 32.6 11.9 31 12.4 30.5 14 30 12.4 28.4 11.9 30 11.4 30.5 9.8Z"
+        fill="#F8FAFC"
+      />
+      <path
+        d="M21 24.2 21.5 25.9 23.2 26.4 21.5 26.9 21 28.6 20.5 26.9 18.8 26.4 20.5 25.9 21 24.2Z"
+        fill="#F8FAFC"
+      />
+    </svg>
+  );
+}
+
+/** Top-right sky/night pill switch between Sentinel light and dark themes. */
 export function ThemeToggle() {
   const [theme, setTheme] = useState<ThemeMode>(() => resolveTheme());
 
@@ -77,14 +111,16 @@ export function ThemeToggle() {
     };
   }, []);
 
-  const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
-  const label = theme === 'dark' ? 'Light theme' : 'Dark theme';
+  const isDark = theme === 'dark';
+  const next: ThemeMode = isDark ? 'light' : 'dark';
+  const label = isDark ? 'Light theme' : 'Dark theme';
 
   return (
     <button
       type="button"
-      className="btn btn-secondary shrink-0 px-3.5 py-2 shadow-[0_2px_0_rgb(var(--ink))] active:translate-y-[1px] active:shadow-none"
-      aria-pressed={theme === 'dark'}
+      className="group relative inline-flex h-11 w-[84px] shrink-0 cursor-pointer items-center rounded-full border-[1.5px] border-[#6E7685] bg-[#F8FAFC] p-[3px] shadow-[0_2px_4px_rgba(17,19,24,0.16)] transition-transform duration-150 hover:border-ink active:scale-[0.98]"
+      aria-label={label}
+      aria-pressed={isDark}
       title={`Switch to ${next} theme`}
       onClick={() => {
         saveTheme(next);
@@ -92,8 +128,22 @@ export function ThemeToggle() {
         window.dispatchEvent(new Event('briefready:theme-change'));
       }}
     >
-      <ThemeIcon mode={theme} />
-      <span>{label}</span>
+      <span
+        aria-hidden="true"
+        className={`relative block h-full w-full overflow-hidden rounded-full transition-colors duration-300 ease-out ${
+          isDark
+            ? 'bg-gradient-to-b from-[#09124D] to-[#13247E] shadow-[inset_0_2px_5px_rgba(0,0,0,0.48)]'
+            : 'bg-gradient-to-b from-[#5AB3F6] to-[#74C5FA] shadow-[inset_0_2px_4px_rgba(12,48,88,0.18)]'
+        }`}
+      >
+        <DayScene active={!isDark} />
+        <NightScene active={isDark} />
+        <span
+          className={`absolute left-0 top-1/2 block h-[31px] w-[31px] -translate-y-1/2 rounded-full bg-[radial-gradient(circle_at_30%_30%,#ffffff_0%,#f1f4f8_65%,#d7dfe9_100%)] shadow-[0_2px_5px_rgba(10,18,36,0.35),inset_0_-1px_2px_rgba(136,149,168,0.45)] transition-transform duration-300 ease-out ${
+            isDark ? 'translate-x-[42px]' : 'translate-x-[2px]'
+          }`}
+        />
+      </span>
     </button>
   );
 }
