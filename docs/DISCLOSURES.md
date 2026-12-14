@@ -68,7 +68,7 @@ Exact resolved versions are in `package-lock.json`.
 
 ### Dependency audit
 
-`npm audit --omit=dev` on 13 December 2026 reports one high advisory in the direct `zod@3.25.76` dependency: GHSA-mrhx-c7xc-m3w5, memory exhaustion while validating oversized constrained collections (`<4.6.6`). BriefReady caps request bodies and gives every validated array an explicit maximum, which limits exposure. The fix is a major upgrade to `zod@4.6.7`; it is on the roadmap and needs a full regression pass. The full audit also reports findings in build and test tooling that are not shipped in the browser bundle.
+`npm audit --omit=dev` on 14 December 2026 reports one high advisory in the direct `zod@3.25.76` dependency: GHSA-mrhx-c7xc-m3w5, memory exhaustion while validating oversized constrained collections (`<4.6.6`). BriefReady caps request bodies and gives every validated array an explicit maximum, which limits exposure. The fix is a major upgrade to `zod@4.6.7`; it is on the roadmap and needs a full regression pass. The full audit also reports findings in build and test tooling that are not shipped in the browser bundle.
 
 ## Services
 

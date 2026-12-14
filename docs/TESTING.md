@@ -25,9 +25,9 @@ Last verified: **14 December 2026**.
 | ----------------------- | -------------------------------------------------------------------------------------- |
 | `npm run lint`          | Passed                                                                                 |
 | `npm run typecheck`     | Passed                                                                                 |
-| `npm test`              | **691 tests passed** across 30 files                                                   |
+| `npm test`              | **693 tests passed** across 30 files                                                   |
 | `npm run test:e2e`      | **7 tests passed** in Chromium                                                         |
-| `npm run test:coverage` | **96.39% statements, 87.07% branches, 97.58% functions, 96.39% lines** on `src/engine` |
+| `npm run test:coverage` | **96.39% statements, 87.18% branches, 97.58% functions, 96.39% lines** on `src/engine` |
 | `npm run build`         | Passed                                                                                 |
 | Production journey      | Create link, portal answer, refresh, apply, revoke and terminal state passed           |
 

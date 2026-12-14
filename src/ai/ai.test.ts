@@ -362,6 +362,64 @@ describe('mergeWithAi', () => {
     expect(added?.label).toBe('unclear');
   });
 
+  it('keeps negated AI wording Unclear', () => {
+    const input = 'Build a website. No loyalty programme.';
+    const rules = analyze(input);
+    const start = input.indexOf('No loyalty programme');
+    const aiItems = [
+      {
+        id: 'ai-0',
+        label: 'confirmed' as const,
+        category: 'feature' as const,
+        title: 'Feature',
+        quote: {
+          text: 'No loyalty programme',
+          start,
+          end: start + 'No loyalty programme'.length,
+        },
+        reason: 'The client does not want a loyalty programme.',
+        source: 'ai' as const,
+        origin: 'request' as const,
+        priority: 'medium' as const,
+      },
+    ];
+
+    const merged = mergeWithAi(rules, aiItems, input);
+    const added = merged.items.find((item) => item.source === 'ai');
+
+    expect(added?.label).toBe('unclear');
+  });
+
+  it('demotes a conflict-labelled AI confirmation', () => {
+    const input =
+      'Build a website. The brief and call disagree about the budget.';
+    const rules = analyze(input);
+    const start = input.indexOf('The brief and call disagree');
+    const aiItems = [
+      {
+        id: 'ai-0',
+        label: 'confirmed' as const,
+        category: 'conflict' as const,
+        title: 'Conflict',
+        quote: {
+          text: 'The brief and call disagree about the budget',
+          start,
+          end: start + 'The brief and call disagree about the budget'.length,
+        },
+        reason: 'The model thinks the sources disagree.',
+        source: 'ai' as const,
+        origin: 'request' as const,
+        priority: 'high' as const,
+      },
+    ];
+
+    const merged = mergeWithAi(rules, aiItems, input);
+    const added = merged.items.find((item) => item.source === 'ai');
+
+    expect(added?.label).toBe('unclear');
+    expect(added?.category).toBe('conflict');
+  });
+
   it('drops a generic prefix left over after a rules overlap', () => {
     const input = 'Build a website.';
     const rules = analyze(input);
