@@ -240,3 +240,14 @@ Choose a project category or leave detection on Automatic. The coverage percenta
 Try “Build a logo for my bakery” and compare its questions with the website preset. Try “Need 5 pages. Actually, make it 8 pages.” to see an unresolved revision. Client replies record the before and after coverage and changed decisions. Additional rounds share the workspace's five-source and total character limits. The Export menu downloads the current brief as Word, PDF, Markdown or text. Browser print remains available.
 
 The [usability study worksheet](docs/USER_TESTING.md) records the protocol for collecting genuine participant feedback.
+
+## Contributors
+
+Built by **Team F12** for CodeAstra India 2026:
+
+- **Vignesh K** — Team Leader (product scope, rules-engine architecture, integration, deterministic prompt exporter, QA and release)
+- **Sivadharshan M** — Frontend / UI (responsive design, Sentinel themes, accessibility, client portal, prompt UI and export)
+- **Vishnu Priya R** — Testing / QA (rules edge cases, quote verification, multi-source fixtures, prompt tests and docs)
+- **Harish S** — Backend / Serverless AI (same-origin APIs, share store, validation, security headers and deployment)
+
+See [docs/CONTRIBUTIONS.md](docs/CONTRIBUTIONS.md) for ownership details.
