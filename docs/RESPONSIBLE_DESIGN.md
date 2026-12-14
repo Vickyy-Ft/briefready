@@ -72,7 +72,7 @@ BriefReady is designed to support a human decision, not replace it.
 - Unclear items appear only in the brief's Needs clarification section.
 - Questions are editable. The user chooses which ones to include and manually copies the ready-to-send message or creates a client link.
 - Conflicts are surfaced as questions ("which matters more?") rather than resolved by guessing.
-- AI items are visibly marked and cannot remove, relabel or overwrite a rules item. Any AI failure leaves the rules result in place.
+- AI items are visibly marked and cannot remove, relabel or overwrite a rules item; a decision-bearing, conflict or hedged/negative suggestion stays Unclear. Any AI failure leaves the rules result in place.
 - Client answers are imported as reply text and pass through the same rules pipeline; they are never trusted as settled facts by themselves.
 - Nothing is auto-sent to a client. Creating a link requires an explicit action, and no output is presented as a contract or quotation.
 

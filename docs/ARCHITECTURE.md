@@ -271,7 +271,7 @@ Provider model names are never hardcoded. Missing configuration returns a 503, w
 4. Deduplicate by label/category/quote and add the item.
 5. Re-run `finalizeAnalysis`, which re-verifies quotes and re-resolves decisions.
 
-AI can add a detail the rules missed, or settle a Missing decision if a confirmed quote satisfies the decision predicate. It cannot remove, relabel or overwrite a rules item. The ambiguity and rationale are documented in [DECISIONS.md](DECISIONS.md).
+AI can add a detail the rules missed. A decision-bearing, conflict or hedged/negative suggestion stays Unclear, so only rules evidence can settle a tracked decision. AI cannot remove, relabel or overwrite a rules item. The ambiguity and rationale are documented in [DECISIONS.md](DECISIONS.md).
 
 ## UI state
 
