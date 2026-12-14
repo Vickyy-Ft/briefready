@@ -1,3 +1,4 @@
+import { isImpossibleCalendarDate } from './calendar';
 import { makeQuote, findAll, rangesOverlap, uniqueBy } from './text';
 import type { Category, DecisionKey, Item, Priority, Quote } from './types';
 import { VAGUE_TERMS } from './vagueTerms';
@@ -391,6 +392,28 @@ const BUDGET_RULES: ExtractRule[] = [
     category: 'budget',
     title: 'Budget',
     pattern: new RegExp(
+      `\\bbetween\\s+(?:${CURRENCY}\\s*)?${AMOUNT}(?:\\s?${SCALE})?(?:\\s?${CURRENCY_WORD})?\\s+and\\s+(?:${CURRENCY}\\s*)?${AMOUNT}(?:\\s?${SCALE})?(?:\\s?${CURRENCY_WORD})?\\b`,
+      'giu',
+    ),
+    reason: 'The request gives a budget range.',
+    decisionKey: 'budget',
+    accepts: (input, start, end) => {
+      if (!isProjectBudget(input, start, end)) return false;
+      const before = input.slice(Math.max(0, start - 60), start);
+      const range = input.slice(start, end);
+      // A nearby budget must not turn "between 3 and 5 pages" into money.
+      return (
+        new RegExp(CURRENCY_WORD, 'iu').test(range) ||
+        /\b(?:budget|cost|price|quote|total|spend|fee|pay|payment)\s*(?:is|was|of|:)?\s*$/i.test(
+          before,
+        )
+      );
+    },
+  },
+  {
+    category: 'budget',
+    title: 'Budget',
+    pattern: new RegExp(
       `${CURRENCY}\\s?${AMOUNT}(?:\\s?${SCALE})?${BUDGET_RANGE}\\b`,
       'giu',
     ),
@@ -622,7 +645,16 @@ function hasTrailingListNegation(input: string, end: number): boolean {
 
 /** A comma starts a new positive clause rather than continuing a list. */
 function startsPositiveClause(input: string, end: number): boolean {
-  return POSITIVE_CONTINUATION_AFTER.test(input.slice(end, end + 48));
+  const tail = input.slice(end, end + 48);
+  // A plural predicate can finish the entire coordinated list: "No login,
+  // payments or analytics are needed". It does not start a positive clause.
+  if (
+    /^\s*are\s+(?:required|needed|included|allowed|wanted|necessary|supported|used)\b/i.test(
+      tail,
+    )
+  )
+    return false;
+  return POSITIVE_CONTINUATION_AFTER.test(tail);
 }
 
 /** True when the matched phrase sits inside an explicit exclusion. */
@@ -632,7 +664,7 @@ export function isNegated(input: string, start: number, end: number): boolean {
 
   let from = start;
 
-  for (let depth = 0; depth < 3; depth += 1) {
+  while (from > 0) {
     const boundary = findClauseBoundary(input, from);
     const segment = input.slice(boundary.start, from);
     const cleaned = stripNegationExceptions(segment);
@@ -665,7 +697,7 @@ export function isHedged(input: string, start: number, end: number): boolean {
 
   // Hedging can cover a whole list: "Maybe login, payments or SMS" makes every
   // item optional, not just the first one.
-  for (let depth = 0; depth < 3; depth += 1) {
+  while (from > 0) {
     const boundary = findClauseBoundary(input, from);
     const segment = input.slice(boundary.start, from);
     if (HEDGE_PREFIX.test(segment)) return true;
@@ -935,6 +967,27 @@ function buildRuleItems(input: string): Item[] {
         quote,
         reason:
           'The request mentions this only as a possibility, not as a confirmed requirement.',
+        source: 'rules',
+        origin: 'request',
+      });
+      continue;
+    }
+
+    if (
+      match.rule.category === 'date' &&
+      isImpossibleCalendarDate(input.slice(match.start, match.end))
+    ) {
+      items.push({
+        id: `rule-invalid-date-${match.start}-${match.end}`,
+        label: 'unclear',
+        category: 'date',
+        decisionKey: 'deadline',
+        title: 'Deadline',
+        quote,
+        reason:
+          'This calendar date does not exist. Confirm the intended deadline.',
+        suggestedQuestion:
+          'What is the correct calendar date for the deadline?',
         source: 'rules',
         origin: 'request',
       });
