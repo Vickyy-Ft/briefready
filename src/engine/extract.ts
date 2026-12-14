@@ -167,7 +167,24 @@ const FESTIVALS =
 
 const RANGE_SEPARATOR = '(?:-|–|—|to)';
 const NOT_A_DATE_UNIT =
-  '(?!\\s*(?:pages?|screens?|sections?|weeks?|days?|months?|hours?|minutes?|products?|users?|revisions?|rounds?|k\\b|m\\b|%))';
+  '(?!\\s*(?:pages?|screens?|sections?|weeks?|days?|months?|hours?|minutes?|products?|users?|revisions?|rounds?|lakhs?|lacs?|crores?|cr|thousand|millions?|mn|k\\b|m\\b|usd|inr|eur|gbp|rupees?|dollars?|euros?|pounds?|staff|members?|people|employees?|items?|locations?|units?|orders?|seats?|licen[cs]es?|support|%))';
+const DATE_CONTEXT =
+  /\b(?:by|before|due|deadline|launch|deliver(?:y|ed)?|go\s+live|ready|complete|finish|start|live|on|until|around|within|in|milestone|date)\b/i;
+
+/**
+ * A bare numeric range is only a deadline when the surrounding clause reads
+ * like a date or carries an explicit year. This keeps "Scored 10/15" and
+ * "10-15 staff" out of the Timeline.
+ */
+function hasDateContext(input: string, start: number, end: number): boolean {
+  const text = input.slice(start, end);
+  if (/\b\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b/u.test(text)) return true;
+  const context = input.slice(
+    Math.max(0, start - 40),
+    Math.min(input.length, end + 40),
+  );
+  return DATE_CONTEXT.test(context);
+}
 
 const DATE_RULES: ExtractRule[] = [
   {
@@ -186,6 +203,7 @@ const DATE_RULES: ExtractRule[] = [
     ),
     reason: 'The request gives this date.',
     decisionKey: 'deadline',
+    accepts: hasDateContext,
   },
   {
     category: 'date',
@@ -193,6 +211,7 @@ const DATE_RULES: ExtractRule[] = [
     pattern: /\b\d{1,2}-\d{1,2}-\d{2,4}\b/gu,
     reason: 'The request gives this date.',
     decisionKey: 'deadline',
+    accepts: hasDateContext,
   },
   {
     // Only accept a bare dash range when one side has to be a day, so a
@@ -205,6 +224,7 @@ const DATE_RULES: ExtractRule[] = [
     ),
     reason: 'The request gives this date.',
     decisionKey: 'deadline',
+    accepts: hasDateContext,
   },
   {
     category: 'date',
@@ -263,6 +283,7 @@ const DATE_RULES: ExtractRule[] = [
     ),
     reason: 'The request gives this duration.',
     decisionKey: 'deadline',
+    accepts: hasDateContext,
   },
   {
     category: 'date',
@@ -273,6 +294,7 @@ const DATE_RULES: ExtractRule[] = [
     ),
     reason: 'The request gives this duration.',
     decisionKey: 'deadline',
+    accepts: hasDateContext,
   },
 ];
 
@@ -329,6 +351,21 @@ const SCALE =
   '(?:thousand|thousands|lakhs?|lacs?|crores?|cr|million|millions|mn|k|m)';
 
 const BUDGET_RANGE = `(?:\\s*${RANGE_SEPARATOR}\\s*(?:${CURRENCY}\\s*)?${AMOUNT}(?:\\s?${SCALE})?)?`;
+const PER_UNIT_PRICING =
+  /\b(?:each|per\s+(?:user|month|year|item|product|unit|seat|licen[cs]e)|unit\s+price|selling\s+price|sale\s+price)\b/i;
+
+/**
+ * A currency figure only settles the project budget when it reads like a total,
+ * not a per-product or per-user price.
+ */
+function isProjectBudget(input: string, start: number, end: number): boolean {
+  const before = input.slice(Math.max(0, start - 60), start);
+  const after = input.slice(end, Math.min(input.length, end + 60));
+  if (PER_UNIT_PRICING.test(after)) return false;
+  return /\b(?:budget|cost|price|quote|total|spend|fee|pay|payment)\b/i.test(
+    `${before} ${after}`,
+  );
+}
 
 const BUDGET_RULES: ExtractRule[] = [
   {
@@ -340,6 +377,7 @@ const BUDGET_RULES: ExtractRule[] = [
     ),
     reason: 'The request gives a budget figure.',
     decisionKey: 'budget',
+    accepts: isProjectBudget,
   },
   {
     category: 'budget',
@@ -350,12 +388,13 @@ const BUDGET_RULES: ExtractRule[] = [
     ),
     reason: 'The request gives a budget figure.',
     decisionKey: 'budget',
+    accepts: isProjectBudget,
   },
   {
     category: 'budget',
     title: 'Budget',
     pattern: new RegExp(
-      `\\bbudget\\b\\s*(?:of|is|was|:)?\\s*(?:${CURRENCY}\\s*)?${AMOUNT}(?:\\s?${SCALE})?${BUDGET_RANGE}(?:\\s?${CURRENCY_WORD})?\\b`,
+      `\\bbudget\\b\\s*(?:of|is|was|:)?\\s*(?:(?:around|about|approximately|roughly|approx\\.?|up\\s+to|max(?:imum)?)\\s*)?(?:${CURRENCY}\\s*)?${AMOUNT}(?:\\s?${SCALE})?${BUDGET_RANGE}(?:\\s?${CURRENCY_WORD})?\\+?`,
       'giu',
     ),
     reason: 'The request gives a budget figure.',
@@ -482,6 +521,12 @@ const UNCERTAINTY =
   /\b(?:not sure|unsure|not certain|can['’]t decide|cannot decide|undecided|tbd)\b/i;
 const POSTFIX_NEGATION =
   /^\s*(?:is|are|was|were|will\s+be|should\s+be|must\s+be)?\s*(?:not|never)\s+(?:required|needed|included|allowed|wanted|necessary|supported|used|a\s+priority)\b/i;
+const POSTFIX_NEGATION_PHRASE =
+  /\b(?:not|never)\s+(?:required|needed|included|allowed|wanted|necessary|supported|used|a\s+priority)\b/i;
+const POSITIVE_CONTINUATION_AFTER =
+  /^\s*(?:instead|rather|but|however|yet|though|although|works?|via|using|use|with|plus|including|includes?|supports?|allows?|is|are|will|would|can|could|should|must|we|i|please)\b/i;
+const DEFINITE_LIST_MARKER =
+  /\b(?:definitely|certainly|instead|rather|surely|actually|separately|independently)\b/i;
 const HEDGE_PREFIX =
   /\b(?:maybe|perhaps|possibly|probably|might|may\s+(?:also\s+)?(?:include|have|need|want)|could\s+(?:also\s+)?(?:include|have|need|want)|would\s+be\s+nice|nice\s+to\s+have|optional|optionally|if\s+possible|if\s+budget\s+allows|ideally|considering|thinking\s+about|not\s+sure|unsure|undecided|tbd|to\s+be\s+decided)\b/i;
 const POSTFIX_HEDGE =
@@ -537,9 +582,34 @@ function stripNegationExceptions(text: string): string {
     .replace(/\b(?:no\s+later|not\s+before|no\s+earlier)\b(?:\s+than)?/gi, '');
 }
 
+/**
+ * A list can carry its negation at the end: "Login, payments, search, or
+ * analytics are not required" excludes every item, not only the last one.
+ */
+function hasTrailingListNegation(input: string, end: number): boolean {
+  const tail = input.slice(end, end + 160);
+  const boundary = tail.search(/[.!?;:\n]/);
+  const window = boundary === -1 ? tail : tail.slice(0, boundary);
+  const match = window.match(POSTFIX_NEGATION_PHRASE);
+  if (!match || match.index === undefined) return false;
+
+  const before = window
+    .slice(0, match.index)
+    .replace(/\b(?:is|are|was|were|will\s+be|should\s+be|must\s+be)\s*$/i, '');
+  if (NEW_PREDICATE.test(before)) return false;
+  if (/\b(?:the|a|an)\b/i.test(before)) return false;
+  return /^[\s,]*(?:(?:and|or|nor)\s+)?[\w\s,'’/-]*$/i.test(before);
+}
+
+/** A comma starts a new positive clause rather than continuing a list. */
+function startsPositiveClause(input: string, end: number): boolean {
+  return POSITIVE_CONTINUATION_AFTER.test(input.slice(end, end + 48));
+}
+
 /** True when the matched phrase sits inside an explicit exclusion. */
 export function isNegated(input: string, start: number, end: number): boolean {
   if (POSTFIX_NEGATION.test(input.slice(end, end + 60))) return true;
+  if (hasTrailingListNegation(input, end)) return true;
 
   let from = start;
 
@@ -553,6 +623,8 @@ export function isNegated(input: string, start: number, end: number): boolean {
 
     if (boundary.conjunctionStart === null) return false;
     if (NEW_PREDICATE.test(segment)) return false;
+    if (DEFINITE_LIST_MARKER.test(segment)) return false;
+    if (startsPositiveClause(input, end)) return false;
 
     from = boundary.conjunctionStart;
   }
@@ -575,6 +647,8 @@ export function isHedged(input: string, start: number, end: number): boolean {
 
     if (boundary.conjunctionStart === null) return false;
     if (NEW_PREDICATE.test(segment)) return false;
+    if (DEFINITE_LIST_MARKER.test(segment)) return false;
+    if (startsPositiveClause(input, end)) return false;
 
     from = boundary.conjunctionStart;
   }

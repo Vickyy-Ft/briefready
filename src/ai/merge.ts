@@ -1,4 +1,5 @@
 import { finalizeAnalysis } from '../engine/analyze';
+import { DECISION_BY_KEY } from '../engine/decisions';
 import { rangesOverlap } from '../engine/text';
 import type { Analysis, Item, Quote } from '../engine/types';
 
@@ -59,9 +60,41 @@ const GENERIC_WORDS = new Set([
   'asap',
 ]);
 
+const TENTATIVE_WORDING =
+  /\b(?:maybe|perhaps|possibly|probably|might|could|may|optional|optionally|unsure|undecided|unclear|tbd|to\s+be\s+confirmed|not\s+sure|if\s+needed|nice\s+to\s+have|no|not|never|without|excluding|except|unless)\b/iu;
+
 function isMeaningful(text: string): boolean {
   const words = text.toLowerCase().match(/[a-z0-9₹$£€]+/g) ?? [];
   return words.some((word) => !GENERIC_WORDS.has(word));
+}
+
+/**
+ * AI may add context such as a business name, but it may not settle a tracked
+ * decision or turn hedged/negative wording into a confirmed fact. Those
+ * suggestions stay Unclear so the user must review or ask about them.
+ */
+function cautiousSuggestion(item: Item): Item {
+  if (item.label !== 'confirmed') return item;
+  const quote = item.quote?.text ?? '';
+  if (
+    item.decisionKey === undefined &&
+    item.category !== 'conflict' &&
+    !TENTATIVE_WORDING.test(quote)
+  ) {
+    return item;
+  }
+
+  const decision = item.decisionKey
+    ? DECISION_BY_KEY[item.decisionKey]
+    : undefined;
+  return {
+    ...item,
+    label: 'unclear',
+    suggestedQuestion:
+      item.suggestedQuestion ??
+      decision?.question ??
+      'Could you confirm this detail?',
+  };
 }
 
 function trimRange(input: string, range: Range): Range | null {
@@ -173,11 +206,13 @@ export function mergeWithAi(
       if (seen.has(key)) continue;
       seen.add(key);
 
-      additions.push({
-        ...item,
-        id: quotes.length > 1 ? `${item.id}-${index}` : item.id,
-        quote,
-      });
+      additions.push(
+        cautiousSuggestion({
+          ...item,
+          id: quotes.length > 1 ? `${item.id}-${index}` : item.id,
+          quote,
+        }),
+      );
     }
   }
 

@@ -6,6 +6,7 @@ import {
   activeWorkspace,
   latestVersion,
   loadWorkspaceStore,
+  WORKSPACE_KEY,
 } from '../workspace/storage';
 
 const EXAMPLE = 'Build a modern website quickly';
@@ -433,6 +434,9 @@ describe('BriefReady app', () => {
     analyseExample();
 
     fireEvent.click(screen.getByText('Export'));
+    expect(
+      screen.getByRole('button', { name: 'Everything (.md)' }),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Brief (.md)' }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
@@ -747,6 +751,43 @@ describe('BriefReady app', () => {
     expect(screen.getByText(/Confirmed, \d+ Unclear/)).toBeInTheDocument();
   });
 
+  it('keeps edited outputs when re-analysing changed source text', async () => {
+    const { user } = setupUser();
+    render(<App />);
+    analyseExample();
+
+    await user.click(screen.getByRole('tab', { name: 'Brief' }));
+    fireEvent.change(screen.getByLabelText('Brief (editable Markdown)'), {
+      target: { value: '# My edited brief' },
+    });
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Client request' }), {
+      target: {
+        value: 'Build a modern website quickly. Budget is ₹50,000.',
+      },
+    });
+    await user.click(screen.getByRole('button', { name: 'Analyse again' }));
+
+    await user.click(screen.getByRole('tab', { name: 'Brief' }));
+    expect(screen.getByLabelText('Brief (editable Markdown)')).toHaveValue(
+      '# My edited brief',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Reset to generated' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows a damaged-store notice even before a workspace exists', () => {
+    window.localStorage.setItem(WORKSPACE_KEY, '{not json');
+
+    render(<App />);
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('damaged saved workspace was cleared');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('restores the brief and workspace history after a refresh', async () => {
     const first = render(<App />);
     fireEvent.change(screen.getByLabelText('Client request'), {
@@ -787,6 +828,26 @@ describe('BriefReady app', () => {
     expect(latest?.state.brief).toContain('Edited just before closing');
   });
 
+  it('keeps a pending draft when switching workspaces immediately', async () => {
+    const { user } = setupUser();
+    render(<App />);
+    analyseExample();
+
+    await user.click(screen.getByRole('tab', { name: 'Brief' }));
+    fireEvent.change(screen.getByLabelText('Brief (editable Markdown)'), {
+      target: { value: '# Edited just before switching' },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'History' }));
+    await user.click(screen.getByRole('button', { name: 'New workspace' }));
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    await user.click(screen.getByRole('tab', { name: 'Brief' }));
+
+    expect(screen.getByLabelText('Brief (editable Markdown)')).toHaveValue(
+      '# Edited just before switching',
+    );
+  });
+
   it('restores an earlier version from workspace history', async () => {
     const { user } = setupUser();
     render(<App />);
@@ -809,7 +870,7 @@ describe('BriefReady app', () => {
     expect(original).not.toBeNull();
     await user.click(
       within(original as HTMLElement).getByRole('button', {
-        name: 'Restore',
+        name: /^Restore /,
       }),
     );
 

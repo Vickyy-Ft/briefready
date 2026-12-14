@@ -1,4 +1,6 @@
-const MAX_LENGTH = 6_000;
+import { MAX_REPLY_LENGTH } from '../lib/limits';
+
+const MAX_LENGTH = MAX_REPLY_LENGTH;
 
 interface ClientReplyBoxProps {
   value: string;

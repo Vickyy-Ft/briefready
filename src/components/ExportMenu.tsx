@@ -9,7 +9,7 @@ interface ExportMenuProps {
 }
 
 const DOWNLOADS: Array<{
-  kind: 'brief' | 'checklist' | 'questions';
+  kind: 'brief' | 'checklist' | 'questions' | 'all';
   format: ExportFormat;
   label: string;
   extension: string;
@@ -40,6 +40,13 @@ const DOWNLOADS: Array<{
     label: 'Questions (.txt)',
     extension: 'txt',
   },
+  {
+    kind: 'all',
+    format: 'markdown',
+    label: 'Everything (.md)',
+    extension: 'md',
+  },
+  { kind: 'all', format: 'text', label: 'Everything (.txt)', extension: 'txt' },
 ];
 
 export function ExportMenu({ brief, checklist, questions }: ExportMenuProps) {
@@ -50,7 +57,7 @@ export function ExportMenu({ brief, checklist, questions }: ExportMenuProps) {
   }
 
   function download(
-    kind: 'brief' | 'checklist' | 'questions',
+    kind: 'brief' | 'checklist' | 'questions' | 'all',
     format: ExportFormat,
     extension: string,
   ): void {

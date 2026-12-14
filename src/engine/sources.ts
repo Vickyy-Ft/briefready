@@ -1,6 +1,7 @@
 import { analyze, compareItems } from './analyze';
 import { generateBrief } from './brief';
 import { buildChecklist } from './checklist';
+import { conflictFamily, itemFamily, titleFamily } from './conflictState';
 import { settlesDecision } from './decisions';
 import {
   findPolarityMentions,
@@ -190,12 +191,18 @@ function canonicalMoney(text: string): MoneyRange | null {
   if (amounts.length === 0) return null;
 
   // Shorthand such as "80-100k" applies the one stated scale to both sides.
+  // A large bare amount in "₹500 to ₹2k" keeps its own value instead of
+  // inheriting the k suffix and becoming 500,000.
   const scaled = amounts.filter((entry) => entry.scale.length > 0);
   const sharedScale = scaled.length === 1 ? (scaled[0]?.scale ?? '') : '';
+  const sharedScaleBase = scaleMultiplier(sharedScale);
 
   const values = amounts.map((entry) => {
-    const scale =
-      entry.scale || (sharedScale && entry.raw < 1_000 ? sharedScale : '');
+    const inherits =
+      sharedScale &&
+      entry.raw > 0 &&
+      entry.raw < Math.max(100, sharedScaleBase / 10);
+    const scale = entry.scale || (inherits ? sharedScale : '');
     return entry.raw * scaleMultiplier(scale);
   });
 
@@ -234,16 +241,48 @@ const MONTHS: Record<string, number> = {
 };
 
 interface DateValue {
-  month: number;
+  month: number | null;
   day: number | null;
   year: number | null;
+  /** A weekday or festival name when no calendar date can be resolved. */
+  label?: string;
+  /** The other reading of an ambiguous numeric date such as 04/05. */
+  alternate?: DateValue;
 }
+
+const WEEKDAYS = /\b(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b/iu;
+const FESTIVALS =
+  /\b(?:Diwali|Holi|Eid|Christmas|New\s+Year(?:'s|’s)?(?:\s+Day|\s+Eve)?|Dussehra|Navratri|Onam|Pongal|Baisakhi|Raksha\s+Bandhan)\b/iu;
 
 function normalizeYear(value: string | undefined): number | null {
   if (!value) return null;
   const year = Number(value);
   if (!Number.isFinite(year)) return null;
   return value.length === 2 ? 2_000 + year : year;
+}
+
+/**
+ * Read day/month order from the numbers themselves. 03/15 can only be
+ * month/day; 15/03 can only be day/month; 04/05 is ambiguous and keeps both
+ * readings so an equivalent written date does not raise a false conflict.
+ */
+function numericDate(
+  first: number,
+  second: number,
+  year: number | null,
+): DateValue {
+  if (first > 12) {
+    return { day: first, month: second - 1, year };
+  }
+  if (second > 12) {
+    return { day: second, month: first - 1, year };
+  }
+  return {
+    day: first,
+    month: second - 1,
+    year,
+    alternate: { day: second, month: first - 1, year },
+  };
 }
 
 function canonicalDate(text: string): DateValue | null {
@@ -258,19 +297,38 @@ function canonicalDate(text: string): DateValue | null {
 
   const numeric = text.match(/\b(\d{1,2})([/.])(\d{1,2})(?:[/.](\d{2,4}))?\b/);
   if (numeric) {
-    return {
-      day: Number(numeric[1]),
-      month: Number(numeric[3]) - 1,
-      year: normalizeYear(numeric[4]),
-    };
+    const first = Number(numeric[1]);
+    const second = Number(numeric[3]);
+    const year = normalizeYear(numeric[4]);
+    return numericDate(first, second, year);
   }
 
   const dashedYear = text.match(/\b(\d{1,2})-(\d{1,2})-(\d{2,4})\b/);
   if (dashedYear) {
+    return numericDate(
+      Number(dashedYear[1]),
+      Number(dashedYear[2]),
+      normalizeYear(dashedYear[3]),
+    );
+  }
+
+  const weekday = text.match(WEEKDAYS);
+  if (weekday) {
     return {
-      day: Number(dashedYear[1]),
-      month: Number(dashedYear[2]) - 1,
-      year: normalizeYear(dashedYear[3]),
+      month: null,
+      day: null,
+      year: null,
+      label: weekday[0].toLowerCase(),
+    };
+  }
+
+  const festival = text.match(FESTIVALS);
+  if (festival) {
+    return {
+      month: null,
+      day: null,
+      year: null,
+      label: festival[0].toLowerCase().replace(/\s+/gu, ' '),
     };
   }
 
@@ -310,15 +368,24 @@ function canonicalDate(text: string): DateValue | null {
   };
 }
 
-function datesConflict(left: DateValue, right: DateValue): boolean {
-  if (left.month !== right.month) return true;
+function sameDate(left: DateValue, right: DateValue): boolean {
+  if (left.label || right.label) {
+    return left.label !== undefined && left.label === right.label;
+  }
+  if (left.month !== right.month) return false;
   if (left.day !== null && right.day !== null && left.day !== right.day) {
-    return true;
+    return false;
   }
   if (left.year !== null && right.year !== null && left.year !== right.year) {
-    return true;
+    return false;
   }
-  return false;
+  return true;
+}
+
+function datesConflict(left: DateValue, right: DateValue): boolean {
+  const leftReadings = [left, ...(left.alternate ? [left.alternate] : [])];
+  const rightReadings = [right, ...(right.alternate ? [right.alternate] : [])];
+  return !leftReadings.some((a) => rightReadings.some((b) => sameDate(a, b)));
 }
 
 function numericValue(item: Item): ComparableValue | null {
@@ -358,6 +425,29 @@ interface ConflictPair {
   question: string;
 }
 
+function platformFamily(title: string): string {
+  const name = title.toLowerCase();
+  if (
+    /^(?:wordpress|shopify|wix|webflow|squarespace|woocommerce|magento)$/u.test(
+      name,
+    )
+  ) {
+    return 'cms';
+  }
+  if (
+    /^(?:react|react native|next\.js|vue|angular|flutter|typescript|javascript)$/u.test(
+      name,
+    )
+  ) {
+    return 'frontend';
+  }
+  if (/^(?:node\.js|node|python|php|laravel|django)$/u.test(name)) {
+    return 'backend';
+  }
+  if (/^(?:aws|vercel|firebase|supabase)$/u.test(name)) return 'hosting';
+  return 'other';
+}
+
 function pairFor(
   key: DecisionKey,
   left: Item,
@@ -378,6 +468,9 @@ function pairFor(
 
   if (key === 'platform_tech') {
     if (left.title.toLowerCase() === right.title.toLowerCase()) return null;
+    // React and Vercel, or WordPress and PHP, often form one stack. Only
+    // alternatives in the same layer contradict each other.
+    if (platformFamily(left.title) !== platformFamily(right.title)) return null;
     return {
       key,
       label,
@@ -723,6 +816,14 @@ function applyReplySupersession(items: Item[], sources: SourceInput[]): Item[] {
 
   const resolved = new Set<DecisionKey>();
   const answeredSubjects = new Set<string>();
+  const answeredFamilies = new Set<string>();
+
+  // Negated answers such as "No online payments" are exclusions without a
+  // decisionKey, so read the reply text itself to learn which subject it covers.
+  for (const mention of findPolarityMentions(replySource.text)) {
+    const family = titleFamily(mention.subject);
+    if (family) answeredFamilies.add(family);
+  }
 
   for (const item of items) {
     if (item.sourceId !== replySource.id || item.label !== 'confirmed') {
@@ -736,6 +837,9 @@ function applyReplySupersession(items: Item[], sources: SourceInput[]): Item[] {
         answeredSubjects.add(subjectKey(item));
       }
     }
+
+    const family = itemFamily(item);
+    if (family) answeredFamilies.add(family);
   }
 
   return items
@@ -750,11 +854,35 @@ function applyReplySupersession(items: Item[], sources: SourceInput[]): Item[] {
       // conflict record is attributed to the reply's own quote. A
       // contradiction inside the reply itself (no cross- prefix) stays.
       if (settledConflict) return false;
+
+      // A conflict about a feature family is answered when the reply names that
+      // family, either positively or by ruling it out. A cross-source conflict
+      // can be attributed to the reply's own quote; a contradiction inside the
+      // reply itself still stays.
+      if (item.category === 'conflict' && item.label === 'unclear') {
+        const family = conflictFamily(item);
+        if (
+          family &&
+          answeredFamilies.has(family) &&
+          (item.sourceId !== replySource.id || item.id.startsWith('cross-'))
+        ) {
+          return false;
+        }
+      }
+
       if (item.sourceId === replySource.id) return true;
 
       // Remove the one unresolved subject the reply answered. Other open
       // questions, even under the same decision, stay visible.
       if (item.label === 'unclear' && answeredSubjects.has(subjectKey(item))) {
+        return false;
+      }
+
+      if (
+        (item.label === 'confirmed' || item.label === 'unclear') &&
+        itemFamily(item) !== null &&
+        answeredFamilies.has(itemFamily(item) as string)
+      ) {
         return false;
       }
 

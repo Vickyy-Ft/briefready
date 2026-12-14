@@ -1,4 +1,4 @@
-import { conflictedDecisionKeys } from './conflictState';
+import { conflictedDecisionKeys, isItemConflicted } from './conflictState';
 import { DECISIONS } from './decisions';
 import type { ChecklistRow, Item } from './types';
 
@@ -13,7 +13,7 @@ export function buildChecklist(items: Item[]): ChecklistRow[] {
     (item) =>
       item.label === 'confirmed' &&
       item.quote !== null &&
-      !(item.decisionKey && conflicted.has(item.decisionKey)) &&
+      !isItemConflicted(item, items) &&
       (item.category === 'deliverable' ||
         item.category === 'feature' ||
         item.category === 'quantity'),

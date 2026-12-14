@@ -56,6 +56,42 @@ describe('fetchAiItems', () => {
     expect(items[0]?.quote).toEqual({ text: 'website', start: 8, end: 15 });
   });
 
+  it('maps repeated quotes in order and rejects partial words', async () => {
+    const input = 'Login page. Login page. Build an application.';
+    const fetchMock = mockFetch(
+      response({
+        items: [
+          {
+            label: 'confirmed',
+            category: 'feature',
+            quote: 'Login page',
+            reason: 'First mention.',
+          },
+          {
+            label: 'confirmed',
+            category: 'feature',
+            quote: 'Login page',
+            reason: 'Second mention.',
+          },
+          {
+            label: 'confirmed',
+            category: 'deliverable',
+            quote: 'app',
+            reason: 'Only appears inside "application".',
+          },
+        ],
+      }),
+    );
+
+    const items = await fetchAiItems(input, { fetchImpl: asFetch(fetchMock) });
+
+    expect(items.map((item) => item.quote?.start)).toEqual([0, 12]);
+    expect(items.map((item) => item.quote?.text)).toEqual([
+      'Login page',
+      'Login page',
+    ]);
+  });
+
   it('drops a quote that is not present exactly in the request', async () => {
     const fetchMock = mockFetch(
       response({
@@ -264,6 +300,66 @@ describe('mergeWithAi', () => {
       'SMS alerts',
       'email alerts',
     ]);
+  });
+
+  it('never lets AI settle a tracked decision on its own', () => {
+    const input = 'Build a website. Perhaps a loyalty programme.';
+    const rules = analyze(input);
+    const start = input.indexOf('a loyalty programme');
+    const aiItems = [
+      {
+        id: 'ai-0',
+        label: 'confirmed' as const,
+        category: 'feature' as const,
+        decisionKey: 'features' as const,
+        title: 'Feature',
+        quote: {
+          text: 'a loyalty programme',
+          start,
+          end: start + 'a loyalty programme'.length,
+        },
+        reason: 'The client mentions a loyalty programme.',
+        source: 'ai' as const,
+        origin: 'request' as const,
+        priority: 'high' as const,
+      },
+    ];
+
+    const merged = mergeWithAi(rules, aiItems, input);
+    const added = merged.items.find((item) => item.source === 'ai');
+
+    expect(added?.label).toBe('unclear');
+    expect(added?.suggestedQuestion).toBeTruthy();
+    const settledBrief = merged.brief.split('## Needs clarification')[0] ?? '';
+    expect(settledBrief).not.toMatch(/loyalty/i);
+  });
+
+  it('keeps hedged AI wording Unclear even without a decision', () => {
+    const input = 'Build a website. Perhaps a loyalty programme.';
+    const rules = analyze(input);
+    const start = input.indexOf('Perhaps a loyalty programme');
+    const aiItems = [
+      {
+        id: 'ai-0',
+        label: 'confirmed' as const,
+        category: 'deliverable' as const,
+        title: 'Deliverable',
+        quote: {
+          text: 'Perhaps a loyalty programme',
+          start,
+          end: start + 'Perhaps a loyalty programme'.length,
+        },
+        reason: 'The client may want this.',
+        source: 'ai' as const,
+        origin: 'request' as const,
+        priority: 'medium' as const,
+      },
+    ];
+
+    const merged = mergeWithAi(rules, aiItems, input);
+    const added = merged.items.find((item) => item.source === 'ai');
+
+    expect(added?.label).toBe('unclear');
   });
 
   it('drops a generic prefix left over after a rules overlap', () => {

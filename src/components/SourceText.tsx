@@ -16,6 +16,12 @@ interface QuoteSegment {
   title: string;
   related: boolean;
   anchor: boolean;
+  /**
+   * Every item that cites this exact range. A confirmed value and the conflict
+   * that repeats it share one visible mark, but each card still needs its own
+   * scroll anchor.
+   */
+  anchors: string[];
 }
 
 interface TextSegment {
@@ -59,6 +65,7 @@ function buildSegments(
       title: item.title,
       related: false,
       anchor: false,
+      anchors: [item.id],
     });
   }
 
@@ -74,6 +81,13 @@ function buildSegments(
     if (!isPrimary && relatedQuotes.length === 0) continue;
 
     for (const related of relatedQuotes) {
+      const exact = ranges.find(
+        (range) => range.start === related.start && range.end === related.end,
+      );
+      if (exact) {
+        if (!exact.anchors.includes(item.id)) exact.anchors.push(item.id);
+        continue;
+      }
       const overlaps = ranges.some(
         (range) => range.start < related.end && related.start < range.end,
       );
@@ -86,6 +100,7 @@ function buildSegments(
         title: item.title,
         related: true,
         anchor: false,
+        anchors: [item.id],
       });
     }
   }
@@ -126,8 +141,21 @@ function buildSegments(
     const anchor = !chosen.related && !anchored.has(chosen.itemId);
     if (anchor) anchored.add(chosen.itemId);
 
+    // A confirmed value and a conflict can cite the exact same range. They
+    // render as one visible mark, but both review cards need an anchor.
+    const anchors = [
+      ...new Set(
+        covering
+          .filter(
+            (range) => range.start === chosen.start && range.end === chosen.end,
+          )
+          .flatMap((range) => range.anchors),
+      ),
+    ];
+
     pieces.push({
       ...chosen,
+      anchors,
       anchor,
       kind: 'quote',
       text: input.slice(start, end),
@@ -155,6 +183,9 @@ function buildSegments(
       previous.text += piece.text;
       previous.end = piece.end;
       previous.anchor = previous.anchor || piece.anchor;
+      for (const id of piece.anchors) {
+        if (!previous.anchors.includes(id)) previous.anchors.push(id);
+      }
       continue;
     }
 
@@ -216,25 +247,37 @@ function SourceBlock({
             }
 
             const active = selectedId === segment.itemId;
+            const anchorId =
+              !segment.related && segment.anchor
+                ? `source-${segment.itemId}`
+                : undefined;
             return (
               <button
                 key={`quote-${segment.itemId}-${segment.start}-${segment.end}-${segment.related ? 'related' : 'primary'}`}
                 type="button"
-                id={
-                  !segment.related && segment.anchor
-                    ? `source-${segment.itemId}`
-                    : undefined
-                }
+                id={anchorId}
                 className="quote-mark"
                 data-label={segment.label}
                 data-active={active ? 'true' : 'false'}
                 data-related={segment.related ? 'true' : 'false'}
+                data-cited={segment.anchors.length > 1 ? 'true' : 'false'}
                 aria-label={`${LABEL_TEXT[segment.label]} quote${
                   segment.related ? ' (also cited)' : ''
                 } in ${source.label}: ${segment.text}. Show ${segment.title} in the review.`}
                 onClick={() => onSelect(segment.itemId)}
               >
                 {segment.text}
+                {segment.anchors
+                  .filter((id) => id !== segment.itemId)
+                  .map((id) => (
+                    <span
+                      key={id}
+                      id={`source-${id}`}
+                      className="source-anchor"
+                      aria-hidden="true"
+                      data-source-anchor="true"
+                    />
+                  ))}
               </button>
             );
           })}
@@ -298,9 +341,13 @@ export function SourceText({
       segment.label === 'unclear' &&
       !segment.related,
   );
-  const hasConflict = items.some((item) => item.category === 'conflict');
+  const hasConflictCitation = allSegments.some(
+    (segment) =>
+      segment.kind === 'quote' &&
+      (segment.related || segment.anchors.length > 1),
+  );
   const showLegend =
-    hasConfirmedHighlight || hasUnclearHighlight || hasConflict;
+    hasConfirmedHighlight || hasUnclearHighlight || hasConflictCitation;
   const isRequestAndReply =
     displaySources.length === 2 &&
     displaySources.some((source) => source.kind === 'reply');
@@ -380,7 +427,7 @@ export function SourceText({
                 Unclear
               </span>
             ) : null}
-            {hasConflict ? (
+            {hasConflictCitation ? (
               <span className="inline-flex items-center gap-1.5">
                 <span
                   aria-hidden="true"

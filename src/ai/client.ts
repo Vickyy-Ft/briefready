@@ -88,13 +88,51 @@ function toCategory(value: string): Category {
   return CATEGORY_MAP[value.trim().toLowerCase()] ?? 'constraint';
 }
 
-function toItem(input: string, ai: AiItem, index: number): Item | null {
-  const start = input.indexOf(ai.quote);
-  if (start === -1) return null;
+function isWordCharacter(value: string | undefined): boolean {
+  return value !== undefined && /[A-Za-z0-9]/u.test(value);
+}
 
-  const end = start + ai.quote.length;
-  if (input.slice(start, end) !== ai.quote) return null;
+/**
+ * Find the quote at or after the cursor. Word-like quotes must sit on word
+ * boundaries, so "app" does not match inside "application". Repeated quotes map
+ * to successive occurrences instead of all pointing at the first one.
+ */
+function locateQuote(
+  input: string,
+  quote: string,
+  cursor: number,
+): { start: number; end: number } | null {
+  const needsStartBoundary = isWordCharacter(quote[0]);
+  const needsEndBoundary = isWordCharacter(quote[quote.length - 1]);
+  let from = 0;
 
+  while (from <= input.length) {
+    const start = input.indexOf(quote, from);
+    if (start === -1) return null;
+    const end = start + quote.length;
+    const startsOnBoundary =
+      !needsStartBoundary || !isWordCharacter(input[start - 1]);
+    const endsOnBoundary = !needsEndBoundary || !isWordCharacter(input[end]);
+    if (start >= cursor && startsOnBoundary && endsOnBoundary) {
+      return { start, end };
+    }
+    from = start + 1;
+  }
+
+  return null;
+}
+
+function toItem(
+  input: string,
+  ai: AiItem,
+  index: number,
+  cursors: Map<string, number>,
+): Item | null {
+  const located = locateQuote(input, ai.quote, cursors.get(ai.quote) ?? 0);
+  if (!located) return null;
+  cursors.set(ai.quote, located.end);
+
+  const { start, end } = located;
   const category = toCategory(ai.category);
   const decisionKey = decisionKeyFor(category, ai.quote, ai.category);
   const decision = decisionKey ? DECISION_BY_KEY[decisionKey] : undefined;
@@ -160,8 +198,9 @@ export async function fetchAiItems(
 
     const parsed = await Promise.race([requestWork, timeout]);
 
+    const cursors = new Map<string, number>();
     return parsed.items
-      .map((item, index) => toItem(request, item, index))
+      .map((item, index) => toItem(request, item, index, cursors))
       .filter((item): item is Item => item !== null);
   } finally {
     if (timeoutId !== undefined) clearTimeout(timeoutId);

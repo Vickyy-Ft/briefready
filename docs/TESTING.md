@@ -19,19 +19,19 @@ The Vite dev server also serves the share API through middleware with an in-memo
 
 ## Current results
 
-Last verified: **13 December 2026**.
+Last verified: **14 December 2026**.
 
 | Check                   | Result                                                                                 |
 | ----------------------- | -------------------------------------------------------------------------------------- |
 | `npm run lint`          | Passed                                                                                 |
 | `npm run typecheck`     | Passed                                                                                 |
-| `npm test`              | **664 tests passed** across 30 files                                                   |
+| `npm test`              | **691 tests passed** across 30 files                                                   |
 | `npm run test:e2e`      | **7 tests passed** in Chromium                                                         |
-| `npm run test:coverage` | **97.13% statements, 86.33% branches, 99.06% functions, 97.13% lines** on `src/engine` |
+| `npm run test:coverage` | **96.39% statements, 87.07% branches, 97.58% functions, 96.39% lines** on `src/engine` |
 | `npm run build`         | Passed                                                                                 |
 | Production journey      | Create link, portal answer, refresh, apply, revoke and terminal state passed           |
 
-These numbers come from the commands above; they are not estimates. Coverage is configured for `src/engine/**/*.ts` and `src/engine/fixtures/**/*.ts`. Type-only files such as `types.ts` report 0% because they have no executable statements.
+These numbers come from the commands above; they are not estimates. Coverage is configured for `src/engine/**/*.ts` and `src/engine/fixtures/**/*.ts`. Type-only files such as `types.ts` report 0% because they have no executable statements. The three wall-clock performance assertions are excluded from `npm run test:coverage` because V8 instrumentation makes their 50 ms budgets meaningless; `npm test` runs them.
 
 ## Test layout
 
@@ -182,7 +182,7 @@ The axe scan is an automated check, not a substitute for manual testing. Screen-
 
 ## Manual review checklist
 
-Round 3 spot checks, 11–13 December 2026:
+Round 3 spot checks, 11–14 December 2026:
 
 - [x] Empty state, vague example and detailed example in light and dark themes.
 - [x] Multi-source intake with conflicting email/call evidence; both sides visible in the card and source panel.

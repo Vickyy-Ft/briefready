@@ -170,15 +170,15 @@ submission/           Round 3 form answers, project PDF and generators
 
 ## Testing and status
 
-Final verification on **13 December 2026**:
+Final verification on **14 December 2026**:
 
 | Check                   | Result                                                                                    |
 | ----------------------- | ----------------------------------------------------------------------------------------- |
 | `npm run lint`          | Passed                                                                                    |
 | `npm run typecheck`     | Passed                                                                                    |
-| `npm test`              | **664 tests passed** across 30 files                                                      |
+| `npm test`              | **691 tests passed** across 30 files                                                      |
 | `npm run test:e2e`      | **7 Playwright journeys passed** in Chromium                                              |
-| `npm run test:coverage` | **97.13% statements / 86.33% branches / 99.06% functions / 97.13% lines** on `src/engine` |
+| `npm run test:coverage` | **96.39% statements / 87.07% branches / 97.58% functions / 96.39% lines** on `src/engine` |
 | `npm run build`         | Passed; production bundle built into `dist/`                                              |
 | Production journey      | Create link, portal answer, refresh, apply, revoke and terminal state passed              |
 
@@ -189,7 +189,7 @@ The E2E suite covers the full paste-to-copy flow, examples and decision coverage
 - English is the only supported language. The extractor is heuristic, so phrasing outside its dictionaries may be missed or labelled incorrectly.
 - Workspace history is browser-local. Clearing site data or using another browser loses it; there is no account sync.
 - Client links depend on Vercel Blob (or the optional KVdb fallback). If the store is unavailable or no store is connected, link creation fails with a visible error while the local brief keeps working.
-- The share rate limit is best-effort per serverless instance. At most 12 questions, 600 characters per answer and 15,000 bytes per record are accepted.
+- The share rate limit is best-effort per serverless instance. At most 12 questions, 600 characters per answer and 64,000 bytes per record are accepted.
 - Client answers are untrusted text and still pass through the exact-quote rules engine. They can remain Unclear or Missing; BriefReady does not force them into the brief.
 - A second reply replaces the current reply box rather than accumulating a conversation log.
 - AI assist requires deployment configuration and may be unavailable. It is not part of the offline guarantee.

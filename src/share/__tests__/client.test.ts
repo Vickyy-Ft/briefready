@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { analyze, analyzeWithReply } from '../../engine';
+import { MAX_REPLY_LENGTH } from '../../lib/limits';
 import {
   clearManagedLinks,
   createClientLink,
@@ -248,6 +249,22 @@ describe('portal helpers', () => {
     expect(after.items.filter((item) => item.label === 'confirmed')).toEqual(
       before.items.filter((item) => item.label === 'confirmed'),
     );
+  });
+
+  it('keeps a maximum client link reply under the import limit', () => {
+    const reply = responseAsClientReply({
+      ...SHARE,
+      response: {
+        clientName: '😀'.repeat(40),
+        submittedAt: '2026-01-02T10:00:00.000Z',
+        answers: Array.from({ length: 12 }, (_, index) => ({
+          questionId: `q${index}`,
+          answer: '😀'.repeat(300),
+        })),
+      },
+    });
+
+    expect(reply.length).toBeLessThanOrEqual(MAX_REPLY_LENGTH);
   });
 
   it('formats a missing response as no answers', () => {

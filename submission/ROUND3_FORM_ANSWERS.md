@@ -1,6 +1,6 @@
 # BriefReady — Round 3 Submission Pack
 
-Prepared for **Team F12** · CodeAstra India 2026 · 13 December 2026.
+Prepared for **Team F12** · CodeAstra India 2026 · 14 December 2026.
 
 Only the team leader, **Vignesh K**, submits. The public product and repository links are final. The Google Drive link must be replaced with the uploaded `BriefReady-Round3-Project.pdf` before the form is submitted.
 
@@ -92,13 +92,13 @@ The deployed product now covers the complete pre-quote journey.
 ```text
 React 18, TypeScript (strict), Vite 5 and Tailwind CSS for the interface. The core is a pure, synchronous TypeScript rules engine with no React, storage or network imports. It contains deterministic extractors, a 30+ term vague-word dictionary, ten tracked decisions, within-source and cross-source conflict detection, decision resolution and exact quote offsets across independent source spaces.
 
-The hard invariants are enforced in code and tests: every Confirmed or Unclear quote is re-verified against its own source with source.text.slice(start, end) === quote.text; Missing items have no quote; brief and checklist fields use Confirmed evidence only; unresolved fields read exactly "To be confirmed"; conflicts retain both sides; AI cannot remove, relabel or overwrite a rules item. `finalizeAnalysis` is the single derivation point for questions, brief, checklist and counts, so AI merges, multi-source merges and reply updates cannot drift from the rules pipeline.
+The hard invariants are enforced in code and tests: every Confirmed or Unclear quote is re-verified against its own source with source.text.slice(start, end) === quote.text; Missing items have no quote; brief and checklist fields use Confirmed evidence only; unresolved fields read exactly "To be confirmed"; conflicts retain both sides; AI cannot remove, relabel or overwrite a rules item, settle a tracked decision, create a trusted conflict or turn hedged/negative wording into a Confirmed fact. `finalizeAnalysis` is the single derivation point for questions, brief, checklist and counts, so AI merges, multi-source merges and reply updates cannot drift from the rules pipeline.
 
 Workspace history is browser-local (`localStorage`): five workspaces, 30 versions each, coalesced identical states, bounded retries and explicit erase. The share service is same-origin Vercel serverless code. It validates with Zod, enforces same-origin POSTs, bounds every payload, hashes the management key, rate-limits per IP and writes one private JSON record per link to a connected Vercel Blob store with a 1–7 day TTL. Application-level expiry is checked on every read, so revoked and expired links stop immediately even if Blob deletion is delayed. Only questions, answers and link metadata enter that store; the brief and source text never do. Vercel maps the nested routes through explicit `api/share/[token]/*` files, and the deployment fails closed when no share store is configured.
 
-Optional AI runs through a same-origin Vercel function using an Anthropic or OpenAI-compatible adapter. The public deployment uses Groq. The API validates JSON with Zod, applies a 20-second provider timeout and a best-effort IP limit, and the browser drops unlocatable quotes and keeps only the part of an AI quote not already covered by rules evidence. The model ID and key are environment variables, never hardcoded.
+Optional AI runs through a same-origin Vercel function using an Anthropic or OpenAI-compatible adapter. The public deployment uses Groq. The API validates JSON with Zod, applies a 20-second provider timeout and a best-effort IP limit, and the browser maps quotes with word-boundary-aware, successive occurrences, drops unlocatable quotes, keeps only the part of an AI quote not already covered by rules evidence and demotes AI-only decisions, conflicts and hedged/negative wording to Unclear. The model ID and key are environment variables, never hardcoded.
 
-Testing uses Vitest, React Testing Library, Playwright, axe-core and V8 coverage. The final run has 664 unit/component/API tests across 30 files, 7 Playwright journeys, 97.13% statement / 86.33% branch / 99.06% function / 97.13% line coverage on the rules engine, and passing ESLint, strict typecheck and production build. The repository is MIT-licensed and deployed on Vercel with strict security headers.
+Testing uses Vitest, React Testing Library, Playwright, axe-core and V8 coverage. The final run has 691 unit/component/API tests across 30 files, 7 Playwright journeys, 96.39% statement / 87.07% branch / 97.58% function / 96.39% line coverage on the rules engine, and passing ESLint, strict typecheck and production build. The repository is MIT-licensed and deployed on Vercel with strict security headers.
 ```
 
 ### Changes since Round 2
@@ -111,7 +111,7 @@ Round 2 delivered a single-source review with exact quotes, decision coverage, e
 3. Multi-source intake and cross-source conflict detection (new): up to five labelled sources with independent offset spaces; contradictions remain Unclear with both sides visible.
 4. Sentinel UI redesign (new): the product was re-skinned in the supplied palette with warm paper, ink, yellow highlights, red unresolved marks and green confirmed states, in both light and dark themes, using self-hosted typography.
 5. Share infrastructure hardening: the production store is now a private Vercel Blob store with an application-level expiry check, explicit nested routes and a fail-closed configuration instead of a silent in-memory fallback.
-6. Reliability and testing: 664 tests across 30 files, 7 Playwright journeys, production share API smoke coverage, and explicit empty/error/in-flight states for repeated actions.
+6. Reliability and testing: 691 tests across 30 files, 7 Playwright journeys, production share API smoke coverage, and explicit empty/error/in-flight states for repeated actions.
 
 Round 2's core hard rules are unchanged: exact quotes, Confirmed-only brief and checklist, unresolved fields exactly "To be confirmed", no invented facts and rules-first AI.
 ```
@@ -129,9 +129,9 @@ Round 2's core hard rules are unchanged: exact quotes, Confirmed-only brief and 
 ### Evidence and testing
 
 ```text
-- 664 Vitest unit, component and API tests pass across 30 files.
+- 691 Vitest unit, component and API tests pass across 30 files.
 - 7 Playwright Chromium journeys pass: full paste-to-copy flow; examples and decision coverage; cross-source contradiction evidence; workspace persistence and erase; complete client-link/portal/import/revoke journey; keyboard-only navigation; axe WCAG 2.2 A/AA scan.
-- Engine coverage: 97.13% statements, 86.33% branches, 99.06% functions, 97.13% lines.
+- Engine coverage: 96.39% statements, 87.07% branches, 97.58% functions, 96.39% lines.
 - Lint, strict typecheck and production build pass on the final code.
 - Production share API smoke check against the deployed private Blob store: create 201, public read 200, answer submission 200, managed read 200, revoke 200, subsequent public read 410 with the terminal state. Only the selected questions and answers were stored.
 - Production browser journey passed in a clean context: create a link, verify the portal contains only questions, submit an answer, refresh the manager, apply to the brief, revoke the link and confirm the withdrawn state. No console or page errors.

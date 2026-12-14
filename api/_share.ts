@@ -68,6 +68,9 @@ export interface ShareStore {
 }
 
 const SHARE_PREFIX = 'briefready:share:';
+// A revocation tombstone survives a slower submit that still holds the old
+// active record. Without it, that submit could resurrect a withdrawn link.
+const REVOKE_PREFIX = 'briefready:revoked:';
 const MAX_TTL_SECONDS = 7 * 24 * 60 * 60;
 const DEFAULT_RATE_WINDOW_MS = 60_000;
 const DEFAULT_RATE_LIMIT = 30;
@@ -80,12 +83,26 @@ const questionSchema = z.object({
   priority: z.enum(PRIORITIES),
 });
 
-const createSchema = z.object({
-  projectTitle: z.string().trim().min(1).max(120),
-  message: z.string().trim().max(400).default(''),
-  expiresInDays: z.union([z.literal(1), z.literal(3), z.literal(7)]),
-  questions: z.array(questionSchema).min(1).max(12),
-});
+const createSchema = z
+  .object({
+    projectTitle: z.string().trim().min(1).max(120),
+    message: z.string().trim().max(400).default(''),
+    expiresInDays: z.union([z.literal(1), z.literal(3), z.literal(7)]),
+    questions: z.array(questionSchema).min(1).max(12),
+  })
+  .superRefine((value, context) => {
+    const seen = new Set<string>();
+    for (const [index, question] of value.questions.entries()) {
+      if (seen.has(question.id)) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['questions', index, 'id'],
+          message: 'Question ids must be unique.',
+        });
+      }
+      seen.add(question.id);
+    }
+  });
 
 const replySchema = z.object({
   clientName: z.string().trim().max(80).default(''),
@@ -100,7 +117,10 @@ const replySchema = z.object({
     .max(12),
 });
 
-const MAX_RECORD_BYTES = 15_000;
+// Every schema-valid submission must fit, including 12 answers of 600
+// characters and 12 questions of 300 characters in three-byte scripts such as
+// Devanagari. That worst case is about 36,000 bytes; this leaves headroom.
+const MAX_RECORD_BYTES = 64_000;
 
 function recordBytes(value: unknown): number {
   return new TextEncoder().encode(JSON.stringify(value)).length;
@@ -417,6 +437,12 @@ async function readRecord(
   if (!raw) return null;
   const record = jsonParse<ShareRecord>(raw);
   if (!record || record.schema !== 1) return null;
+
+  const revoked = await store.get(`${REVOKE_PREFIX}${shareToken}`);
+  if (revoked !== null) {
+    record.revoked = true;
+    record.response = null;
+  }
   return record;
 }
 
@@ -506,12 +532,23 @@ export async function submitShareResponse(
     ]);
   }
 
-  record.response = {
+  const response = {
     clientName: parsed.clientName,
     answers,
     submittedAt: new Date().toISOString(),
   };
-  if (recordBytes(record) > MAX_RECORD_BYTES) {
+  const key = `${SHARE_PREFIX}${shareToken}`;
+
+  // A revoke may have landed while the answers were validated. Re-read before
+  // writing, then read again after writing because another request can still
+  // interleave. The tombstone makes a late revoke win even if this write
+  // replaced its record.
+  const latest = await readRecord(store, shareToken);
+  if (!latest) return null;
+  if (statusOf(latest) !== 'active') return publicRecord(latest);
+
+  latest.response = response;
+  if (recordBytes(latest) > MAX_RECORD_BYTES) {
     throw new z.ZodError([
       {
         code: z.ZodIssueCode.custom,
@@ -521,12 +558,17 @@ export async function submitShareResponse(
       },
     ]);
   }
-  await store.set(
-    `${SHARE_PREFIX}${shareToken}`,
-    JSON.stringify(record),
-    ttlFor(record.expiresAt),
-  );
-  return publicRecord(record);
+  await store.set(key, JSON.stringify(latest), ttlFor(latest.expiresAt));
+
+  const after = await readRecord(store, shareToken);
+  if (!after) return null;
+  if (statusOf(after) !== 'active') {
+    after.revoked = true;
+    after.response = null;
+    await store.set(key, JSON.stringify(after), ttlFor(after.expiresAt));
+    return publicRecord(after);
+  }
+  return publicRecord(after);
 }
 
 export async function getManagedShare(
@@ -553,13 +595,14 @@ export async function revokeShare(
   if (!record) return null;
   if (!hashesMatch(record.manageHash, hash(manage))) return null;
 
+  const ttl = ttlFor(record.expiresAt);
+  // Write the tombstone first: if the record write fails or races with a
+  // submit, every later read still sees the link as revoked.
+  await store.set(`${REVOKE_PREFIX}${shareToken}`, '1', ttl);
+
   record.revoked = true;
   record.response = null;
-  await store.set(
-    `${SHARE_PREFIX}${shareToken}`,
-    JSON.stringify(record),
-    ttlFor(record.expiresAt),
-  );
+  await store.set(`${SHARE_PREFIX}${shareToken}`, JSON.stringify(record), ttl);
   return publicRecord(record);
 }
 
@@ -588,7 +631,8 @@ export async function handleShareApi(
   request: ShareApiRequest,
   store?: ShareStore,
 ): Promise<ShareApiResult> {
-  const pathname = request.path.split('?')[0] ?? '';
+  const pathname =
+    (request.path.split('?')[0] ?? '').replace(/\/+$/u, '') || '/';
   const method = request.method.toUpperCase();
 
   if (method !== 'GET' && method !== 'POST') {
@@ -602,7 +646,8 @@ export async function handleShareApi(
   }
 
   const ip = request.ip || 'unknown';
-  if (method === 'POST' && isRateLimited(ip)) {
+  const manageRead = method === 'GET' && pathname.endsWith('/manage');
+  if ((method === 'POST' || manageRead) && isRateLimited(ip)) {
     return error(429, 'Too many requests. Wait a minute and try again.');
   }
 

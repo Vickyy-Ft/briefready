@@ -234,6 +234,62 @@ describe('SourceText', () => {
     expect(onSelect).toHaveBeenCalledWith(conflict.id);
   });
 
+  it('keeps a scroll anchor for a conflict that repeats a confirmed range', () => {
+    const text = 'Budget is ₹1,20,000 for the site.';
+    const start = text.indexOf('₹1,20,000');
+    const quote = {
+      text: '₹1,20,000',
+      start,
+      end: start + '₹1,20,000'.length,
+    };
+    const source = {
+      id: 'call',
+      label: 'Discovery call',
+      kind: 'call' as const,
+      text,
+    };
+    const confirmed: Item = {
+      id: 'confirmed-budget',
+      label: 'confirmed',
+      category: 'budget',
+      decisionKey: 'budget',
+      title: 'Budget',
+      quote,
+      sourceId: 'call',
+      sourceLabel: 'Discovery call',
+      reason: 'The request gives a budget figure.',
+      source: 'rules',
+      origin: 'request',
+    };
+    const conflict: Item = {
+      id: 'cross-conflict-budget',
+      label: 'unclear',
+      category: 'conflict',
+      decisionKey: 'budget',
+      title: 'Budget conflict',
+      quote,
+      sourceId: 'call',
+      sourceLabel: 'Discovery call',
+      reason: 'The two sources disagree.',
+      source: 'rules',
+      origin: 'request',
+    };
+
+    render(
+      <SourceText
+        sources={[source]}
+        items={[confirmed, conflict]}
+        selectedId={null}
+        onSelect={() => undefined}
+      />,
+    );
+
+    expect(document.getElementById('source-confirmed-budget')).not.toBeNull();
+    expect(
+      document.getElementById('source-cross-conflict-budget'),
+    ).not.toBeNull();
+  });
+
   it('uses the request-and-reply heading for a reply source pair', () => {
     const requestText = 'Build a website.';
     const replyText = 'Budget is ₹40,000.';

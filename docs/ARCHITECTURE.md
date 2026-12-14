@@ -207,17 +207,17 @@ Validation is Zod-based:
 - 1–12 questions, each ≤ 300 characters;
 - 1–12 answers, each ≤ 600 characters;
 - client name ≤ 80 characters;
-- serialised record ≤ 15,000 bytes.
+- serialised record ≤ 64,000 bytes.
 
 The public response exposes project title, message, timestamps, status, questions, answers and answer count only. It never exposes the hash, source text or internal brief. Expired and revoked links return `status` with no questions; the portal renders a terminal state.
 
-POST requests must be same-origin. A best-effort in-process limit allows 30 requests per minute per IP. Responses are `no-store` with `X-Content-Type-Options: nosniff`.
+POST requests must be same-origin. A best-effort in-process limit allows 30 requests per minute per IP for POST requests and management-key reads. Trailing slashes are accepted on every share route. Responses are `no-store` with `X-Content-Type-Options: nosniff`.
 
 ### Storage
 
 `BlobStore` writes one private JSON record per link to `shares/<token>.json` in the connected Vercel Blob store. The public deployment connects a private store, so Vercel injects `BLOB_STORE_ID` and the SDK authenticates with the deployment's OIDC token; `BLOB_READ_WRITE_TOKEN` is supported as a static alternative. Reads use `access: 'private'` and bypass the CDN cache. Writes set `access: 'private'`, `allowOverwrite: true` and a `ttlDays` between 1 and 7, so Blob deletes the record automatically. Every Blob call aborts after 8 seconds.
 
-Expiry is enforced twice: the record's `expiresAt` is checked on every read, so an expired or revoked link stops working immediately, and the Blob TTL removes the stored bytes. Revoking a link also clears its response immediately. Records are capped at 15,000 bytes.
+Expiry is enforced twice: the record's `expiresAt` is checked on every read, so an expired or revoked link stops working immediately, and the Blob TTL removes the stored bytes. Revoking a link also clears its response immediately and writes a revocation tombstone, so a slower submit cannot resurrect the link. Records are capped at 64,000 bytes, enough for every schema-valid submission in a multi-byte script.
 
 KVdb remains an optional self-hosted fallback through `KvdbStore` and `SHARE_KV_BUCKET`/`SHARE_KV_SECRET`. Local development uses an in-memory store and never writes to the production store. On Vercel, a missing store fails closed with a visible error rather than silently using memory.
 
@@ -235,11 +235,12 @@ KVdb remains an optional self-hosted fallback through `KvdbStore` and `SHARE_KV_
 
 - posts JSON `{ request }` to `/api/analyze` with a 20-second client timeout;
 - parses the response with Zod (`src/ai/schema.ts`);
-- finds every returned quote with exact `indexOf` on that source;
+- finds every returned quote with an exact, word-boundary-aware search, mapping repeated quotes to successive occurrences;
 - drops any quote that cannot be located;
-- tags survivors `source: 'ai'` and gives them a category, decision key and suggested question where possible.
+- tags survivors `source: 'ai'` and gives them a category, decision key and suggested question where possible;
+- downgrades an AI-only tracked decision, conflict or hedged/negative quote to Unclear instead of letting the model settle it.
 
-No AI item is trusted because the model says so; the same `verifyItems` gate runs after merge.
+No AI item is trusted because the model says so; the same `verifyItems` gate runs after merge, and only the rules engine can settle a tracked decision from its own evidence.
 
 ### Serverless function
 

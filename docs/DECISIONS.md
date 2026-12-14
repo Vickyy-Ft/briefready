@@ -46,11 +46,11 @@ This file records ambiguous product and engineering choices, including trade-off
 
 ## 6. AI categories are mapped, not trusted
 
-**Decision:** The server validates shape only. The client maps provider category strings to the app's category enum, infers a decision key where possible, and supplies a conservative title and question. Unknown categories become `constraint`.
+**Decision:** The server validates shape only. The client maps provider category strings to the app's category enum, infers a decision key where possible, and supplies a conservative title and question. Unknown categories become `constraint`. A surviving AI item is downgraded to Unclear when it would settle a tracked decision on its own, is a conflict, or quotes hedged or negative wording.
 
-**Why:** Provider output is untrusted and may use categories that do not exist in the domain model. A known category keeps items renderable.
+**Why:** Provider output is untrusted and may use categories that do not exist in the domain model. A known category keeps items renderable, and the rules engine remains the only source of settled decisions.
 
-**Trade-off:** A vague AI category may become a generic constraint. It remains an AI-suggested item and can be reviewed or ignored.
+**Trade-off:** A vague AI category may become a generic constraint, and an AI-only feature, deadline or budget becomes a question instead of a confirmed fact. It remains an AI-suggested item that can be reviewed or ignored.
 
 ## 7. Client reply: combined input, stale item removal, one reply at a time
 
@@ -62,7 +62,7 @@ This file records ambiguous product and engineering choices, including trade-off
 
 ## 8. Manual edits survive regeneration; Reset to generated is explicit
 
-**Decision:** Brief, checklist and question edits and checklist tick states are kept when source quotes are toggled, AI assist completes or a client reply updates the review. The UI marks the output as edited and offers Reset to generated. A fresh Analyse or loading another example starts clean.
+**Decision:** Brief, checklist and question edits and checklist tick states are kept when source quotes are toggled, AI assist completes, a client reply updates the review or changed source text is analysed again. The UI marks the output as edited and offers Reset to generated. Loading another example starts clean.
 
 **Why:** Silently replacing typed work is a data-loss bug, especially after a client reply. The generated output is still recoverable in one action, so the user chooses when to accept the new analysis.
 
@@ -94,7 +94,7 @@ This file records ambiguous product and engineering choices, including trade-off
 
 ## 12. Same-origin and rate limiting are best-effort
 
-**Decision:** The AI endpoint checks `Origin` against `Host`, accepts POST + JSON only, caps at 6,000 characters, uses an in-memory 10-per-minute IP window and a 20-second provider timeout. The share API also requires same-origin POSTs, bounds every field, caps records at 15,000 bytes and applies a 30-per-minute IP window.
+**Decision:** The AI endpoint checks `Origin` against `Host`, accepts POST + JSON only, caps at 6,000 characters, uses an in-memory 10-per-minute IP window and a 20-second provider timeout. The share API also requires same-origin POSTs, bounds every field, caps records at 64,000 bytes, applies a 30-per-minute IP window to POSTs and management-key reads, and accepts trailing slashes.
 
 **Why:** These are proportionate protections for a small tool. The durable share records live in Vercel Blob (or the optional KVdb fallback), but the rate-limit counter does not.
 
@@ -200,7 +200,7 @@ These nine corrections came from the final product review. They are targeted cha
 
 **Why:** The portal needs durable, expiring records without adding accounts or a database to the core product. Blob is already part of the Vercel deployment, keeps records private, supports automatic TTL deletion and needs no additional service account. KVdb required separate account verification and a bucket secret.
 
-**Trade-off:** Client links depend on the configured store, and Blob TTL is measured in whole days, so the application-level expiry check is still required for immediate enforcement. Records are capped at 15,000 bytes. If the store is unavailable, link actions show an error while the local brief keeps working.
+**Trade-off:** Client links depend on the configured store, and Blob TTL is measured in whole days, so the application-level expiry check is still required for immediate enforcement. Records are capped at 64,000 bytes. Revocation writes a tombstone before the record so a racing submit cannot restore a withdrawn link. If the store is unavailable, link actions show an error while the local brief keeps working.
 
 ## 25. Imported answers are untrusted reply text
 
@@ -209,3 +209,18 @@ These nine corrections came from the final product review. They are targeted cha
 **Why:** Answers are client text, not verified facts. Importing them through the normal reply path keeps one extraction and verification pipeline, including exact quotes and Unclear/Missing behaviour.
 
 **Trade-off:** Applying answers can still leave fields Unclear or Missing. That is deliberate: the product never upgrades an answer to Confirmed without an exact, usable quote.
+
+## 26. Round 3 trust-review corrections
+
+These corrections came from the second reliability review. Each has a regression test.
+
+1. **Conflicts hide only what they contest.** Scalars such as budget and deadline remain decision-wide, but additive feature and design conflicts are scoped to the disputed subject. A reply that answers that subject removes the old conflict and supersedes the older request-side items for it, without clearing unrelated siblings.
+2. **Negation and hedging follow the grammar.** Comma and `or` lists carry a leading negation or hedge, a trailing negation carries back across the list, and a positive continuation such as `instead`, `via` or `works fine` starts a new clause. `No login, payments via guest checkout` excludes login but not payments.
+3. **Dates and budgets are stricter.** US and UK numeric dates are read from the numbers themselves, ambiguous `04/05` keeps both readings, weekday and festival deadlines are compared by label, and budget/staff/score ranges are not deadlines. A project budget needs budget context and rejects per-unit prices; a shared `k` scale is not inherited by a large leading amount.
+4. **Only same-layer platforms conflict.** WordPress versus Shopify is a conflict; React versus Vercel is a normal stack.
+5. **Portal replies fit the pipeline.** A full 12-answer portal submission is importable (8,000-character reply limit), the share record cap is 64,000 bytes so every schema-valid submission fits in a multi-byte script, and duplicate question ids are rejected.
+6. **A revoke cannot be undone by a racing submit.** Revocation writes a tombstone before the record, every read honours it, and submit re-reads before and after writing. Trailing slashes are accepted, and management-key reads share the 30-per-minute limit.
+7. **The source panel keeps every anchor.** A conflict that repeats a confirmed range shares one visible mark but still has its own scroll anchor, and the legend only shows an `Also cited` entry when one exists.
+8. **Edited work survives re-analysis.** Analysing changed source text keeps edited outputs and marks them for reset instead of silently replacing them. A debounced draft is tied to the workspace that scheduled it and is flushed before restoring, switching or creating a workspace, and a maximum portal reply fits the reply box.
+9. **Workspace and export gaps are closed.** Failed saves and damaged-store notices appear outside the hidden history drawer, version restore buttons and diff lines have screen-reader labels, and the existing combined export is exposed as Everything (.md/.txt).
+10. **AI cannot settle decisions or mis-place quotes.** Offsets use word-boundary-aware matching with successive occurrences for repeated quotes, the provider output budget is 4,000 tokens, and AI-only decisions, conflicts and hedged/negative quotes are Unclear.

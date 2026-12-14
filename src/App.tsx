@@ -30,7 +30,7 @@ import { SummaryBar, type ReviewFilter } from './components/SummaryBar';
 import { Tabs, type TabKey } from './components/Tabs';
 import { WorkspaceBar } from './components/WorkspaceBar';
 import type { ExampleRequest } from './components/examples';
-import { MAX_REQUEST_LENGTH } from './lib/limits';
+import { MAX_REPLY_LENGTH } from './lib/limits';
 import {
   clearManagedLinks,
   forgetLinksForWorkspace,
@@ -419,15 +419,29 @@ export default function App() {
 
     const result = analyzeSources(normalized, { showSourceQuotes });
     const generated = generateBrief(result.items, { showSourceQuotes });
+    const keptEdits =
+      briefEditedRef.current ||
+      checklistEditedRef.current ||
+      questionsEditedRef.current;
+    const nextBrief = briefEditedRef.current ? brief : generated;
+    const nextChecklist = checklistEditedRef.current
+      ? checklist
+      : result.checklist;
+    const nextQuestions = questionsEditedRef.current
+      ? questions
+      : result.questions;
+
     setSources(normalized);
     setSourcesDirty(false);
     setAnalysis(result);
-    setBrief(generated);
-    setChecklist(result.checklist);
-    setQuestions(result.questions);
-    markBriefEdited(false);
-    markChecklistEdited(false);
-    markQuestionsEdited(false);
+    setBrief(nextBrief);
+    setChecklist(nextChecklist);
+    setQuestions(nextQuestions);
+    if (!keptEdits) {
+      markBriefEdited(false);
+      markChecklistEdited(false);
+      markQuestionsEdited(false);
+    }
     setFilter('all');
     setSelectedId(null);
     setActiveTab('review');
@@ -461,9 +475,9 @@ export default function App() {
       {
         sources: normalized,
         analysis: result,
-        brief: generated,
-        checklist: result.checklist,
-        questions: result.questions,
+        brief: nextBrief,
+        checklist: nextChecklist,
+        questions: nextQuestions,
         showSourceQuotes,
         reply: '',
       },
@@ -615,8 +629,8 @@ export default function App() {
       return 'Paste the client reply before updating.';
     }
 
-    if (replyText.length > MAX_REQUEST_LENGTH) {
-      const message = `The reply is too long. Keep it to ${MAX_REQUEST_LENGTH.toLocaleString(
+    if (replyText.length > MAX_REPLY_LENGTH) {
+      const message = `The reply is too long. Keep it to ${MAX_REPLY_LENGTH.toLocaleString(
         'en-GB',
       )} characters or fewer.`;
       setReplyError(message);
@@ -625,19 +639,22 @@ export default function App() {
 
     let updated: Analysis;
     let nextSources = sources;
+    const filledSources = sources.filter(
+      (source) => source.text.trim().length > 0,
+    );
 
-    if (sources.length === 1) {
+    if (filledSources.length === 1) {
       updated = analyzeWithReply(
-        sources[0]?.text ?? analysis.input,
+        filledSources[0]?.text ?? analysis.input,
         replyText,
         { showSourceQuotes },
       );
     } else {
-      const withoutReply = sources.filter(
+      const withoutReply = filledSources.filter(
         (source) => source.id !== 'client-reply',
       );
-      const alreadyHasReply = withoutReply.length !== sources.length;
-      if (!alreadyHasReply && sources.length >= MAX_SOURCES) {
+      const alreadyHasReply = withoutReply.length !== filledSources.length;
+      if (!alreadyHasReply && withoutReply.length >= MAX_SOURCES) {
         const message =
           'You already have 5 sources. Remove one before adding a client reply.';
         setReplyError(message);
@@ -715,10 +732,24 @@ export default function App() {
     );
   }
 
+  function saveCurrentDraft(): void {
+    const live = latestRef.current;
+    if (
+      !live.analysis &&
+      live.sources.every((source) => source.text.trim().length === 0)
+    ) {
+      return;
+    }
+    // Flush a draft that is still inside the debounce window before replacing
+    // the workspace, so switching or creating one cannot lose it.
+    recordSnapshot({ ...live }, 'Draft edited');
+  }
+
   function handleRestore(versionId: string): void {
     const current = activeWorkspace(workspaceStoreRef.current);
     const version = current?.versions.find((entry) => entry.id === versionId);
     if (!version) return;
+    saveCurrentDraft();
     applyWorkspaceState(version.state);
     recordSnapshot(
       version.state,
@@ -728,6 +759,8 @@ export default function App() {
   }
 
   function handleOpenWorkspace(workspaceId: string): void {
+    const current = activeWorkspace(workspaceStoreRef.current);
+    if (current?.id !== workspaceId) saveCurrentDraft();
     const next = setActiveWorkspace(workspaceStoreRef.current, workspaceId);
     persistStore(next);
     const workspace = next.workspaces.find((entry) => entry.id === workspaceId);
@@ -746,6 +779,7 @@ export default function App() {
   }
 
   function handleNewWorkspace(): void {
+    saveCurrentDraft();
     const state: WorkspaceState = {
       ...emptyState(),
       sources: [blankSource()],
@@ -800,9 +834,13 @@ export default function App() {
     }
 
     let pending = true;
+    // A timer scheduled for one workspace must never write its draft into a
+    // workspace the user opened in the meantime.
+    const workspaceId = workspaceStoreRef.current.activeId;
 
     const saveDraft = (): void => {
       pending = false;
+      if (workspaceStoreRef.current.activeId !== workspaceId) return;
       const live = latestRef.current;
       if (
         !live.analysis &&
@@ -899,6 +937,21 @@ export default function App() {
           >
             {saveNotice}
           </p>
+        ) : null}
+
+        {!active && workspaceNotice ? (
+          <div role="alert" className="mx-auto max-w-7xl px-4 pt-3 sm:px-6">
+            <div className="rounded-[8px] border-[1.5px] border-mark bg-mark-tint p-2.5 text-xs leading-5 text-mark-text">
+              <p>{workspaceNotice}</p>
+              <button
+                type="button"
+                className="mt-1 font-semibold underline"
+                onClick={() => setWorkspaceNotice('')}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
         ) : null}
 
         <main id="main" className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6">

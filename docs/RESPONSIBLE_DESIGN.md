@@ -35,7 +35,7 @@ Client links are opt-in per share and contain only ticked questions:
 - the portal shows the project title, optional message, selected questions and answers;
 - it never shows source text, review items or the internal brief;
 - the management key stays in the creator's browser and is not in the URL;
-- links expire after 1, 3 or 7 days, can be withdrawn, and records are capped at 15,000 bytes;
+- links expire after 1, 3 or 7 days, can be withdrawn, and records are capped at 64,000 bytes;
 - the public API returns only browser-safe fields;
 - the share store is the project's private Vercel Blob store (or an optional KVdb bucket); the provider's availability and data-handling terms apply.
 
@@ -52,12 +52,12 @@ The tool is not intended for secrets, credentials, health data, financial accoun
 - **Content Security Policy:** `vercel.json` sets `default-src 'self'`, `script-src 'self'`, `style-src 'self'`, `img-src 'self' data:`, `font-src 'self'`, `connect-src 'self'`, `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'` and `object-src 'none'`.
 - **Headers:** HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a restrictive Permissions Policy.
 - **No HTML injection:** Request text is rendered as React text nodes. There is no `dangerouslySetInnerHTML`, no inline script and no inline style. Export files are plain text/Blob downloads.
-- **Input caps:** Browser controls and the APIs enforce 5 sources, 6,000 characters per source, 18,000 in total, 12 shared questions, 600 characters per answer and 15,000 bytes per share record.
+- **Input caps:** Browser controls and the APIs enforce 5 sources, 6,000 characters per source, 18,000 in total, 12 shared questions, 600 characters per answer and 64,000 bytes per share record.
 - **API method and origin:** Both serverless handlers accept only their documented methods, require JSON where relevant, and accept only POST requests whose `Origin` host matches the request `Host`.
 - **Rate limit:** Best-effort in-memory limit of 10 requests per minute per IP for AI and 30 for share requests. These are not durable quotas and reset when a serverless instance is recycled.
 - **Timeouts:** Provider calls abort after 20 seconds; Blob and KVdb calls abort after 8 seconds.
 - **Share authorization:** A one-time 32-character management key is returned to the creator and stored as a SHA-256 hash server-side. Managed reads and revokes require that key; public reads never expose it.
-- **Storage limits:** Share records expire after at most 7 days, carry a matching Blob TTL and are capped at 15,000 bytes. Client links can be revoked immediately.
+- **Storage limits:** Share records expire after at most 7 days, carry a matching Blob TTL and are capped at 64,000 bytes. Client links can be revoked immediately, and a revocation tombstone prevents a racing submit from restoring one.
 - **Secrets:** Provider keys and optional KVdb credentials live only in environment variables. The Blob connection uses Vercel OIDC by default, so no static share secret is required. `.env` files are git-ignored; `.env.example` contains placeholders. No model name or key is hardcoded.
 - **Dependency surface:** The runtime dependency set is small (React, React DOM, Zod). Development and test dependencies are listed in [DISCLOSURES.md](DISCLOSURES.md).
 

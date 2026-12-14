@@ -135,7 +135,7 @@ async function callAnthropic(
     },
     body: JSON.stringify({
       model: config.model,
-      max_tokens: 2_000,
+      max_tokens: 4_000,
       system: SYSTEM_PROMPT,
       messages: [
         {

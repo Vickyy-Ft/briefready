@@ -635,7 +635,7 @@
         <tr>
           <td>Quality</td>
           <td>
-            664 Vitest tests across 30 files, 7 Playwright journeys, axe WCAG
+            691 Vitest tests across 30 files, 7 Playwright journeys, axe WCAG
             2.2 A/AA scans, strict TypeScript, ESLint, production build, CI and
             security headers.
           </td>
@@ -668,8 +668,9 @@
           </p>
           <p>
             <span class="pill dark">Rules first</span>
-            AI can add detail but cannot remove, relabel or overwrite a rules
-            item. Any AI failure leaves the rules-only result intact.
+            AI can add context, but it cannot settle a tracked decision, create
+            a trusted conflict or turn hedged/negative wording into a Confirmed
+            fact. Any AI failure leaves the rules-only result intact.
           </p>
         </div>
       </div>
@@ -962,9 +963,9 @@
           <td>Store</td>
           <td>
             One private JSON record per link in the connected Vercel Blob store,
-            capped at 15,000 bytes. The record holds only project title,
-            optional message, selected questions, answers, timestamps and
-            status.
+            capped at 64,000 bytes so every schema-valid submission fits in a
+            multi-byte script. The record holds only project title, optional
+            message, selected questions, answers, timestamps and status.
           </td>
         </tr>
         <tr>
@@ -972,15 +973,16 @@
           <td>
             <code>expiresAt</code> is checked on every read, so a link stops
             immediately. Blob also deletes the record after its TTL. Revoking
-            clears the response and returns a terminal state.
+            writes a tombstone before it clears the response, so a slower submit
+            cannot restore a withdrawn link.
           </td>
         </tr>
         <tr>
           <td>Requests</td>
           <td>
             Same-origin POSTs, Zod validation, bounded payloads, best-effort 30
-            requests per minute per IP, <code>no-store</code> and
-            <code>nosniff</code> responses.
+            requests per minute per IP for POSTs and management-key reads,
+            <code>no-store</code> and <code>nosniff</code> responses.
           </td>
         </tr>
         <tr>
@@ -1197,7 +1199,7 @@
     </section>
 
     <section class="page">
-      <h2>Verification on 13 December 2026</h2>
+      <h2>Verification on 14 December 2026</h2>
       <table>
         <tr>
           <th>Check</th>
@@ -1205,7 +1207,7 @@
         </tr>
         <tr>
           <td><code>npm test</code></td>
-          <td><strong>664 tests passed</strong> across 30 files.</td>
+          <td><strong>691 tests passed</strong> across 30 files.</td>
         </tr>
         <tr>
           <td><code>npm run test:e2e</code></td>
@@ -1214,7 +1216,7 @@
         <tr>
           <td>Engine coverage</td>
           <td>
-            97.13% statements · 86.33% branches · 99.06% functions · 97.13%
+            96.39% statements · 87.07% branches · 97.58% functions · 96.39%
             lines.
           </td>
         </tr>
@@ -1368,7 +1370,7 @@
         <tr>
           <td>512 tests / 22 files</td>
           <td>
-            664 tests / 30 files, 7 Playwright journeys and a production share
+            691 tests / 30 files, 7 Playwright journeys and a production share
             API smoke check.
           </td>
         </tr>

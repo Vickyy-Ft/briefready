@@ -90,6 +90,13 @@ function VersionDiff({
                     : 'diff-same'
               }`}
             >
+              <span className="sr-only">
+                {line.type === 'add'
+                  ? 'Added line: '
+                  : line.type === 'remove'
+                    ? 'Removed line: '
+                    : 'Unchanged line: '}
+              </span>
               {line.text || ' '}
             </div>
           ))}
@@ -178,6 +185,21 @@ export function WorkspaceBar({
         </p>
       ) : null}
 
+      {notice ? (
+        <div role="alert" className="mx-auto max-w-7xl px-4 pb-2 sm:px-6">
+          <div className="rounded-[8px] border-[1.5px] border-mark bg-mark-tint p-2.5 text-xs leading-5 text-mark-text">
+            <p>{notice}</p>
+            <button
+              type="button"
+              className="mt-1 font-semibold underline"
+              onClick={onDismissNotice}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {open ? (
         <section
           id="workspace-drawer"
@@ -240,6 +262,7 @@ export function WorkspaceBar({
                           <button
                             type="button"
                             className="btn btn-secondary min-h-8 px-2 py-1 text-xs"
+                            aria-label={`Restore ${version.reason} from ${formatRelativeTime(version.createdAt)}`}
                             onClick={() => onRestore(version.id)}
                           >
                             Restore
@@ -248,6 +271,7 @@ export function WorkspaceBar({
                         <details className="mt-1">
                           <summary className="inline-flex min-h-8 cursor-pointer items-center font-mono text-[10px] uppercase tracking-[0.1em] text-ink-2">
                             Show diff from previous version
+                            <span className="sr-only">: {version.reason}</span>
                           </summary>
                           <VersionDiff version={version} previous={previous} />
                         </details>
@@ -319,22 +343,6 @@ export function WorkspaceBar({
                         </li>
                       ))}
                   </ul>
-                </div>
-              ) : null}
-
-              {notice ? (
-                <div
-                  role="alert"
-                  className="rounded-[8px] border-[1.5px] border-mark bg-mark-tint p-3 text-xs leading-5 text-mark-text"
-                >
-                  <p>{notice}</p>
-                  <button
-                    type="button"
-                    className="mt-1 font-semibold underline"
-                    onClick={onDismissNotice}
-                  >
-                    Dismiss
-                  </button>
                 </div>
               ) : null}
 

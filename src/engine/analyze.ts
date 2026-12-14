@@ -1,14 +1,40 @@
 import { generateBrief } from './brief';
 import { buildChecklist } from './checklist';
+import { conflictFamily, itemFamily, titleFamily } from './conflictState';
 import { detectConflicts } from './conflicts';
 import { DECISION_ORDER, settlesDecision } from './decisions';
-import { extractAllItems } from './extract';
+import { extractAllItems, findPolarityMentions } from './extract';
 import { buildQuestions } from './questions';
 import { resolveDecisions } from './resolve';
 import { verifyItems, verifyQuote } from './verify';
-import type { Analysis, BriefOptions, Item } from './types';
+import type { Analysis, BriefOptions, DecisionKey, Item } from './types';
 
 export const REPLY_SEPARATOR = '\n\n[Client reply]\n\n';
+
+/** Decisions where the latest reply replaces an older single value. */
+const REPLY_SUPERSEDING_DECISIONS = new Set<DecisionKey>([
+  'budget',
+  'deadline',
+  'pages_screens',
+  'platform_tech',
+  'revisions',
+]);
+
+function replyFamilies(reply: string, replyItems: Item[]): Set<string> {
+  const families = new Set<string>();
+
+  for (const mention of findPolarityMentions(reply)) {
+    const family = titleFamily(mention.subject);
+    if (family) families.add(family);
+  }
+  for (const item of replyItems) {
+    if (item.label !== 'confirmed') continue;
+    const family = itemFamily(item);
+    if (family) families.add(family);
+  }
+
+  return families;
+}
 
 const LABEL_ORDER = { confirmed: 0, unclear: 1, missing: 2 } as const;
 
@@ -136,10 +162,15 @@ export function analyzeWithReply(
 
   const resolvedReplyIds = new Set<string>();
   const matchedPriorIds = new Set<string>();
+  const settledReplyDecisions = new Set<DecisionKey>();
 
   for (const item of combined.items) {
     if (item.label !== 'confirmed') continue;
     if (!item.quote || item.quote.start < replyStart) continue;
+
+    if (item.decisionKey && settlesDecision(item, item.decisionKey)) {
+      settledReplyDecisions.add(item.decisionKey);
+    }
 
     const match = findPrior(item, prior);
     if (!match) continue;
@@ -148,6 +179,49 @@ export function analyzeWithReply(
     resolvedReplyIds.add(item.id);
     matchedPriorIds.add(match.id);
   }
+
+  const answeredFamilies = replyFamilies(
+    reply,
+    combined.items.filter(
+      (item) => item.quote !== null && item.quote.start >= replyStart,
+    ),
+  );
+
+  // A reply that settles a value also ends the request-side contradiction it
+  // answers. For additive decisions this is scoped to the subject family, so
+  // answering payments never clears a separate login dispute.
+  const replyResolvesConflict = (item: Item): boolean => {
+    if (!item.quote || item.quote.start >= replyStart) return false;
+    if (item.label !== 'unclear' || item.category !== 'conflict') return false;
+
+    if (item.decisionKey && settledReplyDecisions.has(item.decisionKey)) {
+      return true;
+    }
+    if (
+      item.decisionKey === 'features' ||
+      item.decisionKey === 'design_branding'
+    ) {
+      const family = conflictFamily(item);
+      return family !== null && answeredFamilies.has(family);
+    }
+    return false;
+  };
+
+  const supersededByReply = (item: Item): boolean => {
+    if (!item.quote || item.quote.start >= replyStart) return false;
+    if (item.label === 'missing') return false;
+
+    if (
+      item.decisionKey &&
+      REPLY_SUPERSEDING_DECISIONS.has(item.decisionKey) &&
+      settledReplyDecisions.has(item.decisionKey)
+    ) {
+      return true;
+    }
+
+    const family = itemFamily(item);
+    return family !== null && answeredFamilies.has(family);
+  };
 
   // Remove only the unresolved item this reply actually answers. Other
   // questions linked to the same decision stay open; a single answer must not
@@ -161,7 +235,12 @@ export function analyzeWithReply(
   );
 
   const remapped = combined.items
-    .filter((item) => !stalePriorIds.has(item.id))
+    .filter(
+      (item) =>
+        !stalePriorIds.has(item.id) &&
+        !replyResolvesConflict(item) &&
+        !supersededByReply(item),
+    )
     .map((item) => {
       const origin: Item['origin'] =
         item.quote && item.quote.start >= replyStart ? 'reply' : 'request';

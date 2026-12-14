@@ -45,6 +45,34 @@ const QUESTIONS: ShareQuestion[] = [
   { id: 'q2', text: 'What is the budget?', priority: 'medium' },
 ];
 
+class RevokeDuringSubmitStore extends MemoryStore {
+  private injecting = false;
+
+  override async set(
+    key: string,
+    value: string,
+    ttlSeconds: number,
+  ): Promise<void> {
+    const parsed = JSON.parse(value) as { response?: unknown };
+    if (
+      !this.injecting &&
+      key.startsWith('briefready:share:') &&
+      parsed.response
+    ) {
+      this.injecting = true;
+      const token = key.slice('briefready:share:'.length);
+      await super.set(`briefready:revoked:${token}`, '1', ttlSeconds);
+      await super.set(
+        key,
+        JSON.stringify({ ...parsed, revoked: true, response: null }),
+        ttlSeconds,
+      );
+      this.injecting = false;
+    }
+    await super.set(key, value, ttlSeconds);
+  }
+}
+
 let ipCounter = 0;
 
 function nextIp(): string {
@@ -282,6 +310,26 @@ describe('share store', () => {
     expect(publicShare?.response).toBeNull();
   });
 
+  it('keeps a link revoked when a submit races a revoke', async () => {
+    const racing = new RevokeDuringSubmitStore();
+    const created = await createShare(
+      { projectTitle: 'Bakery site', expiresInDays: 7, questions: QUESTIONS },
+      racing,
+    );
+
+    const submitted = await submitShareResponse(
+      created.token,
+      { answers: [{ questionId: 'q1', answer: 'Home' }] },
+      racing,
+    );
+
+    expect(submitted?.status).toBe('revoked');
+    expect(submitted?.response).toBeNull();
+    const stored = await getShare(created.token, racing);
+    expect(stored?.status).toBe('revoked');
+    expect(stored?.response).toBeNull();
+  });
+
   it('requires the right management key for status and revoke', async () => {
     const created = await createShare(
       { projectTitle: 'Bakery site', expiresInDays: 7, questions: QUESTIONS },
@@ -332,7 +380,7 @@ describe('share store', () => {
     ).rejects.toThrow();
   });
 
-  it('rejects answers that push one record over the size cap', async () => {
+  it('accepts the largest valid submission in a multi-byte script', async () => {
     const longQuestions = Array.from({ length: 12 }, (_, index) => ({
       id: `q${index}`,
       text: 'Q'.repeat(300),
@@ -346,16 +394,50 @@ describe('share store', () => {
       },
       store,
     );
+    const answer = '😀'.repeat(300);
+
+    const shared = await submitShareResponse(
+      created.token,
+      {
+        clientName: '😀'.repeat(40),
+        answers: longQuestions.map((question) => ({
+          questionId: question.id,
+          answer,
+        })),
+      },
+      store,
+    );
+
+    expect(shared?.response?.answers).toHaveLength(12);
+    expect(
+      (await getShare(created.token, store))?.response?.answers[0]?.answer,
+    ).toBe(answer);
+  });
+
+  it('refuses a stored record that has grown past the cap', async () => {
+    const created = await createShare(
+      {
+        projectTitle: 'Large project',
+        expiresInDays: 7,
+        questions: QUESTIONS,
+      },
+      store,
+    );
+    const key = `briefready:share:${created.token}`;
+    const raw = await store.get(key);
+    if (!raw) throw new Error('Expected a stored share record.');
+    const record = JSON.parse(raw) as {
+      questions: Array<{ id: string; text: string; priority: string }>;
+    };
+    const first = record.questions[0];
+    if (!first) throw new Error('Expected a stored question.');
+    first.text = 'Q'.repeat(70_000);
+    await store.set(key, JSON.stringify(record), 600);
 
     await expect(
       submitShareResponse(
         created.token,
-        {
-          answers: longQuestions.map((question) => ({
-            questionId: question.id,
-            answer: '😀'.repeat(300),
-          })),
-        },
+        { answers: [{ questionId: first.id, answer: 'Home' }] },
         store,
       ),
     ).rejects.toThrow('too long for one link');
@@ -367,6 +449,49 @@ describe('share store', () => {
 describe('share API handler', () => {
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('accepts trailing slashes on share routes', async () => {
+    const memory = new MemoryStore();
+    const created = await createShare(
+      { projectTitle: 'Bakery site', expiresInDays: 7, questions: QUESTIONS },
+      memory,
+    );
+
+    const shared = await handleShareApi(
+      request({ path: `/api/share/${created.token}/` }),
+      memory,
+    );
+    expect(shared.status).toBe(200);
+
+    const managed = await handleShareApi(
+      request({
+        path: `/api/share/${created.token}/manage/`,
+        headers: { authorization: `Bearer ${created.manageKey}` },
+      }),
+      memory,
+    );
+    expect(managed.status).toBe(200);
+  });
+
+  it('rate limits repeated management-key checks', async () => {
+    const memory = new MemoryStore();
+    const ip = '203.0.113.77';
+    let status = 0;
+
+    for (let attempt = 0; attempt < 31; attempt += 1) {
+      const result = await handleShareApi(
+        request({
+          path: `/api/share/${'a'.repeat(32)}/manage`,
+          ip,
+          headers: { authorization: 'Bearer wrong-key-1234567890' },
+        }),
+        memory,
+      );
+      status = result.status;
+    }
+
+    expect(status).toBe(429);
   });
 
   it('rejects unsupported methods', async () => {

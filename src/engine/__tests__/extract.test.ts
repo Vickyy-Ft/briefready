@@ -611,6 +611,64 @@ describe('polarity and hedging', () => {
     }
   });
 
+  it('starts a new positive clause after a negated item', () => {
+    const replacement = extractAllItems('Not Wix, Webflow instead.');
+    expect(replacement.some((item) => item.title === 'Webflow excluded')).toBe(
+      false,
+    );
+    expect(
+      replacement.some(
+        (item) => item.label === 'confirmed' && item.title === 'Webflow',
+      ),
+    ).toBe(true);
+
+    const payments = extractAllItems('No login, payments via guest checkout.');
+    expect(payments.some((item) => item.title === 'Payments excluded')).toBe(
+      false,
+    );
+    expect(payments.some((item) => item.title === 'Login excluded')).toBe(true);
+
+    const paypal = extractAllItems('Without Stripe, PayPal works fine.');
+    expect(paypal.some((item) => item.title === 'PayPal excluded')).toBe(false);
+    expect(
+      paypal.some(
+        (item) => item.label === 'confirmed' && item.title === 'PayPal',
+      ),
+    ).toBe(true);
+  });
+
+  it('does not extend a hedge over a definite sibling', () => {
+    const items = extractAllItems(
+      'Build a website. Maybe login, definitely payments.',
+    );
+    expect(
+      items.some((item) => item.title === 'Login' && item.label === 'unclear'),
+    ).toBe(true);
+    expect(
+      items.some(
+        (item) => item.title === 'Payments' && item.label === 'confirmed',
+      ),
+    ).toBe(true);
+  });
+
+  it('carries a trailing negation back across the whole list', () => {
+    const items = extractAllItems(
+      'Build a website. Login, payments, search, or analytics are not required.',
+    );
+    for (const title of ['Login', 'Payments', 'Search', 'Analytics']) {
+      expect(
+        items.some((item) => item.title === `${title} excluded`),
+        title,
+      ).toBe(true);
+      expect(
+        items.some(
+          (item) => item.label === 'confirmed' && item.title === title,
+        ),
+        title,
+      ).toBe(false);
+    }
+  });
+
   it('does not treat business cards as card payments', () => {
     const items = extractAllItems('We need business cards printed.');
     expect(items.some((item) => item.title === 'Card payments')).toBe(false);
@@ -692,6 +750,45 @@ describe('budget and date variants', () => {
       expect(item?.quote?.text).toBe(quote);
     });
   }
+
+  it('does not read budget, staff or score ranges as deadlines', () => {
+    for (const text of [
+      'Budget is ₹10-15 lakhs.',
+      'Budget is $10-15 thousand.',
+      'Budget is 10-15 USD.',
+      'Built for 10-15 staff members.',
+      'iOS 12-18 support.',
+      'Scored 10/15.',
+      'Last 2-3 months took long.',
+    ]) {
+      expect(
+        confirmed(text).filter((entry) => entry.category === 'date'),
+        text,
+      ).toEqual([]);
+    }
+  });
+
+  it('does not turn per-product or per-user pricing into the project budget', () => {
+    for (const text of [
+      'Sell products for ₹500 each.',
+      'The plan costs ₹50 per user.',
+    ]) {
+      expect(
+        confirmed(text).filter((entry) => entry.category === 'budget'),
+        text,
+      ).toEqual([]);
+    }
+  });
+
+  it('accepts approximate and open-ended budget wording', () => {
+    for (const text of ['Budget around 50k', 'Budget is $500+']) {
+      expect(
+        confirmed(text).find((entry) => entry.category === 'budget')?.quote
+          ?.text,
+        text,
+      ).toBe(text);
+    }
+  });
 });
 
 describe('built-in example details', () => {

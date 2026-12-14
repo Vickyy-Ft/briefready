@@ -1,15 +1,15 @@
-import { conflictedDecisionKeys } from './conflictState';
+import { isItemConflicted } from './conflictState';
 import { baseQuestionForItem } from './questions';
-import type { BriefOptions, DecisionKey, Item } from './types';
+import type { BriefOptions, Item } from './types';
 
 const TO_BE_CONFIRMED = 'To be confirmed';
 
-function confirmed(items: Item[], conflicted: Set<DecisionKey>): Item[] {
+function confirmed(items: Item[]): Item[] {
   return items.filter(
     (item) =>
       item.label === 'confirmed' &&
       item.quote !== null &&
-      !(item.decisionKey && conflicted.has(item.decisionKey)),
+      !isItemConflicted(item, items),
   );
 }
 
@@ -63,8 +63,7 @@ export function generateBrief(
   items: Item[],
   options: BriefOptions = {},
 ): string {
-  const conflicted = conflictedDecisionKeys(items);
-  const confirmedItems = confirmed(items, conflicted);
+  const confirmedItems = confirmed(items);
   const deliverables = confirmedItems.filter(
     (item) => item.category === 'deliverable',
   );

@@ -19,4 +19,4 @@ Before release, the team should:
 - complete the manual accessibility and browser checks listed in [TESTING.md](TESTING.md);
 - review the disclosures in [DISCLOSURES.md](DISCLOSURES.md).
 
-The Round 3 submission is prepared by Vignesh K, Team Leader, on 13 December 2026. Individual members remain responsible for confirming that the ownership above matches what they can explain and demonstrate.
+The Round 3 submission is prepared by Vignesh K, Team Leader, on 14 December 2026. Individual members remain responsible for confirming that the ownership above matches what they can explain and demonstrate.

@@ -334,4 +334,61 @@ describe('analyzeWithReply', () => {
       }
     }
   });
+
+  it('clears a single-source page conflict when the reply settles the count', () => {
+    const original =
+      'Build a single page website. Pages: Home, About, Contact.';
+    const before = analyze(original);
+    expect(
+      before.items.some(
+        (item) =>
+          item.category === 'conflict' && item.decisionKey === 'pages_screens',
+      ),
+    ).toBe(true);
+
+    const after = analyzeWithReply(original, 'We need 3 pages.');
+
+    expect(
+      after.items.some(
+        (item) =>
+          item.category === 'conflict' && item.decisionKey === 'pages_screens',
+      ),
+    ).toBe(false);
+    expect(
+      after.items.some(
+        (item) =>
+          item.quote !== undefined &&
+          item.quote !== null &&
+          item.quote.start < original.length &&
+          item.label === 'confirmed' &&
+          item.decisionKey === 'pages_screens' &&
+          (item.quote.text.includes('single page') ||
+            item.title === 'Page list'),
+      ),
+    ).toBe(false);
+    expect(after.brief).toContain('3 pages');
+  });
+
+  it('lets a negative reply replace the request-side payment feature', () => {
+    const original = 'Build a website. Accept UPI and cards.';
+    const after = analyzeWithReply(original, 'No online payments.');
+
+    expect(
+      after.items.some(
+        (item) =>
+          item.label === 'confirmed' &&
+          item.category === 'feature' &&
+          /UPI|Card payments/i.test(item.title),
+      ),
+    ).toBe(false);
+    expect(
+      after.items.some(
+        (item) =>
+          item.label === 'confirmed' &&
+          item.title === 'Payments excluded' &&
+          item.quote?.start !== undefined &&
+          item.quote.start > original.length,
+      ),
+    ).toBe(true);
+  });
 });

@@ -266,6 +266,201 @@ describe('analyzeSources', () => {
     expect(analysis.brief).toContain('Budget conflict');
   });
 
+  it('keeps uncontested feature siblings when one subject conflicts', () => {
+    const email: SourceInput = {
+      id: 'email',
+      label: 'Client email',
+      kind: 'email',
+      text: 'Build a website with booking, contact form, analytics, search and login.',
+    };
+    const call: SourceInput = {
+      id: 'call',
+      label: 'Call notes',
+      kind: 'call',
+      text: 'No login for guests.',
+    };
+
+    const analysis = analyzeSources([email, call]);
+    const features =
+      analysis.brief.split('## Features')[1]?.split('## Platform')[0] ?? '';
+    expect(features).toMatch(/"bookings?"/i);
+    expect(features).toMatch(/contact form/i);
+    expect(features).toMatch(/analytics/i);
+    expect(features).toMatch(/search/i);
+    expect(features).not.toMatch(/login/i);
+    expect(
+      getDecisionCoverage(analysis.items).find((row) => row.key === 'features')
+        ?.status,
+    ).toBe('unclear');
+  });
+
+  it('clears a polarity conflict when the reply answers the subject', () => {
+    const email: SourceInput = {
+      id: 'email',
+      label: 'Client email',
+      kind: 'email',
+      text: 'Build a website. Accept UPI and cards.',
+    };
+    const call: SourceInput = {
+      id: 'call',
+      label: 'Call notes',
+      kind: 'call',
+      text: 'No online payments.',
+    };
+    const reply: SourceInput = {
+      id: 'reply',
+      label: 'Client reply',
+      kind: 'reply',
+      text: 'No online payments.',
+    };
+
+    const analysis = analyzeSources([email, call, reply]);
+    expect(
+      analysis.items.some(
+        (item) =>
+          item.category === 'conflict' &&
+          item.decisionKey === 'features' &&
+          /payment/i.test(item.title),
+      ),
+    ).toBe(false);
+    expect(analysis.brief).not.toMatch(/\bUPI\b/);
+    expect(analysis.brief).not.toMatch(/Card payments/);
+    expect(
+      analysis.items.some(
+        (item) =>
+          item.label === 'confirmed' &&
+          item.title === 'Payments excluded' &&
+          item.sourceId === 'reply',
+      ),
+    ).toBe(true);
+  });
+
+  it('clears a polarity conflict when the reply picks a positive answer', () => {
+    const email: SourceInput = {
+      id: 'email',
+      label: 'Client email',
+      kind: 'email',
+      text: 'Build a website. Accept UPI and cards.',
+    };
+    const call: SourceInput = {
+      id: 'call',
+      label: 'Call notes',
+      kind: 'call',
+      text: 'No online payments.',
+    };
+    const reply: SourceInput = {
+      id: 'reply',
+      label: 'Client reply',
+      kind: 'reply',
+      text: 'Please include UPI payments.',
+    };
+
+    const analysis = analyzeSources([email, call, reply]);
+    expect(
+      analysis.items.some(
+        (item) =>
+          item.category === 'conflict' && item.decisionKey === 'features',
+      ),
+    ).toBe(false);
+    expect(analysis.brief).not.toMatch(/No online payments/);
+    expect(analysis.brief).toMatch(/UPI/);
+  });
+
+  it('does not raise a platform conflict for a complementary stack', () => {
+    const email: SourceInput = {
+      id: 'email',
+      label: 'Client email',
+      kind: 'email',
+      text: 'Build a website. Use React.',
+    };
+    const call: SourceInput = {
+      id: 'call',
+      label: 'Call notes',
+      kind: 'call',
+      text: 'Deploy it on Vercel.',
+    };
+
+    const conflicts = crossConflicts(analyzeSources([email, call]).items);
+    expect(conflicts.some((item) => item.decisionKey === 'platform_tech')).toBe(
+      false,
+    );
+  });
+
+  it('reads US and UK numeric dates without inventing a conflict', () => {
+    const us: SourceInput = {
+      id: 'us',
+      label: 'US note',
+      kind: 'email',
+      text: 'Launch on 03/15/2027.',
+    };
+    const uk: SourceInput = {
+      id: 'uk',
+      label: 'UK note',
+      kind: 'email',
+      text: 'Launch on 15 March 2027.',
+    };
+    const ambiguous: SourceInput = {
+      id: 'ambiguous',
+      label: 'Ambiguous note',
+      kind: 'email',
+      text: 'Launch on 04/05/2027.',
+    };
+    const written: SourceInput = {
+      id: 'written',
+      label: 'Written note',
+      kind: 'email',
+      text: 'Launch on 5 April 2027.',
+    };
+
+    const direct = crossConflicts(analyzeSources([us, uk]).items);
+    expect(direct.some((item) => item.decisionKey === 'deadline')).toBe(false);
+
+    const ambiguousResult = crossConflicts(
+      analyzeSources([ambiguous, written]).items,
+    );
+    expect(
+      ambiguousResult.some((item) => item.decisionKey === 'deadline'),
+    ).toBe(false);
+  });
+
+  it('flags different symbolic deadlines without a calendar date', () => {
+    const monday: SourceInput = {
+      id: 'monday',
+      label: 'First note',
+      kind: 'email',
+      text: 'Launch by Monday.',
+    };
+    const friday: SourceInput = {
+      id: 'friday',
+      label: 'Second note',
+      kind: 'email',
+      text: 'Launch by Friday.',
+    };
+
+    const conflicts = crossConflicts(analyzeSources([monday, friday]).items);
+    expect(conflicts.some((item) => item.decisionKey === 'deadline')).toBe(
+      true,
+    );
+  });
+
+  it('does not inherit a k suffix across a large leading amount', () => {
+    const first: SourceInput = {
+      id: 'first',
+      label: 'First note',
+      kind: 'email',
+      text: 'Budget is ₹500 to ₹2k.',
+    };
+    const second: SourceInput = {
+      id: 'second',
+      label: 'Second note',
+      kind: 'email',
+      text: 'Budget is ₹1,50,000.',
+    };
+
+    const conflicts = crossConflicts(analyzeSources([first, second]).items);
+    expect(conflicts.some((item) => item.decisionKey === 'budget')).toBe(true);
+  });
+
   it('treats the same number in different currencies as a conflict', () => {
     const dollars: SourceInput = {
       id: 'dollars',
